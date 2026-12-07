@@ -1,0 +1,87 @@
+using System.Linq;
+using UnityEditor;
+using UnityEditor.PackageManager;
+using UnityEditor.PackageManager.Requests;
+using UnityEngine;
+
+namespace Vtcong.Orther.Editor
+{
+    internal static class VtcPackageMenu
+    {
+        private const string Root = "VTC/Add Package/";
+        private const string Github = "https://github.com/vtcong2299/";
+
+        private static AddRequest _request;
+        private static string _adding;
+
+        [MenuItem(Root + "VTC Core (cài tất cả)", priority = 100)] private static void Core() => Add("com.vtcong.core", "VTC_CORE");
+        [MenuItem(Root + "VTC Core (cài tất cả)", true)] private static bool CoreValidate() => Validate(Root + "VTC Core (cài tất cả)", "com.vtcong.core");
+
+        [MenuItem(Root + "1. Singleton", priority = 200)] private static void Singleton() => Add("com.vtcong.singleton", "VTC_Singleton");
+        [MenuItem(Root + "1. Singleton", true)] private static bool SingletonValidate() => Validate(Root + "1. Singleton", "com.vtcong.singleton");
+
+        [MenuItem(Root + "2. Extensions", priority = 201)] private static void Extensions() => Add("com.vtcong.extensions", "VTC_Extensions");
+        [MenuItem(Root + "2. Extensions", true)] private static bool ExtensionsValidate() => Validate(Root + "2. Extensions", "com.vtcong.extensions");
+
+        [MenuItem(Root + "3. Event", priority = 202)] private static void Event() => Add("com.vtcong.event", "VTC_Event");
+        [MenuItem(Root + "3. Event", true)] private static bool EventValidate() => Validate(Root + "3. Event", "com.vtcong.event");
+
+        [MenuItem(Root + "4. Custom Behaviour", priority = 203)] private static void CustomBehaviour() => Add("com.vtcong.custombehaviour", "VTC_CustomBehavior");
+        [MenuItem(Root + "4. Custom Behaviour", true)] private static bool CustomBehaviourValidate() => Validate(Root + "4. Custom Behaviour", "com.vtcong.custombehaviour");
+
+        [MenuItem(Root + "5. Fast Pool", priority = 204)] private static void FastPool() => Add("com.vtcong.fastpool", "VTC_FastPool");
+        [MenuItem(Root + "5. Fast Pool", true)] private static bool FastPoolValidate() => Validate(Root + "5. Fast Pool", "com.vtcong.fastpool");
+
+        [MenuItem(Root + "6. Fast Save", priority = 205)] private static void FastSave() => Add("com.vtcong.fastsave", "VTC_FastSaveData");
+        [MenuItem(Root + "6. Fast Save", true)] private static bool FastSaveValidate() => Validate(Root + "6. Fast Save", "com.vtcong.fastsave");
+
+        [MenuItem(Root + "7. FSM", priority = 206)] private static void Fsm() => Add("com.vtcong.fsm", "VTC_FSM");
+        [MenuItem(Root + "7. FSM", true)] private static bool FsmValidate() => Validate(Root + "7. FSM", "com.vtcong.fsm");
+
+        [MenuItem(Root + "8. Weighted Randomizer", priority = 207)] private static void WeightedRandomizer() => Add("com.vtcong.weightedrandomizer", "VTC_WeightedRandomizer");
+        [MenuItem(Root + "8. Weighted Randomizer", true)] private static bool WeightedRandomizerValidate() => Validate(Root + "8. Weighted Randomizer", "com.vtcong.weightedrandomizer");
+
+        [MenuItem(Root + "9. UI (cần DOTween)", priority = 208)] private static void Ui() => Add("com.vtcong.ui", "VTC_UI");
+        [MenuItem(Root + "9. UI (cần DOTween)", true)] private static bool UiValidate() => Validate(Root + "9. UI (cần DOTween)", "com.vtcong.ui");
+
+        [MenuItem(Root + "Unity MCP (AI)", priority = 300)] private static void Mcp() => Add("com.vtcong.mcp", "MCP_Unity");
+        [MenuItem(Root + "Unity MCP (AI)", true)] private static bool McpValidate() => Validate(Root + "Unity MCP (AI)", "com.vtcong.mcp");
+
+        // đã cài thì hiện dấu tích và khoá mục; đang cài một package thì khoá cả menu
+        private static bool Validate(string path, string name)
+        {
+            bool installed = IsInstalled(name);
+            Menu.SetChecked(path, installed);
+            return !installed && _request == null;
+        }
+
+        private static bool IsInstalled(string name) =>
+            UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().Any(p => p.name == name);
+
+        private static void Add(string name, string repo)
+        {
+            if (_request != null || IsInstalled(name)) return;
+            _adding = name;
+            _request = Client.Add(Github + repo + ".git");
+            Debug.Log($"[VTC] Đang cài {name} từ {Github}{repo}.git ...");
+            EditorApplication.update += Poll;
+        }
+
+        private static void Poll()
+        {
+            if (_request == null)
+            {
+                EditorApplication.update -= Poll;
+                return;
+            }
+            if (!_request.IsCompleted) return;
+            EditorApplication.update -= Poll;
+
+            if (_request.Status == StatusCode.Success)
+                Debug.Log($"[VTC] Đã cài {_request.Result.displayName} {_request.Result.version}. Package phụ thuộc (nếu có) được tự cài sau đó.");
+            else
+                Debug.LogError($"[VTC] Không cài được {_adding}: {_request.Error?.message}");
+            _request = null;
+        }
+    }
+}
