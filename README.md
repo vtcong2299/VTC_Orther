@@ -13,6 +13,7 @@ Import vào project sẽ nằm ở `Assets/VTC_Orther`.
 | `NavMesh` | `vtcong.orther.navmesh` | Không cần gì thêm (NavMeshAgent có sẵn trong Unity) |
 | `Editor` | `vtcong.orther.editor` | Không cần gì thêm. Nút Scene trên thanh công cụ chính cần Unity 6.3 trở lên |
 | `Editor/NavMeshPainter` | `vtcong.orther.navmesh.editor` | AI Navigation (`com.unity.ai.navigation`). Project không có package này thì phần này tự bỏ qua, không lỗi biên dịch |
+| `Editor/UiPreview` | `vtcong.orther.uipreview.editor` | uGUI. Chỉ có `UiCapture`, dùng cho skill `ui-preview` (chụp UI thật thành lớp ảnh) |
 | `SkillAgent` | (không có code) | Không cần gì thêm |
 
 Mọi công cụ Editor nằm trong menu **VTC**.
@@ -146,13 +147,14 @@ Cần package AI Navigation.
 
 ### Skill cho Claude Code
 
-Thư mục `SkillAgent` chứa 3 skill dùng chung cho game của studio:
+Thư mục `SkillAgent` chứa 4 skill dùng chung cho game của studio:
 
 | Skill | Nội dung |
 |---|---|
 | `startclass-flow` | GameController giữ Start duy nhất; `StartClass()` cho object có sẵn; `SetInfo()` cho object spawn từ pool; hạn chế Awake; reference gán trong OnValidate |
 | `game-coding` | Hiệu năng, an toàn, serialization, rendering/UI, build; dùng FastSaveData, EventManager, VtcFastPool, UniTask, CustomBehaviour |
 | `prefab-naming` | Folder, tên class/prefab/SO/scene/sprite, cách agent tự tạo prefab |
+| `ui-preview` | Chụp UI thật trong scene/prefab, dựng 1 file HTML chạy offline với 4 phương án hiệu ứng A/B/C/D trên chính ảnh đó để chọn, kèm công thức DOTween / VTC UI. Gọi bằng `/ui-preview` hoặc ghi "dùng ui-preview" trong prompt |
 
 Mỗi lần Unity biên dịch xong, skill được chép vào `<project>/.claude/skills/` (bỏ qua file đã có), và
 `CLAUDE.template.md` thành `<project>/CLAUDE.md` nếu project chưa có. Muốn ghi đè bằng bản trong pack:

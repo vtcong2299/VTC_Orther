@@ -1,12 +1,13 @@
 # Skill agent cho game Unity
 
-Bộ 3 skill Claude Code dùng chung cho các project Unity của studio.
+Bộ 4 skill Claude Code dùng chung cho các project Unity của studio.
 
 | Skill | Nội dung |
 |---|---|
 | `startclass-flow` | GameController giữ Start duy nhất của cây quản lý; `StartClass()` gọi 1 lần cho object có sẵn; `SetInfo()` cho object spawn từ pool; hạn chế Awake; reference gán trong OnValidate |
 | `game-coding` | Quy tắc hiệu năng, an toàn, serialization, rendering/UI, build; dùng FastSaveData, EventManager, VtcFastPool, UniTask, CustomBehaviour; check pause theo GameState; kiểu viết tiết kiệm dòng |
 | `prefab-naming` | Folder, tên class/prefab/SO/scene/sprite, cách agent tự tạo prefab |
+| `ui-preview` | Chụp UI thật trong scene/prefab, dựng 1 file HTML chạy offline với 4 phương án hiệu ứng A/B/C/D trên chính ảnh đó để chọn, kèm công thức DOTween / VTC UI. Gọi bằng `/ui-preview` hoặc ghi "dùng ui-preview" trong prompt |
 
 ## Cài vào project mới
 

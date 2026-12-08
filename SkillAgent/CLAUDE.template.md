@@ -7,6 +7,10 @@ Unity <phiên bản>, <URP/Built-in>, <mobile/PC>. Agent điều khiển Editor 
 - `startclass-flow`: khởi tạo và luồng chạy (GameController, StartClass, SetInfo, Awake, OnValidate).
 - `game-coding`: code tối ưu, hệ thống có sẵn, kiểu viết.
 - `prefab-naming`: tên, folder, cách tạo prefab.
+- `ui-preview`: chụp UI thật, dựng 4 phương án hiệu ứng trong 1 file HTML để chọn trước khi code.
+
+Khi prompt có "ui-preview", "dùng preview" hoặc "preview trước", hoặc khi làm hiệu ứng/animation UI mà chưa chốt kiểu:
+gọi skill `ui-preview` trước, chỉ viết code Unity sau khi người dùng chọn phương án.
 
 Các skill này **ghi đè** `unity-coding`, `unity-ui-panel` và `unity-core:*` ở những điểm trùng:
 
