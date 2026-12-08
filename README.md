@@ -9,6 +9,7 @@ Import vào project sẽ nằm ở `Assets/VTC_Orther`.
 |---|---|---|
 | `UI` | `vtcong.orther.ui` | VTC UI (cài qua git URL), DOTween, Odin Inspector |
 | `Core` | `vtcong.orther.core` | VTC Custom Behaviour (cài qua git URL), uGUI + TextMeshPro. URP không bắt buộc |
+| `Joystick` | `vtcong.orther.joystick` (+ `.editor`) | uGUI. Chạy được cả với Input Manager cũ lẫn project chỉ bật Input System |
 | `NavMesh` | `vtcong.orther.navmesh` | Không cần gì thêm (NavMeshAgent có sẵn trong Unity) |
 | `Editor` | `vtcong.orther.editor` | Không cần gì thêm. Nút Scene trên thanh công cụ chính cần Unity 6.3 trở lên |
 | `Editor/NavMeshPainter` | `vtcong.orther.navmesh.editor` | AI Navigation (`com.unity.ai.navigation`). Project không có package này thì phần này tự bỏ qua, không lỗi biên dịch |
@@ -38,6 +39,18 @@ Giá trị số của `UIAnimType` được lưu trong prefab: chỉ thêm kiể
 | `BigNumberExtension` | `ToReadableString` (K, M, B...), `ToShortString` |
 | `BotPoint` (`Common`) | Gizmo điểm đặt bot trong Scene view |
 | `SC_FPSCounter` | Hiện FPS trên màn hình |
+
+## Joystick
+
+| Component / prefab | Việc |
+|---|---|
+| `Joystick`, `DynamicJoystick` | Joystick ảo trên Canvas. Đọc `Direction` (hoặc `Horizontal`, `Vertical`) mỗi frame; `CanInput = false` để khoá. `DynamicJoystick` hiện nền tại chỗ chạm, thả tay thì ẩn |
+| `TouchField` (`Common`) | Vùng vuốt xoay camera: đọc `TouchDist` (độ dời theo pixel mỗi frame); gán `IsBlocked` để chặn khi đang mở popup |
+| Prefab `Joystick Pack/Prefabs/Dynamic Joystick` | Kéo vào Canvas là dùng được |
+| Prefab `TouchCamera` | Canvas phủ màn hình có sẵn `TouchField` |
+
+Canvas phải có `GraphicRaycaster` và scene phải có `EventSystem`. Class giữ nguyên tên và GUID như bản trong
+`_GameBase`, nên prefab và code game cũ không phải sửa.
 
 ## NavMesh
 
