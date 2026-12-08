@@ -13,6 +13,7 @@ Import vào project sẽ nằm ở `Assets/VTC_Orther`.
 | `NavMesh` | `vtcong.orther.navmesh` | Không cần gì thêm (NavMeshAgent có sẵn trong Unity) |
 | `Editor` | `vtcong.orther.editor` | Không cần gì thêm. Nút Scene trên thanh công cụ chính cần Unity 6.3 trở lên |
 | `Editor/NavMeshPainter` | `vtcong.orther.navmesh.editor` | AI Navigation (`com.unity.ai.navigation`). Project không có package này thì phần này tự bỏ qua, không lỗi biên dịch |
+| `Editor/ColliderSetup` | `vtcong.orther.collidersetup.editor` | Odin Inspector. Project không có Odin thì phần này tự bỏ qua, không lỗi biên dịch |
 | `Editor/UiPreview` | `vtcong.orther.uipreview.editor` | uGUI. Chỉ có `UiCapture`, dùng cho skill `ui-preview` (chụp UI thật thành lớp ảnh) |
 | `SkillAgent` | (không có code) | Không cần gì thêm |
 
@@ -144,6 +145,30 @@ Menu **VTC > NavMesh Link Painter** mở cửa sổ vẽ `NavMeshLink` trực ti
 - Link mới đặt tên `Link_0001`, `Link_0002`... theo số lớn nhất đang có, không trùng sau khi xoá bớt.
 
 Cần package AI Navigation.
+
+### Gắn collider cho map
+
+Menu **VTC > Collider Setup** đoán hình dạng từng mesh rồi gắn collider rẻ nhất phù hợp: hộp thành
+`BoxCollider`, trụ/cầu thành `CapsuleCollider`, chỉ vật quá đặc thù mới giữ `MeshCollider` (tắt
+**Cho phép Mesh Collider** thì những vật đó về Box).
+
+- **Chạy trên**: các obj đang chọn hoặc cả scene đang mở. **Preview** chỉ báo kết quả, **Apply** mới gắn,
+  **Clear Collider** xoá mọi collider trong phạm vi. Sửa trên scene undo được bằng Ctrl+Z.
+- **Preview** còn vẽ khung collider dự kiến trong Scene view (Box xanh lá, Capsule xanh dương, Convex vàng,
+  Mesh cam); khung tự mất khi Apply hoặc đóng cửa sổ. Tắt bằng **Preview vẽ khung trong Scene**.
+- **Bộ lọc phạm vi**: bỏ qua vật nhỏ hơn X (cạnh lớn nhất đã nhân scale), bỏ qua theo layer, hoặc theo tên chứa
+  (`Grass, FX, Decal`). Object có `LODGroup` chỉ gắn cho LOD0, các mức LOD sau tự bỏ qua.
+- **Trụ không vừa Capsule thành**: trụ thấp, bệ tròn, bàn tròn mặc định giữ `MeshCollider` như cũ; chọn `Box`
+  hoặc `ConvexMesh` (MeshCollider convex, rẻ hơn) nếu muốn.
+- **Mesh hở thành Box** (mặc định bật): mesh thiếu mặt (không kín) làm sai thể tích, nên cho thẳng thành Box.
+- Mesh tắt Read/Write vẫn được đoán đủ hình như mesh thường; kết quả đoán được nhớ theo mesh nên map nhiều
+  prop lặp lại chạy nhanh.
+- **Ép thủ công**: chọn obj rồi bấm Box / Capsule / Mesh để bỏ qua phần đoán.
+- **Prefab**: gom obj trùng mesh + material thành một prefab trong folder chỉ định, collider nằm trong prefab.
+  Obj đã là prefab instance thì collider ghi thẳng vào prefab gốc. Sửa prefab asset không undo được.
+- **Wall bao quanh obj**: tạo tường (hộp hoặc vòng tròn) bao quanh obj đang chọn, có sàn/trần, trigger, layer tuỳ chọn.
+
+Cần Odin Inspector. Project không có Odin thì phần này tự bỏ qua, không lỗi biên dịch.
 
 ### Skill cho Claude Code
 
