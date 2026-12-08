@@ -145,10 +145,49 @@ namespace Vtcong.NavMeshLinkPainter.Editor
             return invalidLinks;
         }
 
+        // Lỗi link: lệch khỏi NavMesh (như cũ), hai đầu trùng nhau, trùng với link khác
+        public static List<(NavMeshLink link, string reason)> GetLinkIssues(float sampleDistance)
+        {
+            var issues = new List<(NavMeshLink link, string reason)>();
+            var offMesh = new HashSet<NavMeshLink>(GetInvalidLinks(sampleDistance));
+            NavMeshLink[] links = Object.FindObjectsByType<NavMeshLink>(FindObjectsSortMode.None);
+            var starts = new Vector3[links.Length];
+            var ends = new Vector3[links.Length];
+            for (int i = 0; i < links.Length; i++)
+            {
+                starts[i] = links[i].transform.TransformPoint(links[i].startPoint);
+                ends[i] = links[i].transform.TransformPoint(links[i].endPoint);
+            }
+
+            for (int i = 0; i < links.Length; i++)
+            {
+                if (offMesh.Contains(links[i])) issues.Add((links[i], "Off NavMesh"));
+                if (Vector3.Distance(starts[i], ends[i]) <= DuplicateTolerance) issues.Add((links[i], "Zero length"));
+                for (int j = 0; j < i; j++)
+                {
+                    bool same = Vector3.Distance(starts[i], starts[j]) <= DuplicateTolerance && Vector3.Distance(ends[i], ends[j]) <= DuplicateTolerance;
+                    bool reversed = links[i].bidirectional && links[j].bidirectional &&
+                                    Vector3.Distance(starts[i], ends[j]) <= DuplicateTolerance && Vector3.Distance(ends[i], starts[j]) <= DuplicateTolerance;
+                    if (same || reversed)
+                    {
+                        issues.Add((links[i], "Duplicate of " + links[j].name));
+                        break;
+                    }
+                }
+            }
+            return issues;
+        }
+
+        // Tên mới lấy số lớn nhất đang có + 1, nên xoá bớt link rồi vẽ tiếp không bị trùng tên
         private static string GenerateLinkName()
         {
-            NavMeshLink[] existingLinks = Object.FindObjectsByType<NavMeshLink>(FindObjectsSortMode.None);
-            return $"Link_{(existingLinks.Length + 1):D4}";
+            int max = 0;
+            foreach (var link in Object.FindObjectsByType<NavMeshLink>(FindObjectsSortMode.None))
+            {
+                string name = link.name;
+                if (name.StartsWith("Link_") && int.TryParse(name.Substring(5), out int number) && number > max) max = number;
+            }
+            return $"Link_{max + 1:D4}";
         }
 
         private static Transform GetParentTransform(NavMeshLinkPainterSettings settings)

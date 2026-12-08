@@ -14,7 +14,7 @@ namespace Vtcong.NavMeshLinkPainter.Editor
         private Vector2 _scrollPos;
         
         // Checker State
-        private List<NavMeshLink> _invalidLinks = new List<NavMeshLink>();
+        private List<(NavMeshLink link, string reason)> _invalidLinks = new List<(NavMeshLink link, string reason)>();
         private bool _hasChecked;
 
         [MenuItem("VTC/NavMesh Link Painter", priority = 60)]
@@ -176,6 +176,9 @@ namespace Vtcong.NavMeshLinkPainter.Editor
             _settings.LinkColor = EditorGUILayout.ColorField("Link Color", _settings.LinkColor);
             _settings.SnapColor = EditorGUILayout.ColorField("Snap Color", _settings.SnapColor);
             _settings.ErrorColor = EditorGUILayout.ColorField("Error Color", _settings.ErrorColor);
+            EditorGUI.BeginChangeCheck();
+            _settings.ShowAllLinks = EditorGUILayout.Toggle(new GUIContent("Show All Links", "Vẽ mọi NavMeshLink kèm mũi tên chỉ chiều trong Scene view khi cửa sổ này đang mở"), _settings.ShowAllLinks);
+            if (EditorGUI.EndChangeCheck()) SceneView.RepaintAll();
             EditorGUILayout.EndVertical();
         }
 
@@ -188,23 +191,23 @@ namespace Vtcong.NavMeshLinkPainter.Editor
 
             if (GUILayout.Button("Check Invalid NavMesh Links", GUILayout.Height(30)))
             {
-                _invalidLinks = NavMeshLinkPainterUtility.GetInvalidLinks(_settings.CheckerSampleDistance);
+                _invalidLinks = NavMeshLinkPainterUtility.GetLinkIssues(_settings.CheckerSampleDistance);
                 _hasChecked = true;
             }
 
             if (_hasChecked)
             {
-                _invalidLinks.RemoveAll(link => link == null);
+                _invalidLinks.RemoveAll(issue => issue.link == null);
 
                 if (_invalidLinks.Count > 0)
                 {
                     EditorGUILayout.Space(5);
-                    EditorGUILayout.HelpBox($"Found {_invalidLinks.Count} invalid links!", MessageType.Error);
+                    EditorGUILayout.HelpBox($"Found {_invalidLinks.Count} link issues!", MessageType.Error);
                     
                     if (GUILayout.Button("Select All Invalid"))
                     {
                         List<Object> objectsToSelect = new List<Object>();
-                        foreach (var link in _invalidLinks) objectsToSelect.Add(link.gameObject);
+                        foreach (var issue in _invalidLinks) objectsToSelect.Add(issue.link.gameObject);
                         Selection.objects = objectsToSelect.ToArray();
                     }
 
@@ -213,10 +216,10 @@ namespace Vtcong.NavMeshLinkPainter.Editor
                     for (int i = 0; i < _invalidLinks.Count; i++)
                     {
                         EditorGUILayout.BeginHorizontal();
-                        EditorGUILayout.ObjectField($"Link {i + 1}", _invalidLinks[i], typeof(NavMeshLink), true);
+                        EditorGUILayout.ObjectField(_invalidLinks[i].reason, _invalidLinks[i].link, typeof(NavMeshLink), true);
                         if (GUILayout.Button("Focus", GUILayout.Width(50)))
                         {
-                            Selection.activeGameObject = _invalidLinks[i].gameObject;
+                            Selection.activeGameObject = _invalidLinks[i].link.gameObject;
                             SceneView.FrameLastActiveSceneView();
                         }
                         EditorGUILayout.EndHorizontal();

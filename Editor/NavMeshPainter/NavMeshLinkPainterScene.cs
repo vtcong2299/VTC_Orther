@@ -28,6 +28,8 @@ namespace Vtcong.NavMeshLinkPainter.Editor
             Event e = Event.current;
             int controlID = GUIUtility.GetControlID(FocusType.Passive);
 
+            if (_settings.ShowAllLinks && e.type == EventType.Repaint) DrawAllLinks();
+
             HandleInputAndState(e, controlID);
 
             if (_isPainting)
@@ -213,6 +215,26 @@ namespace Vtcong.NavMeshLinkPainter.Editor
             {
                 _hasStartPoint = false;
                 _currentChainLinks.Clear();
+            }
+        }
+
+        // Vẽ mọi NavMeshLink: đường nối hai đầu, mũi tên ở giữa (hai chiều thì hai mũi tên)
+        private void DrawAllLinks()
+        {
+            Handles.color = _settings.LinkColor;
+            foreach (var link in Object.FindObjectsByType<Unity.AI.Navigation.NavMeshLink>(FindObjectsSortMode.None))
+            {
+                Vector3 start = link.transform.TransformPoint(link.startPoint);
+                Vector3 end = link.transform.TransformPoint(link.endPoint);
+                Vector3 direction = end - start;
+                if (direction.sqrMagnitude < 0.0001f) continue;
+
+                Handles.DrawAAPolyLine(4f, start, end);
+                Vector3 middle = (start + end) * 0.5f;
+                float size = Mathf.Min(HandleUtility.GetHandleSize(middle) * 0.22f, direction.magnitude * 0.3f);
+                Handles.ConeHandleCap(0, middle + direction.normalized * size * 0.5f, Quaternion.LookRotation(direction), size, EventType.Repaint);
+                if (link.bidirectional)
+                    Handles.ConeHandleCap(0, middle - direction.normalized * size * 0.5f, Quaternion.LookRotation(-direction), size, EventType.Repaint);
             }
         }
 

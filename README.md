@@ -9,6 +9,7 @@ Import vào project sẽ nằm ở `Assets/VTC_Orther`.
 |---|---|---|
 | `UI` | `vtcong.orther.ui` | VTC UI (cài qua git URL), DOTween, Odin Inspector |
 | `Core` | `vtcong.orther.core` | VTC Custom Behaviour (cài qua git URL), uGUI + TextMeshPro. URP không bắt buộc |
+| `NavMesh` | `vtcong.orther.navmesh` | Không cần gì thêm (NavMeshAgent có sẵn trong Unity) |
 | `Editor` | `vtcong.orther.editor` | Không cần gì thêm. Nút Scene trên thanh công cụ chính cần Unity 6.3 trở lên |
 | `Editor/NavMeshPainter` | `vtcong.orther.navmesh.editor` | AI Navigation (`com.unity.ai.navigation`). Project không có package này thì phần này tự bỏ qua, không lỗi biên dịch |
 | `SkillAgent` | (không có code) | Không cần gì thêm |
@@ -37,6 +38,17 @@ Giá trị số của `UIAnimType` được lưu trong prefab: chỉ thêm kiể
 | `BigNumberExtension` | `ToReadableString` (K, M, B...), `ToShortString` |
 | `BotPoint` (`Common`) | Gizmo điểm đặt bot trong Scene view |
 | `SC_FPSCounter` | Hiện FPS trên màn hình |
+
+## NavMesh
+
+| Component | Việc |
+|---|---|
+| `NavMeshLinkParabola` (`Vtcong.Navigation`) | Gắn cạnh `NavMeshAgent` của AI: tới link (vẽ bằng NavMesh Link Painter) thì nhảy theo cung parabol sang đầu kia thay vì trượt thẳng |
+
+- `jumpHeight` (mặc định 2) là độ cao đỉnh cung, `jumpDuration` (mặc định 0.8 giây) là thời gian một lần nhảy.
+- Gán `animator` + `jumpBool` (mặc định `Jump`) để bật bool lúc nhảy, tắt lúc chạm đất; để trống nếu không dùng.
+- `onJump(bool)` gọi `true` khi bắt đầu nhảy, `false` khi chạm đất, dùng cho âm thanh, hiệu ứng hay animator riêng.
+- Component tự tắt `autoTraverseOffMeshLink` của agent: mọi link agent đi qua đều thành cú nhảy.
 
 ## Editor
 
@@ -106,11 +118,16 @@ Từ Unity 6.3, thanh công cụ chính có thêm nút **Scenes** (scene đang m
 
 Menu **VTC > NavMesh Link Painter** mở cửa sổ vẽ `NavMeshLink` trực tiếp trong Scene view:
 
-- **Start Painting**: click chuột trái lần lượt từng điểm, mỗi hai điểm liền nhau thành một link.
+- Bấm **Start Painting**, rồi **giữ Shift + click chuột trái** lần lượt từng điểm; mỗi hai điểm liền nhau
+  thành một link. Thả Shift là dừng vẽ.
 - `Esc` kết thúc chuỗi đang vẽ, `Backspace` xoá link vừa vẽ, cuộn chuột hoặc `[` `]` đổi độ rộng link.
 - Bật **Auto Snap** để đầu link bám vào NavMesh hoặc link có sẵn. Bật **Auto Parent** để gom link dưới
   **Parent Transform**; để trống thì tạo object `NavMesh Links`.
-- **Check Invalid NavMesh Links** tìm link có đầu không nằm trên NavMesh, chọn hoặc focus từng link lỗi.
+- **Check Invalid NavMesh Links** liệt kê link lỗi kèm lý do: `Off NavMesh` (một đầu không nằm trên NavMesh),
+  `Zero length` (hai đầu trùng nhau), `Duplicate of ...` (trùng với link khác). Chỉ báo, không tự sửa.
+- **Show All Links** (mục Visuals, mặc định tắt) vẽ mọi link kèm mũi tên chỉ chiều trong Scene view khi
+  cửa sổ đang mở.
+- Link mới đặt tên `Link_0001`, `Link_0002`... theo số lớn nhất đang có, không trùng sau khi xoá bớt.
 
 Cần package AI Navigation.
 
