@@ -1,0 +1,25 @@
+# Skill agent cho game Unity
+
+Bộ 3 skill Claude Code dùng chung cho các project Unity của studio.
+
+| Skill | Nội dung |
+|---|---|
+| `startclass-flow` | GameController giữ Start duy nhất của cây quản lý; `StartClass()` gọi 1 lần cho object có sẵn; `SetInfo()` cho object spawn từ pool; hạn chế Awake; reference gán trong OnValidate |
+| `game-coding` | Quy tắc hiệu năng, an toàn, serialization, rendering/UI, build; dùng FastSaveData, EventManager, VtcFastPool, UniTask, CustomBehaviour; check pause theo GameState; kiểu viết tiết kiệm dòng |
+| `prefab-naming` | Folder, tên class/prefab/SO/scene/sprite, cách agent tự tạo prefab |
+
+## Cài vào project mới
+
+1. Import `VTC_Orther.unitypackage`. Sau khi compile, script Editor tự copy:
+   - `VTC_Orther/SkillAgent/skills/*` vào `<project>/.claude/skills/` (bỏ qua file đã có).
+   - `CLAUDE.template.md` thành `<project>/CLAUDE.md` nếu project chưa có `CLAUDE.md`.
+2. Muốn ghi đè skill đã có bằng bản trong package: `VTC > Skill Agent > Install Skills (overwrite)`.
+3. Mở `CLAUDE.md`, điền tên game, folder, namespace, entry.
+4. Mở session Claude Code mới trong project để skill được nạp.
+
+## Sửa skill
+
+- Dòng `description` ở đầu file quyết định khi nào Claude tự gọi skill: thêm câu user hay gõ vào đó
+  nếu skill không được gọi đúng lúc.
+- Nội dung riêng của một game (tên folder, namespace, việc tồn) để trong `CLAUDE.md` của project,
+  không viết vào skill.

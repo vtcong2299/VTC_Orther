@@ -9,7 +9,11 @@ Import vào project sẽ nằm ở `Assets/VTC_Orther`.
 |---|---|---|
 | `UI` | `vtcong.orther.ui` | VTC UI (cài qua git URL), DOTween, Odin Inspector |
 | `Core` | `vtcong.orther.core` | VTC Custom Behaviour (cài qua git URL), uGUI + TextMeshPro. URP không bắt buộc |
-| `Editor` | `vtcong.orther.editor` | Không cần gì thêm |
+| `Editor` | `vtcong.orther.editor` | Không cần gì thêm. Nút Scene trên thanh công cụ chính cần Unity 6.3 trở lên |
+| `Editor/NavMeshPainter` | `vtcong.orther.navmesh.editor` | AI Navigation (`com.unity.ai.navigation`). Project không có package này thì phần này tự bỏ qua, không lỗi biên dịch |
+| `SkillAgent` | (không có code) | Không cần gì thêm |
+
+Mọi công cụ Editor nằm trong menu **VTC**.
 
 ## UI
 
@@ -89,3 +93,42 @@ khi build.
 
 Build APK thì không đổi gì. Nếu ô đang tích, Console cảnh báo vì Unity sẽ tách dữ liệu ra file `.obb`
 và cài riêng file APK sẽ thiếu dữ liệu.
+
+### Chuyển scene
+
+Menu **VTC > Scene Loader** (phím tắt `Alt+S`) mở cửa sổ liệt kê mọi scene trong project, có ô tìm kiếm.
+Bấm tên scene để mở (nút `+` bên cạnh mở thêm dạng Additive); scene đang có thay đổi chưa lưu thì Unity hỏi
+lưu trước. Không mở scene được khi đang Play.
+
+Từ Unity 6.3, thanh công cụ chính có thêm nút **Scenes** (scene đang mở) và menu scene gần đây.
+
+### Vẽ NavMesh Link
+
+Menu **VTC > NavMesh Link Painter** mở cửa sổ vẽ `NavMeshLink` trực tiếp trong Scene view:
+
+- **Start Painting**: click chuột trái lần lượt từng điểm, mỗi hai điểm liền nhau thành một link.
+- `Esc` kết thúc chuỗi đang vẽ, `Backspace` xoá link vừa vẽ, cuộn chuột hoặc `[` `]` đổi độ rộng link.
+- Bật **Auto Snap** để đầu link bám vào NavMesh hoặc link có sẵn. Bật **Auto Parent** để gom link dưới
+  **Parent Transform**; để trống thì tạo object `NavMesh Links`.
+- **Check Invalid NavMesh Links** tìm link có đầu không nằm trên NavMesh, chọn hoặc focus từng link lỗi.
+
+Cần package AI Navigation.
+
+### Skill cho Claude Code
+
+Thư mục `SkillAgent` chứa 3 skill dùng chung cho game của studio:
+
+| Skill | Nội dung |
+|---|---|
+| `startclass-flow` | GameController giữ Start duy nhất; `StartClass()` cho object có sẵn; `SetInfo()` cho object spawn từ pool; hạn chế Awake; reference gán trong OnValidate |
+| `game-coding` | Hiệu năng, an toàn, serialization, rendering/UI, build; dùng FastSaveData, EventManager, VtcFastPool, UniTask, CustomBehaviour |
+| `prefab-naming` | Folder, tên class/prefab/SO/scene/sprite, cách agent tự tạo prefab |
+
+Mỗi lần Unity biên dịch xong, skill được chép vào `<project>/.claude/skills/` (bỏ qua file đã có), và
+`CLAUDE.template.md` thành `<project>/CLAUDE.md` nếu project chưa có. Muốn ghi đè bằng bản trong pack:
+**VTC > Skill Agent > Install Skills (overwrite)**. Sau đó điền tên game, folder, namespace vào `CLAUDE.md`
+và mở session Claude Code mới để skill được nạp. Chi tiết trong `SkillAgent/README.md`.
+
+### Unity MCP
+
+Sau khi cài Unity MCP (**VTC > Add Package > Unity MCP (AI)**), menu của nó nằm ở **VTC > Unity MCP**.

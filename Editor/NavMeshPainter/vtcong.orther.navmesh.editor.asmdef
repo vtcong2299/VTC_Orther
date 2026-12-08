@@ -1,0 +1,26 @@
+{
+    "name": "vtcong.orther.navmesh.editor",
+    "rootNamespace": "",
+    "references": [
+        "Unity.AI.Navigation"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "VTC_AI_NAVIGATION"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.ai.navigation",
+            "expression": "1.0.0",
+            "define": "VTC_AI_NAVIGATION"
+        }
+    ],
+    "noEngineReferences": false
+}
