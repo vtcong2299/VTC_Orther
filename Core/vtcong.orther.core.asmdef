@@ -4,7 +4,6 @@
     "references": [
         "UnityEngine.UI",
         "Unity.TextMeshPro",
-        "vtcong.custombehaviour.runtime",
         "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [],

@@ -7,7 +7,7 @@ namespace SkillAgent
     [InitializeOnLoad]
     public static class SkillAgentInstaller
     {
-        // guid of the VTC_Orther/SkillAgent folder: the pack may sit at Assets/VTC_Orther or anywhere else
+        // guid of the VTC_Orther/SkillAgent folder: works whether the pack is a git package or sits under Assets
         const string SourceGuid = "3cb851f20ad3d56ee8eeb2bf27ed05c5";
 
         static SkillAgentInstaller() => EditorApplication.delayCall += () => Install(false);
@@ -21,7 +21,9 @@ namespace SkillAgent
             var sourceRoot = AssetDatabase.GUIDToAssetPath(SourceGuid);
             if (string.IsNullOrEmpty(sourceRoot)) return;
             var projectRoot = Path.GetDirectoryName(Application.dataPath);
-            var skillsSrc = Path.Combine(projectRoot, sourceRoot, "skills");
+            // git package nằm trong Library/PackageCache: GetFullPath đổi đường dẫn ảo Packages/... ra thư mục thật
+            var sourceFull = Path.GetFullPath(sourceRoot);
+            var skillsSrc = Path.Combine(sourceFull, "skills");
             if (!Directory.Exists(skillsSrc)) return;
 
             var skillsDst = Path.Combine(projectRoot, ".claude", "skills");
@@ -37,7 +39,7 @@ namespace SkillAgent
             }
 
             var claudeMd = Path.Combine(projectRoot, "CLAUDE.md");
-            var template = Path.Combine(projectRoot, sourceRoot, "CLAUDE.template.md");
+            var template = Path.Combine(sourceFull, "CLAUDE.template.md");
             if (!File.Exists(claudeMd) && File.Exists(template))
             {
                 File.Copy(template, claudeMd);

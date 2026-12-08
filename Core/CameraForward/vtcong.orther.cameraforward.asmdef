@@ -1,0 +1,30 @@
+{
+    "name": "vtcong.orther.cameraforward",
+    "rootNamespace": "",
+    "references": [
+        "vtcong.custombehaviour.runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "VTC_CUSTOMBEHAVIOUR"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.vtcong.custombehaviour",
+            "expression": "",
+            "define": "VTC_CUSTOMBEHAVIOUR"
+        },
+        {
+            "name": "com.unity.render-pipelines.universal",
+            "expression": "",
+            "define": "VTC_URP"
+        }
+    ],
+    "noEngineReferences": false
+}

@@ -33,7 +33,7 @@ namespace Vtcong.UiPreview
             SceneManager.MoveGameObjectToScene(holder, scene);
 
             GameObject root; string relPath;
-            if (target.StartsWith("Assets/"))
+            if (target.StartsWith("Assets/") || target.StartsWith("Packages/"))
             {
                 var parts = target.Split(new[] { "::" }, 2, StringSplitOptions.None);
                 root = AssetDatabase.LoadAssetAtPath<GameObject>(parts[0]);

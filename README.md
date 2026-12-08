@@ -1,14 +1,33 @@
 # VTC Orther
 
-Các component lẻ dùng chung, phát hành dạng `.unitypackage` (không phải package UPM).
-Import vào project sẽ nằm ở `Assets/VTC_Orther`.
+Các component và công cụ Editor lẻ dùng chung, package `com.vtcong.orther`.
+
+## Cài đặt
+
+**Window > Package Manager > + > Add package from git URL**, dán:
+
+```
+https://github.com/vtcong2299/VTC_Orther.git
+```
+
+Cập nhật: trong Package Manager chọn **VTC Orther > Update**, hoặc xoá dòng `com.vtcong.orther` trong
+`Packages/packages-lock.json` rồi quay lại Unity.
+
+Project từng import bản `.unitypackage` cũ (thư mục `Assets/VTC_Orther`) phải **xoá thư mục đó trước** khi cài bằng
+git: hai bản trùng GUID và trùng class. Project có bản Joystick cũ trong `Assets/_GameBase/Scripts/Input` cũng nên xoá
+bản đó, vì `Joystick`, `DynamicJoystick`, `TouchField` trong package giữ nguyên GUID, prefab cũ vẫn trỏ đúng.
+
+Package cài từ git là chỉ đọc: sửa code thì sửa ở repo rồi Update.
 
 ## Cần có sẵn trong project
 
+Phần nào thiếu package phụ thuộc thì tự bỏ qua, không lỗi biên dịch.
+
 | Thư mục | Assembly | Cần |
 |---|---|---|
-| `UI` | `vtcong.orther.ui` | VTC UI (cài qua git URL), DOTween, Odin Inspector |
-| `Core` | `vtcong.orther.core` | VTC Custom Behaviour (cài qua git URL), uGUI + TextMeshPro. URP không bắt buộc |
+| `UI` | `vtcong.orther.ui` | VTC UI (`com.vtcong.ui`, đã kèm DOTween) và Odin Inspector |
+| `Core` | `vtcong.orther.core` | uGUI + TextMeshPro. URP không bắt buộc |
+| `Core/CameraForward` | `vtcong.orther.cameraforward` | VTC Custom Behaviour (`com.vtcong.custombehaviour`) |
 | `Joystick` | `vtcong.orther.joystick` (+ `.editor`) | uGUI. Chạy được cả với Input Manager cũ lẫn project chỉ bật Input System |
 | `NavMesh` | `vtcong.orther.navmesh` | Không cần gì thêm (NavMeshAgent có sẵn trong Unity) |
 | `Editor` | `vtcong.orther.editor` | Không cần gì thêm. Nút Scene trên thanh công cụ chính cần Unity 6.3 trở lên |
