@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0] - 2026-12-09
+
+### Added
+- `CLAUDE.template.md` có mục `Cách trả lời`: agent in đậm ý chính, đánh dấu `⚠️`/`✅`/`❌`, thêm mục
+  `📌 Cần chú ý` cuối câu trả lời dài.
+- Skill Agent tự chèn mục `Cách trả lời` vào `CLAUDE.md` đã có của project nếu chưa có.
+
 ## [1.1.0] - 2026-12-09
 
 ### Added

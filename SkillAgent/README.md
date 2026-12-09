@@ -15,7 +15,9 @@ Bộ 4 skill Claude Code dùng chung cho các project Unity của studio.
    - `SkillAgent/skills/*` của package vào `<project>/.claude/skills/` (bỏ qua file đã có).
    - `CLAUDE.template.md` thành `<project>/CLAUDE.md` nếu project chưa có `CLAUDE.md`.
 2. Muốn ghi đè skill đã có bằng bản trong package: `VTC > Skill Agent > Install Skills (overwrite)`.
-3. Mở `CLAUDE.md`, điền tên game, folder, namespace, entry.
+3. Mở `CLAUDE.md`, điền tên game, folder, namespace, entry. Mục `Cách trả lời` trong đó bắt agent
+   in đậm ý chính, đánh dấu `⚠️`/`✅`/`❌` và thêm mục `📌 Cần chú ý` cuối câu trả lời dài. Project đã có
+   `CLAUDE.md` từ trước thì installer tự chèn mục này vào cuối file (một lần, nếu chưa có).
 4. Mở session Claude Code mới trong project để skill được nạp.
 
 ## Sửa skill

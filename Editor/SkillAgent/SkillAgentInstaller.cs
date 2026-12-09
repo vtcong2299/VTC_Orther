@@ -45,8 +45,25 @@ namespace SkillAgent
                 File.Copy(template, claudeMd);
                 copied++;
             }
+            else if (File.Exists(claudeMd) && File.Exists(template) && AppendSection(claudeMd, template, AnswerSection)) copied++;
 
             if (copied > 0) Debug.Log($"[SkillAgent] Installed {copied} file(s) into {projectRoot}");
+        }
+
+        const string AnswerSection = "## Cách trả lời";
+
+        // Chèn mục heading từ template vào cuối CLAUDE.md đã có nếu project chưa có mục đó
+        static bool AppendSection(string claudeMd, string template, string heading)
+        {
+            var current = File.ReadAllText(claudeMd);
+            if (current.Contains(heading)) return false;
+            var source = File.ReadAllText(template);
+            var start = source.IndexOf(heading);
+            if (start < 0) return false;
+            var end = source.IndexOf("\n## ", start + heading.Length);
+            var section = (end < 0 ? source.Substring(start) : source.Substring(start, end - start)).TrimEnd();
+            File.WriteAllText(claudeMd, current.TrimEnd() + "\n\n" + section + "\n");
+            return true;
         }
     }
 }
