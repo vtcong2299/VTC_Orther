@@ -105,6 +105,8 @@ Menu **VTC > Add Package**:
 - **VTC Core (cài tất cả)**: cài cả 9 package VTC một lần.
 - Từng package riêng, đánh số theo thứ tự nên cài. Package có phụ thuộc (Custom Behaviour, UI) tự cài
   package nó cần.
+- **Multi-Leg Locomotion**: locomotion procedural cho sinh vật nhiều chân, tự cài Singleton và Custom
+  Behaviour.
 
 Package đã cài hiện dấu tích và không bấm được. Cài qua git URL không gắn tag nên bộ tự cập nhật nhận
 được bản mới. VTC UI cần DOTween có sẵn trong project.

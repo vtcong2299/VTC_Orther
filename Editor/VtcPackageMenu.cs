@@ -47,6 +47,9 @@ namespace Vtcong.Orther.Editor
         [MenuItem(Root + "Unity MCP (AI)", priority = 300)] private static void Mcp() => Add("com.vtcong.mcp", "MCP_Unity");
         [MenuItem(Root + "Unity MCP (AI)", true)] private static bool McpValidate() => Validate(Root + "Unity MCP (AI)", "com.vtcong.mcp");
 
+        [MenuItem(Root + "Multi-Leg Locomotion", priority = 301)] private static void MultiLeg() => Add("com.vtcong.multileg", "VTC_MultiLeg");
+        [MenuItem(Root + "Multi-Leg Locomotion", true)] private static bool MultiLegValidate() => Validate(Root + "Multi-Leg Locomotion", "com.vtcong.multileg");
+
         // đã cài thì hiện dấu tích và khoá mục; đang cài một package thì khoá cả menu
         private static bool Validate(string path, string name)
         {

@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.0] - 2026-12-09
+
+### Added
+- **VTC > Add Package > Multi-Leg Locomotion** cài `com.vtcong.multileg` từ git.
+
 ## [1.0.0] - 2026-12-08
 
 ### Changed

@@ -1,6 +1,6 @@
 {
   "name": "com.vtcong.orther",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "displayName": "VTC Orther",
   "description": "Cong cu le dung chung: UIAnim, EdgeSlide, Highlight (UI), QuickOutline, ArrowTutorial, CameraForward (Core), Joystick, NavMeshLinkParabola, cong cu Editor (Scene Loader, NavMesh Link Painter, Collider Setup, KeyStore, Auto Reload), skill Claude Code (SkillAgent). Phan nao thieu package phu thuoc thi tu bo qua.",
   "unity": "2022.3",
