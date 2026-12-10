@@ -58,6 +58,12 @@ namespace Vtcong.Orther.Editor
             return !PixelFxSetup.IsInstalled;
         }
 
+        [MenuItem(Root + "UI Particle (ParticleEffectForUGUI)", priority = 304)] private static void UiParticle() => AddUrl("com.coffee.ui-particle", "https://github.com/mob-sakai/ParticleEffectForUGUI.git");
+        [MenuItem(Root + "UI Particle (ParticleEffectForUGUI)", true)] private static bool UiParticleValidate() => Validate(Root + "UI Particle (ParticleEffectForUGUI)", "com.coffee.ui-particle");
+
+        [MenuItem(Root + "Uni Window Controller", priority = 305)] private static void UniWindow() => AddUrl("com.kirurobo.uniwinc", "https://github.com/kirurobo/UniWindowController.git#upm");
+        [MenuItem(Root + "Uni Window Controller", true)] private static bool UniWindowValidate() => Validate(Root + "Uni Window Controller", "com.kirurobo.uniwinc");
+
         private static readonly string[] PixelArtPackages = { "com.unity.2d.sprite", "com.unity.2d.animation", "com.unity.2d.aseprite" };
 
         // cài 2D Sprite, 2D Animation, Aseprite Importer cho VTC > Pixel Art
@@ -87,12 +93,14 @@ namespace Vtcong.Orther.Editor
         private static bool IsInstalled(string name) =>
             UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().Any(p => p.name == name);
 
-        private static void Add(string name, string repo)
+        private static void Add(string name, string repo) => AddUrl(name, Github + repo + ".git");
+
+        private static void AddUrl(string name, string url)
         {
             if (_request != null || IsInstalled(name)) return;
             _adding = name;
-            _request = Client.Add(Github + repo + ".git");
-            Debug.Log($"[VTC] Đang cài {name} từ {Github}{repo}.git ...");
+            _request = Client.Add(url);
+            Debug.Log($"[VTC] Đang cài {name} từ {url} ...");
             EditorApplication.update += Poll;
         }
 

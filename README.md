@@ -107,6 +107,8 @@ Menu **VTC > Add Package**:
   package nó cần.
 - **Multi-Leg Locomotion**: locomotion procedural cho sinh vật nhiều chân, tự cài Singleton và Custom
   Behaviour.
+- **UI Particle (ParticleEffectForUGUI)**: `com.coffee.ui-particle`, hiển thị ParticleSystem trong Canvas.
+- **Uni Window Controller**: `com.kirurobo.uniwinc`, cửa sổ trong suốt, kéo thả, luôn nằm trên (Windows, macOS).
 
 Package đã cài hiện dấu tích và không bấm được. Cài qua git URL không gắn tag nên bộ tự cập nhật nhận
 được bản mới. VTC UI cần DOTween có sẵn trong project.

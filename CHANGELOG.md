@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.0] - 2026-12-10
+
+### Added
+- **VTC > Add Package > UI Particle (ParticleEffectForUGUI)** và **Uni Window Controller**: cài
+  `com.coffee.ui-particle` và `com.kirurobo.uniwinc` từ git.
+
 ## [1.5.0] - 2026-12-10
 
 ### Added
