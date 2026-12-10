@@ -50,6 +50,14 @@ namespace Vtcong.Orther.Editor
         [MenuItem(Root + "Multi-Leg Locomotion", priority = 301)] private static void MultiLeg() => Add("com.vtcong.multileg", "VTC_MultiLeg");
         [MenuItem(Root + "Multi-Leg Locomotion", true)] private static bool MultiLegValidate() => Validate(Root + "Multi-Leg Locomotion", "com.vtcong.multileg");
 
+        [MenuItem(Root + "PixelFX (2D pixel art)", priority = 302)] private static void PixelFx() => PixelFxSetup.Install();
+        [MenuItem(Root + "PixelFX (2D pixel art)", true)]
+        private static bool PixelFxValidate()
+        {
+            Menu.SetChecked(Root + "PixelFX (2D pixel art)", PixelFxSetup.IsInstalled);
+            return !PixelFxSetup.IsInstalled;
+        }
+
         // đã cài thì hiện dấu tích và khoá mục; đang cài một package thì khoá cả menu
         private static bool Validate(string path, string name)
         {

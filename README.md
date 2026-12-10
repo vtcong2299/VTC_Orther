@@ -223,6 +223,20 @@ Menu **VTC > Sculta**:
 
 Cú pháp: chạy `npx -y sculta-3d spec`.
 
+### Hiệu ứng pixel art (PixelFX)
+
+[pixelfx](https://github.com/patch-gg/pixelfx) (MIT) có 244 hiệu ứng pixel art vẽ bằng code: lửa, nổ, phép, đòn đánh,
+UI, pickup, chuyển cảnh... Hợp với game 2D pixel art. Chỉ cài khi project cần, cần Node.js 18+ và git.
+
+**VTC > Add Package > PixelFX (2D pixel art)**: clone pixelfx vào `PixelFX~/` ở gốc project (Unity bỏ qua, đã thêm
+vào `.gitignore`), chép skill `pixelfx` vào `.claude/skills/`, cài `com.unity.2d.sprite`. Sau đó có menu **VTC > PixelFX**:
+
+| Mục | Việc làm |
+|---|---|
+| Export Effect | Cửa sổ chọn hiệu ứng (có ô tìm). Chọn là tự render và phát preview ngay trong cửa sổ (nền tối/sáng/ô cờ, zoom 1-8x, phát lại); sửa palette rồi Enter để xem lại màu mới. Ưng thì xuất vào `Assets/PixelFX/<nhóm>/` (PNG đã cắt sprite theo frame, filter Point, không nén, pivot theo hiệu ứng) theo 1 trong 2 kiểu: **Export Animation** ra `AnimationClip` cho `SpriteRenderer` đúng fps, loop; **Export ParticleSystem** ra prefab `<tên>_Particle` (1 hạt chạy hết sprite bằng Texture Sheet Animation, material URP Particles Alpha hoặc Additive) để chỉnh tiếp số hạt, kích thước, màu, xoay trong Unity |
+| Update pixelfx | `git pull` bản mới nhất và chép lại skill |
+| Open Gallery (web) | Mở trang xem trước toàn bộ hiệu ứng |
+
 ### Unity MCP
 
 Sau khi cài Unity MCP (**VTC > Add Package > Unity MCP (AI)**), menu của nó nằm ở **VTC > Unity MCP**.

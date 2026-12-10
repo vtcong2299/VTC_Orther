@@ -1,0 +1,27 @@
+{
+    "name": "vtcong.orther.pixelfx.editor",
+    "rootNamespace": "",
+    "references": [
+        "vtcong.orther.editor",
+        "Unity.2D.Sprite.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "VTC_SPRITE2D"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.2d.sprite",
+            "expression": "",
+            "define": "VTC_SPRITE2D"
+        }
+    ],
+    "noEngineReferences": false
+}

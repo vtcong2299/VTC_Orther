@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.0] - 2026-12-10
+
+### Added
+- **VTC > Add Package > PixelFX (2D pixel art)**: clone pixelfx vào `PixelFX~/`, chép skill cho Claude Code, cài
+  `com.unity.2d.sprite`.
+- **VTC > PixelFX > Export Effect**: preview hiệu ứng ngay trong cửa sổ (nền, zoom, palette), rồi xuất thành sprite
+  đã cắt kèm `AnimationClip` (Export Animation) hoặc prefab `ParticleSystem` (Export ParticleSystem, Alpha/Additive). Chỉ biên dịch khi project có `com.unity.2d.sprite`.
+
 ## [1.3.0] - 2026-12-10
 
 ### Added
