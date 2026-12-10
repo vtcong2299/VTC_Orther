@@ -1,5 +1,49 @@
 # Changelog
 
+## [1.7.0] - 2026-12-11
+
+### Added
+- Pixel Art: cột **Phóng** (`scale`) cho từng loại asset. Lưới phải gõ nhỏ hơn khung bấy nhiêu lần rồi tool phóng nguyên
+  lần: khung 128x128 phóng 4 là lưới 32x32, số ký tự phải gõ giảm 16 lần, texture và PPU giữ nguyên.
+- Pixel Art: lưới JSON có thêm `scale`, `from`, `move`, `put`. Chỉ frame gốc (frame 0 của animation đầu tiên) gõ đủ `rows`,
+  frame khác là chép frame có sẵn, dời khối và vá vùng nhỏ, nên nét không lệch giữa các frame. Đo với `sonnet` + effort
+  `low`: nhân vật 128x128 phóng 4 đủ Idle + Walk + Attack (14 frame) khoảng 80 giây, riêng Idle khoảng 20 giây, icon 32x32
+  khoảng 22 giây.
+- Pixel Art: cột **Giữ** (`holds`, số nhịp 1/fps cho từng frame) và **Dáng** (`notes`, kịch bản dáng gửi kèm prompt) cho
+  animation. Clip và preview chạy theo nhịp giữ.
+- Pixel Art: pivot đo trên hình khi pivot Y = 0 (hàng có hình thấp nhất và tâm bề ngang bàn chân của frame gốc), luôn rơi
+  vào góc ô lưới. Trang bị dùng đúng pivot của thân.
+- Pixel Art: trang bị chỉ cần vẽ frame gốc. Frame không vẽ được tự dời theo chuyển động của thân, và tự dời lại khi thân
+  được nhập lại.
+- Pixel Art: ô **Soát lỗi** và cảnh báo trong Console (sai số hàng, chân hở đất, bàn chân trụ đổi pixel, đỉnh đầu nhảy, hai
+  frame giống hệt nhau, hình chạm mép khung, hàng trống giữa hình, trang bị không khớp thân).
+- Pixel Art: dòng **Ước tính** số ký tự và thời gian. Lần vẽ trên 25.000 ký tự hoặc quá timeout bị khoá, kèm nút
+  **Phóng x2 / x4** và nút **Dùng sonnet + low**.
+- Pixel Art: preview có **Dừng**, thanh frame, **Bóng mờ** frame trước, vạch mặt đất và pivot, thân gốc hiện mờ dưới trang bị.
+
+### Changed
+- Pixel Art: sheet của mỗi biến thể luôn đủ mọi animation trong cài đặt. Cột **Vẽ** chỉ chọn animation sẽ vẽ ở lần tới;
+  file JSON chỉ chứa một animation thì chỉ animation đó được thay.
+- Pixel Art: state trong Animator đặt theo tên animation (`Idle`, không còn `Hero_Idle`), state mặc định là animation đầu
+  tiên, gốc prefab có `SortingGroup`. Code đang gọi `Play("Hero_Idle")` phải đổi thành `Play("Idle")`.
+- Pixel Art: cài đặt đã có của project được nâng một lần. Animation còn nguyên mặc định cũ đổi sang nhịp mới: Idle 6 -> 10
+  fps giữ `3,2,3,2`, Walk 10 -> 8 fps, Attack 12 -> 24 fps giữ `1,3,2,2`. Clip đã có nhận nhịp mới ở lần nhập tới.
+- Pixel Art: trang bị khác khung hoặc PPU với thân bị từ chối nhập thay vì nhập lệch. Mọi biến thể của nhân vật (kể cả
+  biến thể thân khác) dùng chung pivot của sheet thân gốc.
+- Pixel Art: kết quả đang xem luôn được nhập vào đúng nhân vật, slot, biến thể mà nó được vẽ cho; nút nhập ghi rõ đích và
+  bị khoá trong lúc một lần vẽ khác đang chạy.
+- Pixel Art: backend ClaudeCode không còn in lại palette và ghi thời gian, số token của mỗi lần vẽ ra Console.
+
+### Fixed
+- Pixel Art: nhập khi tắt bớt animation không còn xoá sprite của các animation khác.
+- Pixel Art: nhập một slot xếp trước slot đã có (Body, Weapon rồi Armor) không còn bỏ sót slot mới trong clip và thứ tự vẽ.
+- Pixel Art: frame thiếu hàng được canh theo đáy nên bàn chân không còn trôi lên.
+- Pixel Art: pivot giữa khung lẻ không còn rơi vào nửa pixel.
+- Pixel Art: backend Http trả ảnh bằng URL không còn báo lỗi texture không đọc được; trường ảnh chứa dữ liệu hỏng thì báo lỗi
+  thay vì treo ở trạng thái đang vẽ.
+- Pixel Art: số đo của **Đo pixel ảnh ref** được xoá khi đổi ảnh bằng **File...** hoặc **X**.
+- Pixel Art: ô **Mô tả** tự xuống dòng, không còn đẩy cửa sổ rộng ra theo dòng chữ dài.
+
 ## [1.6.0] - 2026-12-10
 
 ### Added

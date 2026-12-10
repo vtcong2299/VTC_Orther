@@ -9,6 +9,7 @@ namespace Vtcong.Orther.Editor
     public class PixelArtWindow : EditorWindow
     {
         private static readonly string[] Tabs = { "Vẽ", "Cài đặt" };
+        private static GUIStyle _wrapArea;
 
         [SerializeField] private int _tab;
         [SerializeField] private int _kind;
@@ -19,16 +20,27 @@ namespace Vtcong.Orther.Editor
         [SerializeField] private string _refPath = "";
         [SerializeField] private float _zoom = 4f;
         [SerializeField] private int _previewAnim;
+        [SerializeField] private bool _paused;
+        [SerializeField] private int _frame;
+        [SerializeField] private bool _onion = true;
 
+        // đích của lần vẽ đang chạy và của kết quả đang xem: kết quả luôn được nhập vào đúng nơi nó được vẽ cho, dù các ô nhập đã đổi
+        private (PixelArtKind kind, string asset, string slot, string variant, PixelArtContext ctx) _pending, _shown;
         private PixelArtJob _job;
         private Texture2D _result;
+        private Texture2D _under;
+        private Vector2Int _anchor;
         private string _error;
+        private string _stats;
         private Vector2 _scroll;
         private double _previewStart;
         private string _resultLayout;
         private PixelArtSheet.RefMeasure? _measure;
         private PropertyTree _settingsTree;
         private bool _settingsDirty;
+        private bool _blocked;
+        private string _keyStamp;
+        private bool _keyStored;
 
         // mở cửa sổ ở tab vẽ
         [MenuItem("VTC/Pixel Art/Generator", priority = 88)]
@@ -65,7 +77,7 @@ namespace Vtcong.Orther.Editor
                 if (_job.IsDone) OnJobDone();
                 Repaint();
             }
-            else if (_result) Repaint();
+            else if (_result && !_paused) Repaint();
         }
 
         // vẽ toàn bộ cửa sổ
@@ -123,10 +135,9 @@ namespace Vtcong.Orther.Editor
 
             _kind = Mathf.Clamp(EditorGUILayout.Popup("Loại", _kind, s.kinds.Select(k => k.name).ToArray()), 0, s.kinds.Count - 1);
             var kind = s.kinds[_kind];
-            EditorGUILayout.LabelField(" ", $"{kind.width}x{kind.height} px", EditorStyles.miniLabel);
+            EditorGUILayout.LabelField(" ", kind.Scale > 1 ? $"{kind.width}x{kind.height} px, gõ lưới {kind.Lw}x{kind.Lh} (phóng {kind.Scale})" : $"{kind.width}x{kind.height} px", EditorStyles.miniLabel);
             _asset = EditorGUILayout.TextField(kind.animated ? "Nhân vật" : "Tên asset", _asset);
             if (kind.animated) DrawAnimToggles(s);
-            DrawCostHint(s, kind);
             if (kind.animated && s.slots.Count > 0)
             {
                 _slot = Mathf.Clamp(EditorGUILayout.Popup("Slot", _slot, s.slots.ToArray()), 0, s.slots.Count - 1);
@@ -136,9 +147,12 @@ namespace Vtcong.Orther.Editor
                 if (_slot > 0 && PixelArtImporter.BaseSheetPath(kind, _asset) == null)
                     EditorGUILayout.HelpBox($"Chưa có slot gốc '{s.BaseSlot}' cho {_asset}. Vẽ thân trước để trang bị khớp dáng.", MessageType.Warning);
             }
+            _blocked = DrawEstimate(s, kind);
 
             EditorGUILayout.LabelField("Mô tả");
-            _prompt = EditorGUILayout.TextArea(_prompt, GUILayout.MinHeight(60));
+            _wrapArea ??= new GUIStyle(EditorStyles.textArea) { wordWrap = true };
+            _prompt = EditorGUILayout.TextArea(_prompt, _wrapArea, GUILayout.MinHeight(60));
+            var before = _refPath;
             EditorGUILayout.BeginHorizontal();
             var refAsset = AssetDatabase.LoadAssetAtPath<Texture2D>(_refPath);
             var picked = (Texture2D)EditorGUILayout.ObjectField("Ảnh ref", refAsset, typeof(Texture2D), false, GUILayout.Height(18), GUILayout.MinWidth(0));
@@ -150,20 +164,61 @@ namespace Vtcong.Orther.Editor
             }
             if (GUILayout.Button("X", GUILayout.Width(22))) _refPath = "";
             EditorGUILayout.EndHorizontal();
-            if (picked != refAsset) _measure = null;
+            if (_refPath != before) _measure = null;
             if (string.IsNullOrEmpty(_refPath)) return;
             if (!refAsset) EditorGUILayout.LabelField(" ", _refPath, EditorStyles.miniLabel);
             DrawMeasure(kind);
         }
 
-        // cảnh báo khi lưới pixel Claude phải gõ quá lớn
-        private static void DrawCostHint(PixelArtSettings s, PixelArtKind kind)
+        // ước tính số ký tự và thời gian gõ lưới; chặn lần vẽ quá lớn, gợi ý phóng lưới hoặc đổi model; trả true khi phải chặn
+        private bool DrawEstimate(PixelArtSettings s, PixelArtKind kind)
         {
-            if (s.backend != PixelArtBackend.ClaudeCode) return;
-            var frames = PixelArtSheet.Layout(kind).Sum(a => a.frames);
-            var pixels = frames * kind.width * kind.height;
-            if (pixels <= 32 * 32 * 16) return;
-            EditorGUILayout.HelpBox($"Claude phải gõ {pixels / 1000} nghìn pixel ({frames} frame {kind.width}x{kind.height}): rất lâu, dễ lệch hàng. Nên giảm khung, bớt animation, hoặc dùng backend Http cho khung lớn.", MessageType.Warning);
+            if (s.backend != PixelArtBackend.ClaudeCode) return false;
+            var first = PixelArtSheet.All(kind)[0];
+            var keyStored = kind.animated && KeyStored(kind, first.name);
+            var chars = PixelArtSheet.Estimate(kind, kind.animated && _slot > 0, keyStored);
+            var model = s.claudeModel ?? "";
+            var slow = (model.Contains("opus") ? 3.6f : model.Contains("haiku") ? 4.2f : 1f) * (s.claudeEffort == "low" ? 1f : 1.9f);
+            var seconds = 2 + chars * 0.0142f * slow;
+            EditorGUILayout.LabelField(" ", $"Ước tính: ~{chars:N0} ký tự phải gõ · ~{seconds:0}s ({(model.Length > 0 ? model : "mặc định")} {s.claudeEffort})", EditorStyles.miniLabel);
+            if (kind.width % kind.Scale != 0 || kind.height % kind.Scale != 0) EditorGUILayout.HelpBox($"Khung {kind.width}x{kind.height} không chia hết cho Phóng {kind.Scale}: phần dư bên phải và phía dưới sẽ để trống.", MessageType.Warning);
+            if (kind.animated && _slot == 0 && !keyStored && !PixelArtSheet.Layout(kind).Contains(first)) EditorGUILayout.HelpBox($"Chưa có frame gốc: nên bật vẽ {first.name} trước, các animation khác dựng từ {first.name}:0.", MessageType.Info);
+            if (slow > 1f)
+            {
+                EditorGUILayout.BeginHorizontal();
+                EditorGUILayout.HelpBox($"Model {model} / effort {s.claudeEffort} gõ lưới chậm hơn sonnet + low khoảng {slow:0.#} lần mà hình không đẹp hơn rõ (đo nhân vật 14 frame: 78s với sonnet + low, 525s với opus + medium).", MessageType.Warning);
+                if (GUILayout.Button("Dùng\nsonnet + low", GUILayout.Width(90), GUILayout.Height(38)))
+                {
+                    s.claudeModel = "sonnet";
+                    s.claudeEffort = "low";
+                    s.SaveSettings();
+                }
+                EditorGUILayout.EndHorizontal();
+            }
+            if (chars <= PixelArtSheet.MaxChars && seconds <= s.timeoutSeconds) return false;
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.HelpBox($"Quá lớn để gõ lưới (giới hạn {PixelArtSheet.MaxChars:N0} ký tự / {s.timeoutSeconds}s một lần vẽ). Phóng lưới lên, bớt animation, đổi model nhanh hơn, hoặc dùng backend Http.", MessageType.Error);
+            for (int factor = 2; factor <= 4; factor *= 2)
+            {
+                var scale = kind.Scale * factor;
+                if (kind.width % scale != 0 || kind.height % scale != 0) continue;
+                if (!GUILayout.Button($"Phóng x{factor}\n{kind.width / scale}x{kind.height / scale}", GUILayout.Width(70), GUILayout.Height(38))) continue;
+                kind.scale = scale;
+                s.SaveSettings();
+            }
+            EditorGUILayout.EndHorizontal();
+            return true;
+        }
+
+        // frame gốc đã lưu thật chưa (cùng nguồn với prompt); chỉ đọc lại PNG khi file, khung hoặc animation đầu đổi
+        private bool KeyStored(PixelArtKind kind, string first)
+        {
+            var path = PixelArtImporter.SheetPath(kind, _asset, null, _slot == 0 ? _variant : null);
+            var stamp = File.Exists(path) ? $"{path}|{File.GetLastWriteTimeUtc(path).Ticks}|{kind.width}x{kind.height}|{first}" : null;
+            if (stamp == _keyStamp) return _keyStored;
+            _keyStamp = stamp;
+            _keyStored = stamp != null && PixelArtImporter.StoredFrames(path, kind, true).ContainsKey(PixelArtSheet.Key(first, 0));
+            return _keyStored;
         }
 
         // bật/tắt animation sẽ vẽ, lưu thẳng vào cài đặt
@@ -194,7 +249,7 @@ namespace Vtcong.Orther.Editor
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.PrefixLabel(new GUIContent(" ", $"Áp vào loại {kind.name}"));
             if (GUILayout.Button(new GUIContent($"Khung {w}x{h}", "Khung = vật + lề 1px"), GUILayout.MinWidth(0))) ApplySize(kind, w, h);
-            if (GUILayout.Button(new GUIContent($"Khung {r.Native.x}x{r.Native.y}", "Khung = cả ảnh"), GUILayout.MinWidth(0))) ApplySize(kind, r.Native.x, r.Native.y);
+            if (GUILayout.Button(new GUIContent($"Khung {Even(r.Native.x)}x{Even(r.Native.y)}", "Khung = cả ảnh"), GUILayout.MinWidth(0))) ApplySize(kind, Even(r.Native.x), Even(r.Native.y));
             if (GUILayout.Button(new GUIContent($"PPU {r.Subject.height}", "1 unit = chiều cao vật"), GUILayout.MinWidth(0))) ApplyPpu(r.Subject.height);
             EditorGUILayout.EndHorizontal();
         }
@@ -218,11 +273,12 @@ namespace Vtcong.Orther.Editor
             }
         }
 
-        // đặt kích thước khung cho loại và lưu
+        // đặt kích thước khung cho loại (lưới gõ đúng bằng khung) và lưu
         private static void ApplySize(PixelArtKind kind, int width, int height)
         {
             kind.width = width;
             kind.height = height;
+            kind.scale = 1;
             PixelArtSettings.instance.SaveSettings();
         }
 
@@ -233,7 +289,7 @@ namespace Vtcong.Orther.Editor
             PixelArtSettings.instance.SaveSettings();
         }
 
-        // làm tròn lên số chẵn
+        // làm tròn lên số chẵn để pivot giữa khung rơi vào góc pixel
         private static int Even(int value) => value + (value & 1);
 
         // nút sinh, huỷ, mở file và báo lỗi
@@ -248,87 +304,106 @@ namespace Vtcong.Orther.Editor
             }
             else
             {
-                GUI.enabled = !string.IsNullOrWhiteSpace(_prompt) || !string.IsNullOrEmpty(_refPath);
+                GUI.enabled = !_blocked && (!string.IsNullOrWhiteSpace(_prompt) || !string.IsNullOrEmpty(_refPath));
                 if (GUILayout.Button("Vẽ", GUILayout.Height(26))) Generate();
                 GUI.enabled = true;
                 if (GUILayout.Button("Mở JSON/PNG...", GUILayout.Width(110), GUILayout.Height(26))) LoadFile();
             }
             EditorGUILayout.EndHorizontal();
+            if (!string.IsNullOrEmpty(_stats)) EditorGUILayout.LabelField("Lần vẽ gần nhất", _stats, EditorStyles.miniLabel);
             if (!string.IsNullOrEmpty(_error)) EditorGUILayout.HelpBox(_error.Length > 1500 ? _error.Substring(0, 1500) + "..." : _error, MessageType.Error);
         }
 
-        // phát preview từng animation, zoom, nút nhập vào project
+        // preview từng animation theo nhịp giữ: dừng, lật frame, bóng mờ frame trước, vạch mặt đất và pivot, lớp thân dưới trang bị
         private void DrawPreview()
         {
             if (!_result) return;
-            var s = PixelArtSettings.instance;
-            var kind = s.kinds[_kind];
-            if (PixelArtSheet.LayoutKey(kind) != _resultLayout)
+            var kind = _shown.kind;
+            if (kind == null || !PixelArtSettings.instance.kinds.Contains(kind) || PixelArtSheet.LayoutKey(kind) != _resultLayout)
             {
-                EditorGUILayout.HelpBox("Loại, kích thước hoặc animation đã đổi sau khi vẽ. Vẽ lại hoặc trả về như cũ để xem và nhập.", MessageType.Warning);
+                EditorGUILayout.HelpBox("Loại, kích thước hoặc danh sách animation đã đổi sau khi vẽ. Vẽ lại hoặc trả về như cũ để xem và nhập.", MessageType.Warning);
                 return;
             }
-            var layout = PixelArtSheet.Layout(kind);
+            var all = PixelArtSheet.All(kind);
             EditorGUILayout.Space();
             EditorGUILayout.BeginHorizontal();
-            if (kind.animated) _previewAnim = Mathf.Clamp(GUILayout.Toolbar(_previewAnim, layout.Select(a => a.name).ToArray()), 0, layout.Count - 1);
+            var picked = kind.animated ? Mathf.Clamp(GUILayout.Toolbar(_previewAnim, all.Select(a => a.name).ToArray()), 0, all.Count - 1) : 0;
+            if (picked != _previewAnim)
+            {
+                _previewAnim = picked;
+                _previewStart = EditorApplication.timeSinceStartup;
+                _frame = 0;
+            }
             GUILayout.FlexibleSpace();
             GUILayout.Label("Zoom", GUILayout.Width(36));
             _zoom = Mathf.Round(GUILayout.HorizontalSlider(_zoom, 1f, 10f, GUILayout.Width(90)));
             GUILayout.Label(_zoom + "x", GUILayout.Width(28));
             EditorGUILayout.EndHorizontal();
 
-            var anim = layout[_previewAnim];
-            var frame = (int)((EditorApplication.timeSinceStartup - _previewStart) * anim.fps);
-            frame = anim.loop ? frame % anim.frames : Mathf.Min(frame % (anim.frames + anim.fps / 2), anim.frames - 1);
+            var anim = all[_previewAnim];
+            var frame = _paused ? Mathf.Clamp(_frame, 0, anim.frames - 1) : Playing(anim);
+            if (kind.animated)
+            {
+                EditorGUILayout.BeginHorizontal();
+                _paused = GUILayout.Toggle(_paused, _paused ? "Chạy" : "Dừng", "Button", GUILayout.Width(50));
+                GUI.enabled = _paused;
+                _frame = EditorGUILayout.IntSlider(frame, 0, anim.frames - 1);
+                _onion = GUILayout.Toggle(_onion, new GUIContent("Bóng mờ", "Vẽ mờ frame trước dưới frame đang xem; ở frame 0 của animation lặp là frame cuối"), GUILayout.Width(70));
+                GUI.enabled = true;
+                GUILayout.Label(PixelArtSheet.Durations(anim).Split('/')[frame] + " ms", EditorStyles.miniLabel, GUILayout.Width(50));
+                EditorGUILayout.EndHorizontal();
+            }
+
             var area = GUILayoutUtility.GetRect(kind.width * _zoom, kind.height * _zoom, GUILayout.ExpandWidth(false));
-            area.x = (position.width - area.width) * 0.5f;
+            area.x = Mathf.Max(area.x, Mathf.Round((position.width - area.width) * 0.5f));
             EditorGUI.DrawRect(area, new Color(0.3f, 0.3f, 0.3f));
             var size = PixelArtSheet.Size(kind);
-            GUI.DrawTextureWithTexCoords(area, _result, new Rect((float)frame * kind.width / size.x, 1f - (_previewAnim + 1f) * kind.height / size.y, (float)kind.width / size.x, (float)kind.height / size.y));
+            if (_under && _under.width == size.x && _under.height == size.y) DrawFrame(area, _under, kind, size, frame, 0.6f);
+            if (_paused && _onion && anim.frames > 1 && (frame > 0 || anim.loop)) DrawFrame(area, _result, kind, size, (frame + anim.frames - 1) % anim.frames, 0.35f);
+            DrawFrame(area, _result, kind, size, frame, 1f);
+            EditorGUI.DrawRect(new Rect(area.x, area.yMax - _anchor.y * _zoom - 1, area.width, 1), Color.green);
+            EditorGUI.DrawRect(new Rect(area.x + _anchor.x * _zoom, area.y, 1, area.height), Color.green);
 
+            var issues = _shown.ctx.Issues;
+            if (issues.Count > 0) EditorGUILayout.HelpBox($"Soát lỗi ({issues.Count}):\n{string.Join("\n", issues.Take(8))}{(issues.Count > 8 ? $"\n... và {issues.Count - 8} dòng nữa (xem Console sau khi nhập)" : "")}", MessageType.Warning);
             EditorGUILayout.Space();
-            if (GUILayout.Button("Nhập vào project", GUILayout.Height(28))) ImportResult(kind);
+            GUI.enabled = _job == null;
+            if (GUILayout.Button("Nhập vào project: " + (kind.animated ? $"{_shown.asset} / {_shown.slot} / {(string.IsNullOrWhiteSpace(_shown.variant) ? _shown.slot : _shown.variant)}" : $"{kind.name} / {_shown.asset}"), GUILayout.Height(28))) ImportResult();
+            GUI.enabled = true;
         }
 
-        // bắt đầu sinh với backend đang chọn
+        // vẽ một frame của sheet (hàng = animation đang xem) vào vùng preview với độ mờ cho trước
+        private void DrawFrame(Rect area, Texture2D sheet, PixelArtKind kind, Vector2Int size, int frame, float alpha)
+        {
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            GUI.DrawTextureWithTexCoords(area, sheet, new Rect((float)frame * kind.width / size.x, 1f - (_previewAnim + 1f) * kind.height / size.y, (float)kind.width / size.x, (float)kind.height / size.y));
+            GUI.color = Color.white;
+        }
+
+        // frame đang phát theo nhịp giữ; animation không lặp thì nghỉ nửa giây ở frame cuối rồi phát lại
+        private int Playing(PixelArtAnim anim)
+        {
+            var ticks = anim.Ticks();
+            int total = ticks[anim.frames], tick = (int)((EditorApplication.timeSinceStartup - _previewStart) * anim.fps), frame = 0;
+            tick = anim.loop ? tick % total : Mathf.Min(tick % (total + Mathf.Max(1, anim.fps / 2)), total - 1);
+            while (frame < anim.frames - 1 && ticks[frame + 1] <= tick) frame++;
+            return frame;
+        }
+
+        // bắt đầu sinh với backend đang chọn; lỗi lúc chuẩn bị (đọc file, URL) hiện trong cửa sổ
         private void Generate()
         {
             var s = PixelArtSettings.instance;
             var kind = s.kinds[_kind];
             var slot = kind.animated && s.slots.Count > 0 ? s.slots[_slot] : null;
-            var refFull = string.IsNullOrEmpty(_refPath) ? null : Path.GetFullPath(_refPath);
-            var basePng = kind.animated && _slot > 0 ? PixelArtImporter.BaseSheetPath(kind, _asset) : null;
             _error = null;
-            _job = new PixelArtJob(kind, _prompt, slot, _variant, refFull, basePng == null ? null : Path.GetFullPath(basePng), PixelArtImporter.BaseRows(basePng), s.backend);
-        }
-
-        // nhận kết quả job vào preview
-        private void OnJobDone()
-        {
-            _error = _job.Error;
-            if (_job.Result) SetResult(_job.Result);
-            _job = null;
-        }
-
-        // nạp lưới JSON hoặc PNG có sẵn (agent viết ra, hoặc vẽ tay) vào preview
-        private void LoadFile()
-        {
-            var path = EditorUtility.OpenFilePanel("Mở lưới JSON hoặc PNG", Path.Combine(PixelFxSetup.ProjectRoot, "Temp", "PixelArt"), "json,png");
-            if (string.IsNullOrEmpty(path)) return;
-            var kind = PixelArtSettings.instance.kinds[_kind];
-            _error = null;
+            _stats = null;
             try
             {
-                if (path.EndsWith(".json"))
-                {
-                    SetResult(PixelArtSheet.FromGrid(File.ReadAllText(path), kind));
-                    return;
-                }
-                var src = new Texture2D(2, 2);
-                src.LoadImage(File.ReadAllBytes(path));
-                SetResult(PixelArtSheet.FromImage(src, kind, PixelArtSettings.instance.removeBackground));
-                DestroyImmediate(src);
+                var refFull = string.IsNullOrEmpty(_refPath) ? null : Path.GetFullPath(_refPath);
+                var basePng = kind.animated && _slot > 0 ? PixelArtImporter.BaseSheetPath(kind, _asset) : null;
+                _pending = (kind, _asset, slot, _variant, PixelArtImporter.Context(kind, _asset, slot, _variant));
+                _job = new PixelArtJob(kind, _prompt, slot, _variant, refFull, basePng == null ? null : Path.GetFullPath(basePng), PixelArtImporter.BaseRows(basePng), s.backend, _pending.ctx);
             }
             catch (System.Exception e)
             {
@@ -336,23 +411,83 @@ namespace Vtcong.Orther.Editor
             }
         }
 
-        // thay texture preview và phát lại từ đầu
+        // nhận kết quả job vào preview
+        private void OnJobDone()
+        {
+            var job = _job;
+            _job = null;
+            _error = job.Error;
+            _stats = job.Stats;
+            if (!string.IsNullOrEmpty(_stats)) Debug.Log("[PixelArt] Claude Code: " + _stats);
+            if (job.Result) SetResult(job.Result);
+        }
+
+        // nạp lưới JSON hoặc PNG có sẵn (agent viết ra, hoặc vẽ tay) vào preview; PNG đúng cỡ sheet đủ mọi animation thì đọc mọi hàng
+        private void LoadFile()
+        {
+            var path = EditorUtility.OpenFilePanel("Mở lưới JSON hoặc PNG", Path.Combine(PixelFxSetup.ProjectRoot, "Temp", "PixelArt"), "json,png");
+            if (string.IsNullOrEmpty(path)) return;
+            var s = PixelArtSettings.instance;
+            var kind = s.kinds[_kind];
+            var slot = kind.animated && s.slots.Count > 0 ? s.slots[_slot] : null;
+            _error = null;
+            _stats = null;
+            var src = new Texture2D(2, 2);
+            try
+            {
+                _pending = (kind, _asset, slot, _variant, PixelArtImporter.Context(kind, _asset, slot, _variant));
+                if (path.EndsWith(".json"))
+                {
+                    SetResult(PixelArtSheet.FromGrid(File.ReadAllText(path), kind, _pending.ctx));
+                    return;
+                }
+                src.LoadImage(File.ReadAllBytes(path));
+                var full = PixelArtSheet.Size(kind);
+                SetResult(PixelArtSheet.FromImage(src, kind, s.removeBackground, _pending.ctx, src.width == full.x && src.height == full.y ? PixelArtSheet.All(kind) : null));
+            }
+            catch (System.Exception e)
+            {
+                _error = e.Message;
+            }
+            finally
+            {
+                DestroyImmediate(src);
+            }
+        }
+
+        // nhận texture preview cho đích đang chờ: đo neo pivot, nạp lớp thân để xem dưới trang bị và phát lại từ đầu
         private void SetResult(Texture2D tex)
         {
             if (_result) DestroyImmediate(_result);
+            _shown = _pending;
             _result = tex;
-            _resultLayout = PixelArtSheet.LayoutKey(PixelArtSettings.instance.kinds[_kind]);
+            _resultLayout = PixelArtSheet.LayoutKey(_shown.kind);
             _previewAnim = 0;
+            _frame = 0;
             _previewStart = EditorApplication.timeSinceStartup;
+            _under = _shown.ctx.IsSlot ? AssetDatabase.LoadAssetAtPath<Texture2D>(PixelArtImporter.BaseSheetPath(_shown.kind, _shown.asset) ?? "") : null;
+            try
+            {
+                _anchor = PixelArtImporter.Anchor(tex, _shown.kind, _shown.asset, _shown.slot, _shown.variant);
+            }
+            catch (System.InvalidOperationException e)
+            {
+                _anchor = _shown.kind.PivotPx();
+                _error = e.Message;
+            }
         }
 
-        // ghi kết quả vào project và ping asset
-        private void ImportResult(PixelArtKind kind)
+        // ghi kết quả vào đúng đích nó được vẽ cho và ping asset
+        private void ImportResult()
         {
-            var s = PixelArtSettings.instance;
-            var slot = kind.animated && s.slots.Count > 0 ? s.slots[_slot] : null;
-            var asset = PixelArtImporter.Import(_result, kind, _asset, slot, _variant);
-            EditorGUIUtility.PingObject(asset);
+            try
+            {
+                EditorGUIUtility.PingObject(PixelArtImporter.Import(_result, _shown.kind, _shown.asset, _shown.slot, _shown.variant, _shown.ctx));
+            }
+            catch (System.InvalidOperationException e)
+            {
+                _error = e.Message;
+            }
         }
     }
 }

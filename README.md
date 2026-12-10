@@ -248,30 +248,78 @@ biên dịch.
 
 **Cài đặt theo project** (tab **Cài đặt** của cửa sổ, mở thẳng bằng **VTC > Pixel Art > Settings**; lưu ở `ProjectSettings/VtcPixelArt.asset` và commit
 cùng project): thư mục xuất, Pixels Per Unit, phong cách vẽ, palette (bật `lockPalette` để ép mọi pixel về palette),
-danh sách loại asset (kích thước, pivot, có animation hay không, ghi chú cho người vẽ), danh sách slot trang bị
-(slot đầu là thân gốc), danh sách animation (bật **Vẽ**, tên, số frame, fps, loop), backend. Palette mặc định 48 màu, tối đa 62.
+danh sách loại asset, danh sách slot trang bị (slot đầu là thân gốc), danh sách animation, backend. Palette mặc định 48 màu, tối đa 62.
+
+| Cột | Ý nghĩa |
+|---|---|
+| Loại asset: **Phóng** (`scale`) | Lưới phải gõ nhỏ hơn khung bấy nhiêu lần, tool phóng nguyên lần khi tô. Khung 128x128 phóng 4 là lưới 32x32: số ký tự phải gõ giảm 16 lần, texture và PPU giữ nguyên, hình trông như pixel art 32x32 |
+| Loại asset: **pivot** | 0..1 từ góc dưới-trái, luôn làm tròn về góc ô lưới. Y = 0 thì pivot được đo trên hình: hàng có hình thấp nhất và tâm bề ngang bàn chân của frame gốc |
+| Animation: **Vẽ** | Animation sẽ vẽ ở lần bấm **Vẽ** tới. Animation tắt vẫn giữ nguyên frame đã nhập |
+| Animation: **Giữ** (`holds`) | Số nhịp 1/fps mỗi frame đứng lại, vd `3,2,3,2`. Trống là mỗi frame 1 nhịp. Clip và preview chạy đúng nhịp này |
+| Animation: **Dáng** (`notes`) | Kịch bản dáng từng frame, gửi kèm prompt |
+
+Animation đầu tiên trong danh sách là dáng gốc: frame 0 của nó là frame duy nhất được vẽ đủ, mọi frame khác dựng từ nó.
+Mặc định: Idle 4 frame 300/200/300/200 ms, Walk 6 frame 125 ms, Attack 4 frame 42/125/83/83 ms.
 
 **Backend** (chọn ở tab Cài đặt hoặc ô Backend của tab Vẽ, cùng một giá trị):
 
 | Backend | Cách chạy | Cần có |
 |---|---|---|
-| ClaudeCode | Chạy `claude -p` trong thư mục tạm ngoài project, không nạp MCP, hook, skill, CLAUDE.md. Claude đọc ảnh ref hoặc sheet thân gốc, trả về lưới pixel JSON theo palette, tool tô thành PNG. Mặc định `sonnet` + effort `low` (icon 32x32 khoảng 30 giây; `opus` hoặc effort mặc định chậm gấp 4-5 lần vì model suy nghĩ lâu, chất lượng không hơn rõ). Thời gian tăng theo số pixel phải gõ (số frame x rộng x cao): cửa sổ cảnh báo khi vượt 16 frame 32x32. Tốn token của tài khoản Claude Code | Claude Code đã cài và đăng nhập |
-| Http | Gửi POST tới API sinh ảnh bất kỳ (mặc định mẫu OpenAI Images). Body là template có biến `{prompt}` `{width}` `{height}` `{sheet_width}` `{sheet_height}` `{ref_base64}` `{ref_data_url}`. Ảnh trả về (base64, data URL hoặc URL ở trường `httpImageField`) được co về đúng lưới pixel, xoá nền, ép palette | API Key, nhập ở tab Cài đặt > Backend, lưu riêng trên máy (EditorPrefs) |
+| ClaudeCode | Chạy `claude -p` trong thư mục tạm ngoài project, không nạp MCP, hook, skill, CLAUDE.md. Claude gõ lưới pixel JSON theo palette: một frame gốc gõ đủ, các frame còn lại chỉ là chép frame có sẵn, dời khối và vá vùng nhỏ, nên nét không lệch giữa các frame. Đo với `sonnet` + effort `low`: nhân vật 128x128 phóng 4 đủ Idle + Walk + Attack (14 frame) khoảng 80 giây, riêng Idle khoảng 20 giây. `opus` + `medium` mất khoảng 9 phút cho cùng nhân vật mà hình không đẹp hơn rõ. Tốn token của tài khoản Claude Code | Claude Code đã cài và đăng nhập |
+| Http | Gửi POST tới API sinh ảnh bất kỳ (mặc định mẫu OpenAI Images). Body là template có biến `{prompt}` `{width}` `{height}` `{sheet_width}` `{sheet_height}` `{ref_base64}` `{ref_data_url}`. Ảnh trả về (base64, data URL hoặc URL ở trường `httpImageField`) được co về lưới các animation đang bật **Vẽ**, xoá nền, ép palette | API Key, nhập ở tab Cài đặt > Backend, lưu riêng trên máy (EditorPrefs) |
 
 **VTC > Pixel Art > Generator**: chọn loại, tên, slot và biến thể (với loại có animation), viết mô tả, kéo ảnh ref vào
-(hoặc chọn file ngoài project), bấm **Vẽ**. Hàng nút **Animation** bật/tắt nhanh animation sẽ vẽ (lưu vào cài đặt), tiện khi vẽ xen kẽ con có và không có Attack; animation đã có clip thì clip vẫn được giữ và cập nhật slot mới. **Đo pixel ảnh ref** tìm tỉ lệ phóng của ảnh pixel art (1 pixel art = mấy pixel ảnh), kích thước gốc và khung vật thể, rồi cho áp nhanh vào khung của loại đang chọn hoặc PPU (1 unit = chiều cao vật). Kết quả phát preview theo từng animation. Bấm **Nhập vào project** để
-lưu. **Mở JSON/PNG...** nạp lưới JSON do agent viết hoặc PNG vẽ tay vào cùng đường nhập.
+(hoặc chọn file ngoài project), bấm **Vẽ**.
+
+- Hàng nút **Animation** bật/tắt nhanh animation sẽ vẽ. Vẽ từng animation một cũng được: sheet luôn đủ mọi animation,
+  phần không vẽ lại được giữ nguyên.
+- Dòng **Ước tính** cho biết số ký tự phải gõ và thời gian. Trên 25.000 ký tự hoặc quá timeout thì nút **Vẽ** bị khoá,
+  kèm nút **Phóng x2 / x4** để giảm lưới. Model chậm thì có nút **Dùng sonnet + low**.
+- **Đo pixel ảnh ref** tìm tỉ lệ phóng của ảnh pixel art, kích thước gốc và khung vật thể, rồi cho áp nhanh vào khung
+  của loại đang chọn hoặc PPU.
+- Preview phát theo nhịp **Giữ**. **Dừng** để kéo thanh frame, **Bóng mờ** vẽ mờ frame trước để soát chỗ giật. Hai vạch
+  xanh là mặt đất và pivot. Khi vẽ trang bị, thân gốc hiện mờ bên dưới.
+- Ô **Soát lỗi** liệt kê chỗ cần sửa: sai số hàng, chân hở đất, bàn chân trụ đổi pixel, đỉnh đầu nhảy, hai frame giống
+  hệt nhau, hình chạm mép khung, hàng trống giữa hình. Các dòng này cũng ra Console khi nhập.
+- **Nhập vào project** để lưu; nút ghi rõ nhân vật, slot và biến thể mà kết quả được vẽ cho, đổi các ô nhập sau khi vẽ
+  không làm đổi nơi lưu. **Mở JSON/PNG...** nạp lưới JSON tự viết hoặc PNG vẽ tay vào cùng đường nhập. PNG được co về lưới
+  các animation đang bật **Vẽ** (từ trên xuống; không bật cái nào thì là animation đầu tiên), riêng PNG đúng cỡ sheet do
+  tool xuất thì đọc đủ mọi animation.
 
 Kết quả của loại tĩnh là `<outputFolder>/<Loại>/<Tên>.png` (1 sprite). Loại có animation nằm trong
 `<outputFolder>/<Loại>/<Nhân vật>/`:
 
-- `<Slot>/<Biến thể>.png` và `.spriteLib`: Sprite Library Asset, Category là animation, Label là số frame.
+- `<Slot>/<Biến thể>.png` và `.spriteLib`: Sprite Library Asset, Category là animation, Label là số frame. Mọi sprite của
+  mọi slot dùng chung pivot đo trên thân.
 - `<Nhân vật>.prefab`: mỗi slot là một object con có `SpriteRenderer` + `SpriteLibrary` + `SpriteResolver`,
-  `sortingOrder` theo thứ tự slot, kèm `Animator` dùng `<Nhân vật>.controller`.
-- `<Nhân vật>_<Anim>.anim`: đổi label của mọi slot cùng lúc. Thêm slot hay biến thể mới thì clip tự cập nhật.
+  `sortingOrder` theo thứ tự slot, gốc có `SortingGroup` và `Animator` dùng `<Nhân vật>.controller`. State đặt theo tên
+  animation, mặc định là animation đầu tiên: `animator.Play("Walk")`.
+- `<Nhân vật>_<Anim>.anim`: đổi label của mọi slot cùng lúc theo nhịp **Giữ**. Thêm slot hay biến thể mới thì clip tự cập nhật.
 
-Vẽ thân gốc trước. Khi vẽ trang bị, tool gửi kèm sheet thân để trang bị khớp dáng từng frame. Đổi đồ lúc chạy:
-`slot.GetComponent<SpriteLibrary>().spriteLibraryAsset = bienTheKhac;`.
+Vẽ thân gốc trước. Trang bị chỉ cần vẽ frame gốc: frame không vẽ được tool tự dời theo chuyển động của thân, và tự dời
+lại mỗi khi thân được nhập lại. Chỉ vẽ thêm frame mà trang bị đổi hình (vũ khí lúc tấn công). Trang bị khác khung hoặc PPU
+với thân thì bị từ chối nhập. Đổi đồ lúc chạy: `slot.GetComponent<SpriteLibrary>().spriteLibraryAsset = bienTheKhac;`.
+Tháo đồ: `slot.gameObject.SetActive(false);`.
+
+**Lưới JSON** (file tự viết, nạp bằng **Mở JSON/PNG...** hoặc `PixelArtImporter.ImportGridFile(...)`):
+
+```json
+{"scale":4,"anims":[{"name":"Idle","frames":[
+ {"rows":["<32 ký tự>","...đủ 32 chuỗi..."]},
+ {"from":"Idle:0","move":[{"x":0,"y":0,"w":32,"h":23,"dx":0,"dy":1}],"put":[{"x":12,"y":10,"rows":["1ff1","...."]}]}
+]}]}
+```
+
+| Trường | Ý nghĩa |
+|---|---|
+| `scale` | Số pixel thật cho một ô lưới (cột **Phóng**). Toạ độ tính theo ô: `x` từ trái, `y` từ trên |
+| `rows` | Frame gõ đủ. `.` là trong suốt; `0`-`9`, `a`-`z`, `A`-`Z` là chỉ số trong palette |
+| `from` | Chép một frame trước khi sửa: `"Idle:0"`, hoặc `"1"` cho frame 1 của chính animation đó. Tìm trong file rồi tới frame đã nhập |
+| `move` | Cắt khối chữ nhật (`x`, `y`, `w`, `h`) rồi dán lệch `dx` cột, `dy` hàng (dương là sang phải, xuống). Bỏ `w`, `h` là lấy tới mép |
+| `put` | Thay vùng bắt đầu tại (`x`, `y`) bằng `rows` nhỏ; `.` xoá ô cũ |
+
+Thứ tự trong một frame: `rows` hoặc `from`, rồi `move`, rồi `put`. File chỉ có `rows` của bản trước vẫn nhập được.
+File chỉ chứa một animation thì chỉ animation đó được thay.
 
 Skill `pixel-art` (chép tự động vào `.claude/skills/`) hướng dẫn agent trong session Claude Code vẽ theo đúng cài đặt
 của project, rồi nhập bằng `PixelArtImporter.ImportGridFile(...)`.

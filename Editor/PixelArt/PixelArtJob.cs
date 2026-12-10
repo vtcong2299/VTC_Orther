@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -17,9 +18,15 @@ namespace Vtcong.Orther.Editor
         public string Error { get; private set; }
         public Texture2D Result { get; private set; }
         public string Raw { get; private set; }
+        public string Stats { get; private set; }
         public readonly double StartTime = UnityEditor.EditorApplication.timeSinceStartup;
 
+        [Serializable] private class CliResult { public string result; public int duration_ms; public int num_turns; public CliUsage usage; }
+        [Serializable] private class CliUsage { public int output_tokens; }
+
         private readonly PixelArtKind _kind;
+        private readonly PixelArtContext _ctx;
+        private readonly List<PixelArtAnim> _layout;
         private Task<(int exit, string output)> _cli;
         private UnityWebRequest _web;
         private Process _process;
@@ -28,15 +35,18 @@ namespace Vtcong.Orther.Editor
         // không nạp MCP, hook, skill, CLAUDE.md của project: bớt token đầu vào và thời gian khởi động
         private const string LeanArgs = " --strict-mcp-config --setting-sources \"\" --disable-slash-commands --no-session-persistence";
 
-        // bắt đầu sinh theo backend trong settings
-        public PixelArtJob(PixelArtKind kind, string subject, string slot, string variant, string refImage, string baseSheet, string baseRows, PixelArtBackend backend)
+        // bắt đầu sinh theo backend trong settings; ctx cấp frame đã có và frame thân gốc cho prompt và lúc dựng sheet
+        public PixelArtJob(PixelArtKind kind, string subject, string slot, string variant, string refImage, string baseSheet, string baseRows, PixelArtBackend backend, PixelArtContext ctx)
         {
             _kind = kind;
+            _ctx = ctx;
+            _layout = PixelArtSheet.Layout(kind);
             var s = PixelArtSettings.instance;
             if (backend == PixelArtBackend.ClaudeCode)
             {
-                var prompt = PixelArtSheet.BuildPrompt(kind, subject, slot, variant, StageFile(refImage, "ref"), StageFile(baseSheet, "base"), baseRows, true);
-                var args = "-p --output-format text --tools Read --allowedTools Read" + LeanArgs
+                var bodyAsText = ctx.Body != null && ctx.Body.ContainsKey(PixelArtSheet.Key(PixelArtSheet.All(kind)[0].name, 0));
+                var prompt = PixelArtSheet.BuildPrompt(kind, subject, slot, variant, StageFile(refImage, "ref"), bodyAsText ? null : StageFile(baseSheet, "base"), baseRows, true, ctx);
+                var args = "-p --output-format json --tools Read --allowedTools Read" + LeanArgs
                     + (string.IsNullOrWhiteSpace(s.claudeModel) ? "" : " --model " + s.claudeModel.Trim())
                     + (string.IsNullOrWhiteSpace(s.claudeEffort) ? "" : " --effort " + s.claudeEffort.Trim());
                 _cli = Task.Run(() => RunClaude(args, prompt, s.timeoutSeconds * 1000));
@@ -47,7 +57,7 @@ namespace Vtcong.Orther.Editor
                 Fail("Chưa nhập API Key (VTC > Pixel Art > tab Cài đặt > Backend).");
                 return;
             }
-            var size = PixelArtSheet.Size(kind);
+            var size = PixelArtSheet.Size(kind, _layout);
             var refBase64 = File.Exists(refImage) ? Convert.ToBase64String(File.ReadAllBytes(refImage)) : "";
             var body = s.httpBody.Replace("{prompt}", JsonEscape(PixelArtSheet.BuildPrompt(kind, subject, slot, variant, null, null, null, false)))
                 .Replace("{width}", kind.width.ToString()).Replace("{height}", kind.height.ToString())
@@ -70,10 +80,11 @@ namespace Vtcong.Orther.Editor
                 Raw = output;
                 if (exit != 0)
                 {
-                    Fail("Claude Code lỗi:\n" + output);
+                    Fail("Claude Code lỗi:\n" + Unwrap(output));
                     return;
                 }
-                Complete(() => PixelArtSheet.FromGrid(output, _kind));
+                var text = Unwrap(output);
+                Complete(() => PixelArtSheet.FromGrid(text, _kind, _ctx));
                 return;
             }
             if (_web == null || !_web.isDone) return;
@@ -85,7 +96,7 @@ namespace Vtcong.Orther.Editor
             if (_web.downloadHandler is DownloadHandlerTexture)
             {
                 var image = DownloadHandlerTexture.GetContent(_web);
-                Complete(() => PixelArtSheet.FromImage(image, _kind, PixelArtSettings.instance.removeBackground));
+                Complete(() => PixelArtSheet.FromImage(image, _kind, PixelArtSettings.instance.removeBackground, _ctx, _layout));
                 UnityEngine.Object.DestroyImmediate(image);
                 _web?.Dispose();
                 _web = null;
@@ -97,7 +108,7 @@ namespace Vtcong.Orther.Editor
             _web = null;
             if (value.StartsWith("http"))
             {
-                _web = UnityWebRequestTexture.GetTexture(value.Replace("\\/", "/"), true);
+                _web = UnityWebRequestTexture.GetTexture(value.Replace("\\/", "/"));
                 _web.SendWebRequest();
                 return;
             }
@@ -106,11 +117,23 @@ namespace Vtcong.Orther.Editor
                 Fail($"Không thấy trường \"{PixelArtSettings.instance.httpImageField}\" trong kết quả:\n{Raw}");
                 return;
             }
-            var bytes = Convert.FromBase64String(value.Contains(",") ? value.Substring(value.IndexOf(',') + 1) : value);
+            var data = (value.Contains(",") ? value.Substring(value.IndexOf(',') + 1) : value).Replace("\\/", "/");
+            Complete(() => FromBase64(data));
+        }
+
+        // giải mã ảnh base64 rồi co về lưới sheet; dữ liệu hỏng thì ném lỗi để job dừng thay vì treo
+        private Texture2D FromBase64(string data)
+        {
             var src = new Texture2D(2, 2);
-            src.LoadImage(bytes);
-            Complete(() => PixelArtSheet.FromImage(src, _kind, PixelArtSettings.instance.removeBackground));
-            UnityEngine.Object.DestroyImmediate(src);
+            try
+            {
+                if (!src.LoadImage(Convert.FromBase64String(data))) throw new FormatException("Trường ảnh không chứa ảnh PNG/JPG.");
+                return PixelArtSheet.FromImage(src, _kind, PixelArtSettings.instance.removeBackground, _ctx, _layout);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(src);
+            }
         }
 
         // dừng tiến trình hoặc request đang chạy
@@ -123,6 +146,22 @@ namespace Vtcong.Orther.Editor
             catch (InvalidOperationException) { }
             _web?.Abort();
             Fail("Đã huỷ.");
+        }
+
+        // bóc câu trả lời khỏi phong bì JSON của claude -p, ghi lại thời gian và số token; không phải phong bì thì trả nguyên văn
+        private string Unwrap(string output)
+        {
+            try
+            {
+                var cli = JsonUtility.FromJson<CliResult>(output);
+                if (cli == null || string.IsNullOrEmpty(cli.result)) return output;
+                Stats = $"{cli.duration_ms / 1000f:0}s · {cli.usage?.output_tokens ?? 0} token · {cli.num_turns} lượt · {cli.result.Length} ký tự";
+                return cli.result;
+            }
+            catch (ArgumentException)
+            {
+                return output;
+            }
         }
 
         // dựng sheet, bắt lỗi định dạng

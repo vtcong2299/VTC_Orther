@@ -14,19 +14,40 @@ namespace Vtcong.Orther.Editor
         [TableColumnWidth(90, false)] public string name;
         [TableColumnWidth(50, false), MinValue(1)] public int width = 32;
         [TableColumnWidth(50, false), MinValue(1)] public int height = 32;
-        [TableColumnWidth(110, false), Tooltip("0..1 tính từ góc dưới-trái, (0.5, 0) = giữa chân")] public Vector2 pivot = new(0.5f, 0f);
+        [TableColumnWidth(50, false), MinValue(1), LabelText("Phóng"), Tooltip("Vẽ lưới nhỏ hơn rồi phóng nguyên lần: khung 128x128 phóng 4 = gõ lưới 32x32. Số ký tự phải gõ giảm theo bình phương")] public int scale = 1;
+        [TableColumnWidth(110, false), Tooltip("0..1 tính từ góc dưới-trái, (0.5, 0) = giữa chân. Y = 0 thì pivot đo theo bàn chân của hình")] public Vector2 pivot = new(0.5f, 0f);
         [TableColumnWidth(60, false), Tooltip("Có animation và slot trang bị (paper doll)")] public bool animated;
         [Tooltip("Ghi chú gửi kèm prompt")] public string notes;
+
+        public int Scale => Mathf.Max(1, scale);
+        public int Lw => Mathf.Max(1, width / Scale);
+        public int Lh => Mathf.Max(1, height / Scale);
+        public bool Grounded => pivot.y <= 0f;
+        public int FootBand => Mathf.Max(2 * Scale, height / 16);
+
+        // pivot danh nghĩa tính bằng pixel từ góc dưới-trái, luôn rơi vào góc ô lưới
+        public Vector2Int PivotPx() => new(Mathf.RoundToInt(pivot.x * Lw) * Scale, Mathf.RoundToInt(pivot.y * Lh) * Scale);
     }
 
     [Serializable]
     public class PixelArtAnim
     {
-        [TableColumnWidth(40, false), LabelText("Vẽ"), Tooltip("Tắt thì lần vẽ tới bỏ qua animation này")] public bool generate = true;
-        public string name;
+        [TableColumnWidth(40, false), LabelText("Vẽ"), Tooltip("Tắt thì lần vẽ tới bỏ qua animation này; frame đã có vẫn được giữ")] public bool generate = true;
+        [TableColumnWidth(80, false)] public string name;
         [TableColumnWidth(60, false), MinValue(1)] public int frames = 4;
         [TableColumnWidth(50, false), MinValue(1)] public int fps = 8;
+        [TableColumnWidth(70, false), LabelText("Giữ"), Tooltip("Số nhịp 1/fps mỗi frame đứng lại, vd 3,2,3,2. Trống = mỗi frame 1 nhịp")] public string holds = "";
         [TableColumnWidth(45, false)] public bool loop = true;
+        [LabelText("Dáng"), Tooltip("Kịch bản dáng từng frame, gửi kèm prompt")] public string notes = "";
+
+        // mốc bắt đầu từng frame tính bằng nhịp 1/fps, phần tử cuối là tổng số nhịp
+        public int[] Ticks()
+        {
+            var parts = string.IsNullOrWhiteSpace(holds) ? Array.Empty<string>() : holds.Split(',');
+            var ticks = new int[frames + 1];
+            for (int f = 0; f < frames; f++) ticks[f + 1] = ticks[f] + (f < parts.Length && int.TryParse(parts[f], out var hold) ? Mathf.Max(1, hold) : 1);
+            return ticks;
+        }
     }
 
     [UnityEditor.FilePath("ProjectSettings/VtcPixelArt.asset", UnityEditor.FilePathAttribute.Location.ProjectFolder)]
@@ -36,6 +57,9 @@ namespace Vtcong.Orther.Editor
         private const string Kinds = "Loại asset";
         private const string Doll = "Paper doll";
         private const string Backend = "Backend";
+
+        // fps mặc định của bản cũ, cùng thứ tự với Presets
+        private static readonly int[] OldFps = { 6, 10, 12 };
 
         [FoldoutGroup(General, true), FolderPath, LabelText("Thư mục xuất")] public string outputFolder = "Assets/PixelArt";
         [FoldoutGroup(General), MinValue(1), LabelText("Pixels Per Unit")] public int pixelsPerUnit = 32;
@@ -70,12 +94,8 @@ namespace Vtcong.Orther.Editor
         [FoldoutGroup(Doll), LabelText("Slot"), InfoBox("Slot đầu là thân gốc, các slot sau vẽ đè theo dáng thân. Thứ tự = sortingOrder.")]
         public List<string> slots = new() { "Body", "Armor", "Hair", "Helmet", "Weapon", "Shield" };
         [FoldoutGroup(Doll), TableList(AlwaysExpanded = true, DrawScrollView = false), LabelText("Animation")]
-        public List<PixelArtAnim> animations = new()
-        {
-            new PixelArtAnim { name = "Idle", frames = 4, fps = 6, loop = true },
-            new PixelArtAnim { name = "Walk", frames = 6, fps = 10, loop = true },
-            new PixelArtAnim { name = "Attack", frames = 4, fps = 12, loop = false }
-        };
+        [InfoBox("Animation đầu tiên là dáng gốc: frame 0 của nó được vẽ đủ, mọi frame khác dựng từ đó. Thời lượng mỗi frame = Giữ / fps.")]
+        public List<PixelArtAnim> animations = Presets();
 
         [FoldoutGroup(Backend), EnumToggleButtons, HideLabel] public PixelArtBackend backend = PixelArtBackend.ClaudeCode;
         [FoldoutGroup(Backend), ShowIf(nameof(IsClaude)), LabelText("Model"), ValueDropdown(nameof(Models), AppendNextDrawer = true), Tooltip("sonnet nhanh và rẻ nhất mà vẫn đẹp. Trống = model mặc định của Claude Code")]
@@ -91,6 +111,8 @@ namespace Vtcong.Orther.Editor
         public string httpBody = "{\"model\":\"gpt-image-1\",\"prompt\":\"{prompt}\",\"size\":\"1024x1024\",\"background\":\"transparent\"}";
         [FoldoutGroup(Backend), ShowIf(nameof(IsHttp)), LabelText("Trường ảnh"), Tooltip("Tên trường trong JSON trả về chứa ảnh: base64, data URL hoặc URL")] public string httpImageField = "b64_json";
         [FoldoutGroup(Backend), ShowIf(nameof(IsHttp)), LabelText("Xoá nền"), Tooltip("Xoá màu nền lấy theo pixel góc trên-trái")] public bool removeBackground = true;
+
+        [SerializeField, HideInInspector] private int version;
 
         private bool IsClaude => backend == PixelArtBackend.ClaudeCode;
         private static string[] Models => new[] { "sonnet", "opus", "haiku", "" };
@@ -111,8 +133,50 @@ namespace Vtcong.Orther.Editor
 
         private static string ApiKeyPref => "VTC.PixelArt.ApiKey." + PlayerSettings.productGUID;
 
-        // bỏ cờ NotEditable để sửa được trong cửa sổ
-        private void OnEnable() => hideFlags &= ~HideFlags.NotEditable;
+        // bỏ cờ NotEditable để sửa được trong cửa sổ, rồi nâng cài đặt bản cũ
+        private void OnEnable()
+        {
+            hideFlags &= ~HideFlags.NotEditable;
+            Upgrade();
+        }
+
+        // nâng một lần từ bản chưa có Giữ/Dáng; ghi đè cả hai trường vì file cũ thiếu chúng thì Unity để lại giá trị của phần tử mặc định cùng vị trí
+        private void Upgrade()
+        {
+            if (version >= 2) return;
+            version = 2;
+            var fresh = !System.IO.File.Exists(GetFilePath());
+            var presets = Presets();
+            foreach (var anim in animations)
+            {
+                int i = presets.FindIndex(p => p.name == anim.name);
+                var sameFrames = i >= 0 && anim.frames == presets[i].frames;
+                var preset = sameFrames && (anim.fps == OldFps[i] || (fresh && anim.fps == presets[i].fps)) ? presets[i] : null;
+                anim.notes = sameFrames ? presets[i].notes : "";
+                anim.holds = preset?.holds ?? "";
+                if (preset != null) anim.fps = preset.fps;
+            }
+        }
+
+        // animation mặc định: số frame, fps, nhịp giữ và kịch bản dáng (u = 1 ô ở lưới cao 32)
+        private static List<PixelArtAnim> Presets() => new()
+        {
+            new PixelArtAnim
+            {
+                name = "Idle", frames = 4, fps = 10, holds = "3,2,3,2", loop = true,
+                notes = "f0 đứng thẳng (frame gốc). f1 = from 0: dời khối đầu+thân xuống 1u (gối chùng). f2 = from 1: put hai tay hạ thêm 1u (vai thả lỏng). f3 = from 0: put hai tay còn thấp 1u. Hai hàng bàn chân giữ nguyên từng ô ở cả 4 frame."
+            },
+            new PixelArtAnim
+            {
+                name = "Walk", frames = 6, fps = 8, holds = "", loop = true,
+                notes = "Mọi frame from frame gốc, giữ nguyên đầu+thân, chỉ put chân và tay. f0 chạm đất: khối đầu+thân xuống 1u; chân gần duỗi ra trước 3u gót chạm, chân xa ra sau 3u nhón mũi; tay ngược chân, lệch 2u. f1 lún: đầu+thân vẫn xuống 1u; bàn chân trước đặt phẳng lùi còn 1u, chân sau nhấc 1u; tay rộng nhất 3u. f2 qua: đầu+thân về cao độ gốc; chân trụ thẳng dưới thân, chân kia co gối nhấc 2u; tay dọc thân. f3, f4, f5 = from 0, 1, 2 rồi put lại chân và tay đổi bên; chân và tay phía xa tối hơn 1 sắc độ."
+            },
+            new PixelArtAnim
+            {
+                name = "Attack", frames = 4, fps = 24, holds = "1,3,2,2", loop = false,
+                notes = "f0 vung: from frame gốc, khối đầu+thân tới 2u, chân trước bước tới 2u, tay cầm vũ khí vung từ sau-trên ra trước. f1 trúng đòn (giữ lâu nhất): from 0, đầu+thân tới thêm 1u và xuống 1u, tay duỗi hết ra trước. f2 đà tiếp: from 1, tay hạ thấp 2u. f3 thu về: from frame gốc, đầu+thân còn tới 1u, tay về gần thế đứng. Vệt chém thuộc slot vũ khí: dày 2u ở f0, mảnh 1u ở f1."
+            }
+        };
 
         // ghi xuống ProjectSettings/VtcPixelArt.asset
         public void SaveSettings() => Save(true);
