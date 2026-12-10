@@ -207,6 +207,22 @@ Mỗi lần Unity biên dịch xong, skill được chép vào `<project>/.claud
 **VTC > Skill Agent > Install Skills (overwrite)**. Sau đó điền tên game, folder, namespace vào `CLAUDE.md`
 và mở session Claude Code mới để skill được nạp. Chi tiết trong `SkillAgent/README.md`.
 
+### Dựng model 3D bằng Sculta
+
+[Sculta](https://github.com/wrong-nebula/sculta) dựng prop hình học (khối, ống, ốc vít, cổng, bệ...) từ script
+`Sculta-Pipe` và xuất `.glb`. Cần Node.js 18+. Sculta chạy ngoài Unity qua `npx`, không nằm trong build game
+(Sculta dùng giấy phép GPL-3.0).
+
+Menu **VTC > Sculta**:
+
+| Mục | Việc làm |
+|---|---|
+| Setup (MCP + glTFast) | Thêm server `sculta` vào `.mcp.json` của project (giữ các server khác) và cài `com.unity.cloud.gltfast` để Unity import `.glb`. Mở lại session Claude Code để agent dùng được Sculta |
+| New Script | Tạo file `NewPart.sculta` mẫu trong folder đang chọn |
+| Build Selected .sculta | Dựng các file `.sculta` đang chọn thành `.glb` cùng tên, cùng folder. Lỗi của Sculta hiện trong Console |
+
+Cú pháp: chạy `npx -y sculta-3d spec`.
+
 ### Unity MCP
 
 Sau khi cài Unity MCP (**VTC > Add Package > Unity MCP (AI)**), menu của nó nằm ở **VTC > Unity MCP**.

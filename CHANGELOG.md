@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.0] - 2026-12-10
+
+### Added
+- **VTC > Sculta**: thêm Sculta MCP vào `.mcp.json`, cài glTFast, tạo script `.sculta` mẫu, dựng `.sculta`
+  thành `.glb` qua `npx sculta-3d`.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added
