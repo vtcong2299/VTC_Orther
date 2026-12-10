@@ -1,0 +1,35 @@
+{
+    "name": "vtcong.orther.vfx.pixelfx.editor",
+    "rootNamespace": "",
+    "references": [
+        "vtcong.orther.vfx.editor",
+        "vtcong.orther.pixelfx.editor",
+        "vtcong.orther.editor",
+        "Feeder.Json"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "VTC_MCP",
+        "VTC_SPRITE2D"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.vtcong.mcp",
+            "expression": "",
+            "define": "VTC_MCP"
+        },
+        {
+            "name": "com.unity.2d.sprite",
+            "expression": "",
+            "define": "VTC_SPRITE2D"
+        }
+    ],
+    "noEngineReferences": false
+}

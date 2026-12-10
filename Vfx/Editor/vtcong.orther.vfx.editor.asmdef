@@ -1,0 +1,30 @@
+{
+    "name": "vtcong.orther.vfx.editor",
+    "rootNamespace": "",
+    "references": [
+        "Feeder.MCP.Editor",
+        "Feeder.ToolHost",
+        "Feeder.ToolHost.Common",
+        "Feeder.Reflect",
+        "Feeder.Json"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "VTC_MCP"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.vtcong.mcp",
+            "expression": "",
+            "define": "VTC_MCP"
+        }
+    ],
+    "noEngineReferences": false
+}

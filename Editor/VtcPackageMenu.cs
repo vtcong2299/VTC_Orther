@@ -58,6 +58,24 @@ namespace Vtcong.Orther.Editor
             return !PixelFxSetup.IsInstalled;
         }
 
+        private static readonly string[] PixelArtPackages = { "com.unity.2d.sprite", "com.unity.2d.animation", "com.unity.2d.aseprite" };
+
+        // cài 2D Sprite, 2D Animation, Aseprite Importer cho VTC > Pixel Art
+        [MenuItem(Root + "Pixel Art (2D Animation + Aseprite)", priority = 303)]
+        private static void PixelArt()
+        {
+            Client.AddAndRemove(PixelArtPackages.Where(p => !IsInstalled(p)).ToArray());
+            Debug.Log("[VTC] Đang cài " + string.Join(", ", PixelArtPackages) + ". Xong thì mở VTC > Pixel Art > Generator.");
+        }
+
+        [MenuItem(Root + "Pixel Art (2D Animation + Aseprite)", true)]
+        private static bool PixelArtValidate()
+        {
+            var installed = PixelArtPackages.All(IsInstalled);
+            Menu.SetChecked(Root + "Pixel Art (2D Animation + Aseprite)", installed);
+            return !installed;
+        }
+
         // đã cài thì hiện dấu tích và khoá mục; đang cài một package thì khoá cả menu
         private static bool Validate(string path, string name)
         {

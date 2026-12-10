@@ -1,0 +1,36 @@
+{
+    "name": "vtcong.orther.pixelart.editor",
+    "rootNamespace": "",
+    "references": [
+        "vtcong.orther.editor",
+        "Unity.2D.Sprite.Editor",
+        "Unity.2D.Animation.Runtime",
+        "Unity.2D.Animation.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "VTC_SPRITE2D",
+        "VTC_2D_ANIMATION",
+        "ODIN_INSPECTOR"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.2d.sprite",
+            "expression": "",
+            "define": "VTC_SPRITE2D"
+        },
+        {
+            "name": "com.unity.2d.animation",
+            "expression": "",
+            "define": "VTC_2D_ANIMATION"
+        }
+    ],
+    "noEngineReferences": false
+}

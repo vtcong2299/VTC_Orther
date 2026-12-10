@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
-using UnityEditor.U2D.Sprites;
 using UnityEngine;
 
 namespace Vtcong.Orther.Editor
@@ -26,7 +25,7 @@ namespace Vtcong.Orther.Editor
         private string _renderingKey;
         private string _previewKey;
         private Texture2D _previewTex;
-        private Sheet _previewSheet;
+        private PixelFxExporter.Sheet _previewSheet;
         private double _previewStart;
         private int _background;
         private float _zoom = 3f;
@@ -49,10 +48,7 @@ namespace Vtcong.Orther.Editor
         private void OnEnable()
         {
             _output = EditorPrefs.GetString(FolderKey, "Assets/PixelFX");
-            var root = Path.Combine(PixelFxSetup.RepoPath, "src", "fx");
-            _effects = !Directory.Exists(root) ? new List<string>() : Directory.GetFiles(root, "*.js", SearchOption.AllDirectories)
-                .Select(f => f.Substring(root.Length + 1).Replace('\\', '/').Replace(".js", ""))
-                .Where(id => id.Contains('/') && !Path.GetFileName(id).StartsWith("_")).OrderBy(s => s).ToList();
+            _effects = PixelFxExporter.List();
         }
 
         private void OnDisable()
@@ -151,9 +147,9 @@ namespace Vtcong.Orther.Editor
             var rendered = _previewKey == Key(_selected, _palette);
             EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button(new GUIContent("Export Animation", "Sprite đã cắt + AnimationClip cho SpriteRenderer"), GUILayout.Height(28)))
-                ExportAnimation(_selected, _palette, _output, rendered);
+                Export(() => PixelFxExporter.ExportAnimation(_selected, _palette, _output, rendered), "Animation");
             if (GUILayout.Button(new GUIContent("Export ParticleSystem", "Prefab ParticleSystem chạy sprite bằng Texture Sheet Animation, kèm material"), GUILayout.Height(28)))
-                ExportParticle(_selected, _palette, _output, rendered, _additive);
+                Export(() => PixelFxExporter.ExportParticle(_selected, _palette, _output, rendered, _additive), _additive ? "ParticleSystem (Additive)" : "ParticleSystem (Alpha)");
             EditorGUILayout.EndHorizontal();
             GUI.enabled = true;
         }
@@ -174,7 +170,7 @@ namespace Vtcong.Orther.Editor
             var key = Key(_selected, _palette);
             if (key == _previewKey || key == _renderingKey) return;
             _renderingKey = key;
-            var args = RenderArgs(_selected, _palette);
+            var args = PixelFxExporter.RenderArgs(_selected, _palette);
             _render = System.Threading.Tasks.Task.Run(() => VtcProcess.Run("node", args, PixelFxSetup.RepoPath));
         }
 
@@ -190,7 +186,7 @@ namespace Vtcong.Orther.Editor
                 return;
             }
             var id = key.Split('|')[0];
-            var record = RecordPath(id);
+            var record = PixelFxExporter.RecordPath(id);
             var name = Path.GetFileName(id);
             if (exit != 0 || !File.Exists(Path.Combine(record, name + ".json")))
             {
@@ -201,22 +197,12 @@ namespace Vtcong.Orther.Editor
             if (!_previewTex) _previewTex = new Texture2D(2, 2) { filterMode = FilterMode.Point, hideFlags = HideFlags.HideAndDontSave };
             _previewTex.LoadImage(File.ReadAllBytes(Path.Combine(record, name + ".png")));
             _previewTex.filterMode = FilterMode.Point;
-            _previewSheet = JsonUtility.FromJson<Sheet>(File.ReadAllText(Path.Combine(record, name + ".json")));
+            _previewSheet = JsonUtility.FromJson<PixelFxExporter.Sheet>(File.ReadAllText(Path.Combine(record, name + ".json")));
             _previewKey = key;
             _previewStart = EditorApplication.timeSinceStartup;
         }
 
         private static string Key(string id, string palette) => id + "|" + palette;
-
-        private static string RecordPath(string id) => Path.Combine(PixelFxSetup.RepoPath, "records", id);
-
-        private static string RenderArgs(string id, string palette)
-        {
-            var args = $"tools/render.mjs {id} --sheet";
-            var colors = palette.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            if (colors.Length > 0) args += " --opts \"{\\\"palette\\\":[" + string.Join(",", colors.Select(c => "\\\"" + c + "\\\"")) + "]}\"";
-            return args;
-        }
 
         private static GUIStyle CenteredLabel() => new(EditorStyles.whiteLabel) { alignment = TextAnchor.MiddleCenter };
 
@@ -229,179 +215,20 @@ namespace Vtcong.Orther.Editor
             return tex;
         }
 
-        // Xuất sprite đã cắt và AnimationClip cho SpriteRenderer
-        private static void ExportAnimation(string id, string palette, string output, bool rendered)
+        // chạy một lệnh export, ping kết quả hoặc log lỗi
+        private static void Export(Func<string> export, string kind)
         {
-            if (!Prepare(id, palette, output, rendered, out var folder, out var sprites, out var sheet)) return;
-            var clip = CreateClip(folder + "/" + Path.GetFileName(id) + ".anim", sprites, sheet.meta.pixelfx);
-            EditorGUIUtility.PingObject(clip);
-            Debug.Log($"[PixelFX] Đã xuất Animation {id}: {sprites.Length} frame, {sheet.meta.pixelfx.fps} fps -> {AssetDatabase.GetAssetPath(clip)}");
-        }
-
-        // Xuất prefab ParticleSystem phát 1 hạt chạy hết các sprite bằng Texture Sheet Animation, kèm material URP Particles
-        private static void ExportParticle(string id, string palette, string output, bool rendered, bool additive)
-        {
-            if (!Prepare(id, palette, output, rendered, out var folder, out var sprites, out var sheet)) return;
-            var name = Path.GetFileName(id);
-            var fx = sheet.meta.pixelfx;
-            var material = CreateParticleMaterial(folder + "/" + name + "_Particle.mat", sprites[0].texture, additive);
-            var life = (float)sprites.Length / fx.fps;
-
-            var go = new GameObject(name);
-            var ps = go.AddComponent<ParticleSystem>();
-            var main = ps.main;
-            main.duration = life;
-            main.loop = fx.loop;
-            main.startLifetime = life;
-            main.startSpeed = 0f;
-            main.startSize3D = true;
-            main.startSizeX = fx.frameSize[0] / Ppu;
-            main.startSizeY = fx.frameSize[1] / Ppu;
-            main.startSizeZ = 1f;
-            main.simulationSpace = ParticleSystemSimulationSpace.Local;
-            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-            main.maxParticles = 2;
-            var emission = ps.emission;
-            emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 1) });
-            var shape = ps.shape;
-            shape.enabled = false;
-            var sheetAnim = ps.textureSheetAnimation;
-            sheetAnim.enabled = true;
-            sheetAnim.mode = ParticleSystemAnimationMode.Sprites;
-            foreach (var sprite in sprites) sheetAnim.AddSprite(sprite);
-            sheetAnim.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 1f));
-            sheetAnim.cycleCount = 1;
-            var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.renderMode = ParticleSystemRenderMode.Billboard;
-            renderer.pivot = new Vector3(0.5f - (float)fx.pivot[0] / fx.frameSize[0], (float)fx.pivot[1] / fx.frameSize[1] - 0.5f, 0f);
-
-            var path = folder + "/" + name + "_Particle.prefab";
-            var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
-            DestroyImmediate(go);
-            EditorGUIUtility.PingObject(prefab);
-            Debug.Log($"[PixelFX] Đã xuất ParticleSystem {id}: {sprites.Length} frame, {life:0.##}s, {(additive ? "Additive" : "Alpha")} -> {path}");
-        }
-
-        private static Material CreateParticleMaterial(string path, Texture texture, bool additive)
-        {
-            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-            var urp = shader != null;
-            if (!urp) shader = Shader.Find(additive ? "Legacy Shaders/Particles/Additive" : "Legacy Shaders/Particles/Alpha Blended");
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (!material)
+            try
             {
-                material = new Material(shader);
-                AssetDatabase.CreateAsset(material, path);
+                var path = export();
+                EditorGUIUtility.PingObject(AssetDatabase.LoadMainAssetAtPath(path));
+                Debug.Log($"[PixelFX] Đã xuất {kind} -> {path}");
             }
-            material.shader = shader;
-            material.mainTexture = texture;
-            if (urp)
+            catch (Exception e)
             {
-                material.SetTexture("_BaseMap", texture);
-                material.SetFloat("_Surface", 1f);
-                material.SetFloat("_Blend", additive ? 2f : 0f);
-                material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                material.SetFloat("_DstBlend", (float)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
-                material.SetFloat("_ZWrite", 0f);
-                material.SetOverrideTag("RenderType", "Transparent");
-                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-            }
-            EditorUtility.SetDirty(material);
-            AssetDatabase.SaveAssets();
-            return material;
-        }
-
-        // Render sprite sheet (bỏ qua nếu preview vừa render đúng bản này), chép PNG vào Assets và cắt sprite theo frame
-        private static bool Prepare(string id, string palette, string output, bool rendered, out string folder, out Sprite[] sprites, out Sheet sheet)
-        {
-            var name = Path.GetFileName(id);
-            var record = RecordPath(id);
-            folder = null;
-            sprites = null;
-            sheet = null;
-            if (!rendered)
-            {
-                EditorUtility.DisplayProgressBar("PixelFX", "Đang render " + id, 0.5f);
-                var (exit, log) = VtcProcess.Run("node", RenderArgs(id, palette), PixelFxSetup.RepoPath);
                 EditorUtility.ClearProgressBar();
-                if (exit != 0 || !File.Exists(Path.Combine(record, name + ".json")))
-                {
-                    Debug.LogError($"[PixelFX] Render {id} lỗi:\n{log}");
-                    return false;
-                }
+                Debug.LogError("[PixelFX] " + e.Message);
             }
-
-            folder = output.TrimEnd('/') + "/" + Path.GetDirectoryName(id).Replace('\\', '/');
-            Directory.CreateDirectory(folder);
-            var png = folder + "/" + name + ".png";
-            File.Copy(Path.Combine(record, name + ".png"), png, true);
-            sheet = JsonUtility.FromJson<Sheet>(File.ReadAllText(Path.Combine(record, name + ".json")));
-            AssetDatabase.ImportAsset(png);
-            sprites = Slice(png, name, sheet);
-            return sprites.Length > 0;
         }
-
-        private static Sprite[] Slice(string png, string name, Sheet sheet)
-        {
-            var importer = (TextureImporter)AssetImporter.GetAtPath(png);
-            importer.textureType = TextureImporterType.Sprite;
-            importer.spriteImportMode = SpriteImportMode.Multiple;
-            importer.filterMode = FilterMode.Point;
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.mipmapEnabled = false;
-            importer.alphaIsTransparency = true;
-            importer.spritePixelsPerUnit = Ppu;
-
-            var factory = new SpriteDataProviderFactories();
-            factory.Init();
-            var provider = factory.GetSpriteEditorDataProviderFromObject(importer);
-            provider.InitSpriteEditorDataProvider();
-            var fx = sheet.meta.pixelfx;
-            var pivot = new Vector2((float)fx.pivot[0] / fx.frameSize[0], 1f - (float)fx.pivot[1] / fx.frameSize[1]);
-            var rects = sheet.frames.Select((f, i) => new SpriteRect
-            {
-                name = $"{name}_{i}",
-                spriteID = GUID.Generate(),
-                rect = new Rect(f.frame.x, sheet.meta.size.h - f.frame.y - f.frame.h, f.frame.w, f.frame.h),
-                alignment = SpriteAlignment.Custom,
-                pivot = pivot
-            }).ToArray();
-            provider.SetSpriteRects(rects);
-            provider.GetDataProvider<ISpriteNameFileIdDataProvider>()?.SetNameFileIdPairs(rects.Select(r => new SpriteNameFileIdPair(r.name, r.spriteID)));
-            provider.Apply();
-            importer.SaveAndReimport();
-
-            var order = rects.Select(r => r.name).ToList();
-            return AssetDatabase.LoadAllAssetsAtPath(png).OfType<Sprite>().OrderBy(s => order.IndexOf(s.name)).ToArray();
-        }
-
-        private static AnimationClip CreateClip(string path, Sprite[] sprites, PixelFxMeta fx)
-        {
-            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
-            if (!clip)
-            {
-                clip = new AnimationClip();
-                AssetDatabase.CreateAsset(clip, path);
-            }
-            clip.frameRate = fx.fps;
-            var keys = sprites.Select((s, i) => new ObjectReferenceKeyframe { time = (float)i / fx.fps, value = s }).ToArray();
-            AnimationUtility.SetObjectReferenceCurve(clip, EditorCurveBinding.PPtrCurve("", typeof(SpriteRenderer), "m_Sprite"), keys);
-            var settings = AnimationUtility.GetAnimationClipSettings(clip);
-            settings.loopTime = fx.loop;
-            AnimationUtility.SetAnimationClipSettings(clip, settings);
-            EditorUtility.SetDirty(clip);
-            AssetDatabase.SaveAssets();
-            return clip;
-        }
-
-        [Serializable] private class Sheet { public Frame[] frames; public Meta meta; }
-        [Serializable] private class Frame { public RectInt frame; }
-        [Serializable] private class RectInt { public int x, y, w, h; }
-        [Serializable] private class Meta { public Size size; public PixelFxMeta pixelfx; }
-        [Serializable] private class Size { public int w, h; }
-        [Serializable] private class PixelFxMeta { public string name; public int fps; public bool loop; public int[] frameSize; public int[] pivot; }
     }
 }

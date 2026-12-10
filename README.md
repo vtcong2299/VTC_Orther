@@ -233,9 +233,62 @@ vào `.gitignore`), chép skill `pixelfx` vào `.claude/skills/`, cài `com.unit
 
 | Mục | Việc làm |
 |---|---|
-| Export Effect | Cửa sổ chọn hiệu ứng (có ô tìm). Chọn là tự render và phát preview ngay trong cửa sổ (nền tối/sáng/ô cờ, zoom 1-8x, phát lại); sửa palette rồi Enter để xem lại màu mới. Ưng thì xuất vào `Assets/PixelFX/<nhóm>/` (PNG đã cắt sprite theo frame, filter Point, không nén, pivot theo hiệu ứng) theo 1 trong 2 kiểu: **Export Animation** ra `AnimationClip` cho `SpriteRenderer` đúng fps, loop; **Export ParticleSystem** ra prefab `<tên>_Particle` (1 hạt chạy hết sprite bằng Texture Sheet Animation, material URP Particles Alpha hoặc Additive) để chỉnh tiếp số hạt, kích thước, màu, xoay trong Unity |
+| Export Effect | Cửa sổ chọn hiệu ứng (có ô tìm). Chọn là tự render và phát preview ngay trong cửa sổ (nền tối/sáng/ô cờ, zoom 1-8x, phát lại); sửa palette rồi Enter để xem lại màu mới. Ưng thì xuất vào `Assets/PixelFX/<nhóm>/` (PNG đã cắt sprite theo frame, filter Point, không nén, pivot theo hiệu ứng) theo 1 trong 2 kiểu: **Export Animation** ra `AnimationClip` cho `SpriteRenderer` đúng fps, loop; **Export ParticleSystem** ra prefab `<tên>_Particle` (1 hạt chạy hết sprite bằng Texture Sheet Animation, material URP Particles Alpha hoặc Additive; có Unity MCP thì dùng material `VTC/VFX/Uber` chế độ pixel) để chỉnh tiếp số hạt, kích thước, màu, xoay trong Unity |
 | Update pixelfx | `git pull` bản mới nhất và chép lại skill |
 | Open Gallery (web) | Mở trang xem trước toàn bộ hiệu ứng |
+
+### Vẽ pixel art (Pixel Art)
+
+Vẽ nhân vật có animation, trang bị theo slot (paper doll), icon, prop, tile, background từ mô tả hoặc ảnh tham khảo,
+rồi đưa vào project thành sprite đã cắt sẵn. Cần Odin Inspector, `com.unity.2d.sprite` và `com.unity.2d.animation`: cài 2 package sau cùng
+Aseprite Importer bằng **VTC > Add Package > Pixel Art (2D Animation + Aseprite)**. Thiếu một trong ba thì phần này không
+biên dịch.
+
+**Cài đặt theo project** (tab **Cài đặt** của cửa sổ, mở thẳng bằng **VTC > Pixel Art > Settings**; lưu ở `ProjectSettings/VtcPixelArt.asset` và commit
+cùng project): thư mục xuất, Pixels Per Unit, phong cách vẽ, palette (bật `lockPalette` để ép mọi pixel về palette),
+danh sách loại asset (kích thước, pivot, có animation hay không, ghi chú cho người vẽ), danh sách slot trang bị
+(slot đầu là thân gốc), danh sách animation (bật **Vẽ**, tên, số frame, fps, loop), backend. Palette mặc định 48 màu, tối đa 62.
+
+**Backend** (chọn ở tab Cài đặt hoặc ô Backend của tab Vẽ, cùng một giá trị):
+
+| Backend | Cách chạy | Cần có |
+|---|---|---|
+| ClaudeCode | Chạy `claude -p` trong thư mục tạm ngoài project, không nạp MCP, hook, skill, CLAUDE.md. Claude đọc ảnh ref hoặc sheet thân gốc, trả về lưới pixel JSON theo palette, tool tô thành PNG. Mặc định `sonnet` + effort `low` (icon 32x32 khoảng 30 giây; `opus` hoặc effort mặc định chậm gấp 4-5 lần vì model suy nghĩ lâu, chất lượng không hơn rõ). Thời gian tăng theo số pixel phải gõ (số frame x rộng x cao): cửa sổ cảnh báo khi vượt 16 frame 32x32. Tốn token của tài khoản Claude Code | Claude Code đã cài và đăng nhập |
+| Http | Gửi POST tới API sinh ảnh bất kỳ (mặc định mẫu OpenAI Images). Body là template có biến `{prompt}` `{width}` `{height}` `{sheet_width}` `{sheet_height}` `{ref_base64}` `{ref_data_url}`. Ảnh trả về (base64, data URL hoặc URL ở trường `httpImageField`) được co về đúng lưới pixel, xoá nền, ép palette | API Key, nhập ở tab Cài đặt > Backend, lưu riêng trên máy (EditorPrefs) |
+
+**VTC > Pixel Art > Generator**: chọn loại, tên, slot và biến thể (với loại có animation), viết mô tả, kéo ảnh ref vào
+(hoặc chọn file ngoài project), bấm **Vẽ**. Hàng nút **Animation** bật/tắt nhanh animation sẽ vẽ (lưu vào cài đặt), tiện khi vẽ xen kẽ con có và không có Attack; animation đã có clip thì clip vẫn được giữ và cập nhật slot mới. **Đo pixel ảnh ref** tìm tỉ lệ phóng của ảnh pixel art (1 pixel art = mấy pixel ảnh), kích thước gốc và khung vật thể, rồi cho áp nhanh vào khung của loại đang chọn hoặc PPU (1 unit = chiều cao vật). Kết quả phát preview theo từng animation. Bấm **Nhập vào project** để
+lưu. **Mở JSON/PNG...** nạp lưới JSON do agent viết hoặc PNG vẽ tay vào cùng đường nhập.
+
+Kết quả của loại tĩnh là `<outputFolder>/<Loại>/<Tên>.png` (1 sprite). Loại có animation nằm trong
+`<outputFolder>/<Loại>/<Nhân vật>/`:
+
+- `<Slot>/<Biến thể>.png` và `.spriteLib`: Sprite Library Asset, Category là animation, Label là số frame.
+- `<Nhân vật>.prefab`: mỗi slot là một object con có `SpriteRenderer` + `SpriteLibrary` + `SpriteResolver`,
+  `sortingOrder` theo thứ tự slot, kèm `Animator` dùng `<Nhân vật>.controller`.
+- `<Nhân vật>_<Anim>.anim`: đổi label của mọi slot cùng lúc. Thêm slot hay biến thể mới thì clip tự cập nhật.
+
+Vẽ thân gốc trước. Khi vẽ trang bị, tool gửi kèm sheet thân để trang bị khớp dáng từng frame. Đổi đồ lúc chạy:
+`slot.GetComponent<SpriteLibrary>().spriteLibraryAsset = bienTheKhac;`.
+
+Skill `pixel-art` (chép tự động vào `.claude/skills/`) hướng dẫn agent trong session Claude Code vẽ theo đúng cài đặt
+của project, rồi nhập bằng `PixelArtImporter.ImportGridFile(...)`.
+
+### Làm VFX bằng agent (tool `vtc-vfx`)
+
+Chỉ biên dịch khi có Unity MCP (`com.vtcong.mcp`). Thêm tool MCP `vtc-vfx` (tắt sẵn, bật bằng `tool-set-enabled-state`)
+để agent có thêm vật liệu dựng cho `vfx-apply`. Mọi asset sinh ra được tham chiếu bằng đường dẫn trong spec:
+
+| Action | Làm gì |
+|---|---|
+| `uber` | Material shader `VTC/VFX/Uber` (unlit, chạy cả Universal và 2D Renderer) từ recipe JSON: gradient map, mask, noise distort, dissolve có viền, fresnel, soft particle, chế độ pixel, blend add/alpha/premul/mul. Ra `Assets/VFX/_Materials/Uber/` |
+| `streams` | Gán vertex stream (Custom1.xy) cho emitter dùng uber và đặt curve dissolve / lệch U theo vòng đời particle |
+| `mesh` | Mesh VFX sinh bằng code: cung chém, vòng sóng, đĩa, nón, trụ, vòm, cầu (taper, twist, fade mép bằng vertex alpha). Ra `Assets/VFX/_Meshes/` |
+| `pixel` | Bản pixel art của texture VFX (thu nhỏ theo frame, lượng tử alpha, dither, palette), filter Point |
+| `pixelfx` | Nhập hiệu ứng pixelfx thành prefab ParticleSystem với material uber pixel (cần thêm `com.unity.2d.sprite` và PixelFX) |
+| `list` | Liệt kê material uber, mesh hoặc tìm hiệu ứng pixelfx |
+
+Skill `vtc-vfx` (chép tự động vào `.claude/skills/`) ghi đủ key recipe và giới hạn.
 
 ### Unity MCP
 
