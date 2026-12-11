@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.9.0] - 2026-12-11
+
+### Added
+- **VTC > Check Update**: so version các package VTC đang cài với bản mới nhất trên GitHub, cập nhật package git
+  (từng cái hoặc tất cả), Pull cho package nhúng là repo git. Tuỳ chọn tự kiểm tra mỗi ngày một lần khi mở Unity.
+
+### Changed
+- Add Package lấy URL repo từ cùng bảng với Check Update.
+
 ## [1.8.0] - 2026-12-11
 
 ### Added

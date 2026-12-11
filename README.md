@@ -115,6 +115,26 @@ Menu **VTC > Add Package**:
 Package đã cài hiện dấu tích và không bấm được. Cài qua git URL không gắn tag nên bộ tự cập nhật nhận
 được bản mới. VTC UI cần DOTween có sẵn trong project.
 
+### Kiểm tra cập nhật package VTC
+
+Menu **VTC > Check Update** liệt kê mọi package `com.vtcong.*` đang cài, so version trong project với `package.json` mới
+nhất trên GitHub (nhánh mặc định của repo):
+
+| Trạng thái | Nghĩa |
+|---|---|
+| **Mới nhất** | Cùng version, cùng commit |
+| **Có bản mới** | GitHub có version cao hơn |
+| **Có commit mới** | Cùng version nhưng repo có commit mới hơn commit đang cài (chỉ với package cài từ git) |
+| **Ghim tag** | URL trong `manifest.json` có `#tag`, sửa tag bằng tay |
+| **Lỗi** | Repo riêng tư, sai tên hoặc mất mạng; rê chuột vào để xem lỗi |
+
+- Package cài từ git: **Cập nhật** (hoặc **Cập nhật tất cả**) để Package Manager lấy commit mới nhất.
+- Package nhúng trong `Packages/` là repo git (máy làm package): **Pull** chạy `git pull --ff-only`.
+- **Tự kiểm tra khi mở Unity** (bật sẵn, nhớ theo máy): mỗi ngày kiểm tra một lần lúc mở Unity, có bản mới thì
+  Console hiện cảnh báo màu cyan kèm danh sách.
+- GitHub lưu đệm file khoảng 5 phút, nên bản vừa push có thể chưa hiện ngay. Cần cài `git` (Package Manager cũng
+  cần nó để cài package git).
+
 ### Tạo KeyStore
 
 Menu **VTC > Create KeyStore** thay cho các bước Player Settings > Publishing Settings > Keystore Manager:
