@@ -107,6 +107,8 @@ Menu **VTC > Add Package**:
   package nó cần.
 - **Multi-Leg Locomotion**: locomotion procedural cho sinh vật nhiều chân, tự cài Singleton và Custom
   Behaviour.
+- **Google Sheet Importer**: `com.vtcong.sheetimporter`, đọc Google Sheet thành class C# và ScriptableObject
+  (bản làm lại tool của Naba, không cần Odin). Mở bằng **VTC > Sheet Importer**.
 - **UI Particle (ParticleEffectForUGUI)**: `com.coffee.ui-particle`, hiển thị ParticleSystem trong Canvas.
 - **Uni Window Controller**: `com.kirurobo.uniwinc`, cửa sổ trong suốt, kéo thả, luôn nằm trên (Windows, macOS).
 

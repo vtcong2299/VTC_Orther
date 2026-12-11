@@ -50,7 +50,10 @@ namespace Vtcong.Orther.Editor
         [MenuItem(Root + "Multi-Leg Locomotion", priority = 301)] private static void MultiLeg() => Add("com.vtcong.multileg", "VTC_MultiLeg");
         [MenuItem(Root + "Multi-Leg Locomotion", true)] private static bool MultiLegValidate() => Validate(Root + "Multi-Leg Locomotion", "com.vtcong.multileg");
 
-        [MenuItem(Root + "PixelFX (2D pixel art)", priority = 302)] private static void PixelFx() => PixelFxSetup.Install();
+        [MenuItem(Root + "Google Sheet Importer", priority = 302)] private static void SheetImporter() => Add("com.vtcong.sheetimporter", "VTC_GoogleSheetImporter");
+        [MenuItem(Root + "Google Sheet Importer", true)] private static bool SheetImporterValidate() => Validate(Root + "Google Sheet Importer", "com.vtcong.sheetimporter");
+
+        [MenuItem(Root + "PixelFX (2D pixel art)", priority = 303)] private static void PixelFx() => PixelFxSetup.Install();
         [MenuItem(Root + "PixelFX (2D pixel art)", true)]
         private static bool PixelFxValidate()
         {
@@ -58,16 +61,16 @@ namespace Vtcong.Orther.Editor
             return !PixelFxSetup.IsInstalled;
         }
 
-        [MenuItem(Root + "UI Particle (ParticleEffectForUGUI)", priority = 304)] private static void UiParticle() => AddUrl("com.coffee.ui-particle", "https://github.com/mob-sakai/ParticleEffectForUGUI.git");
+        [MenuItem(Root + "UI Particle (ParticleEffectForUGUI)", priority = 305)] private static void UiParticle() => AddUrl("com.coffee.ui-particle", "https://github.com/mob-sakai/ParticleEffectForUGUI.git");
         [MenuItem(Root + "UI Particle (ParticleEffectForUGUI)", true)] private static bool UiParticleValidate() => Validate(Root + "UI Particle (ParticleEffectForUGUI)", "com.coffee.ui-particle");
 
-        [MenuItem(Root + "Uni Window Controller", priority = 305)] private static void UniWindow() => AddUrl("com.kirurobo.uniwinc", "https://github.com/kirurobo/UniWindowController.git#upm");
+        [MenuItem(Root + "Uni Window Controller", priority = 306)] private static void UniWindow() => AddUrl("com.kirurobo.uniwinc", "https://github.com/kirurobo/UniWindowController.git#upm");
         [MenuItem(Root + "Uni Window Controller", true)] private static bool UniWindowValidate() => Validate(Root + "Uni Window Controller", "com.kirurobo.uniwinc");
 
         private static readonly string[] PixelArtPackages = { "com.unity.2d.sprite", "com.unity.2d.animation", "com.unity.2d.aseprite" };
 
         // cài 2D Sprite, 2D Animation, Aseprite Importer cho VTC > Pixel Art
-        [MenuItem(Root + "Pixel Art (2D Animation + Aseprite)", priority = 303)]
+        [MenuItem(Root + "Pixel Art (2D Animation + Aseprite)", priority = 304)]
         private static void PixelArt()
         {
             Client.AddAndRemove(PixelArtPackages.Where(p => !IsInstalled(p)).ToArray());

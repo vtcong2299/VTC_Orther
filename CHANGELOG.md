@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.8.0] - 2026-12-11
+
+### Added
+- Add Package: mục **Google Sheet Importer** (`com.vtcong.sheetimporter`), cài từ
+  https://github.com/vtcong2299/VTC_GoogleSheetImporter.git. Mở bằng **VTC > Sheet Importer**.
+
 ## [1.7.0] - 2026-12-11
 
 ### Added
