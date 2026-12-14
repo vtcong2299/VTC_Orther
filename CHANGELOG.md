@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0] - 2026-12-14
+
+### Added
+- **VTC > SDF Terrain Painter** (`Ctrl+Shift+T`): vẽ terrain có hang, hầm, ụ đất bằng cách đặt shape đắp / khoét, mesh dựng
+  lại ngay trong Scene view. Vẽ lên nền phẳng hoặc lên Unity Terrain có sẵn. Kèm 19 preset, shader URP và material mẫu.
+  Chuyển từ tool của Ant Evolution, giữ nguyên GUID; namespace `AntEvolution` đổi thành `Vtcong.Sdf`.
+
 ## [1.9.0] - 2026-12-11
 
 ### Added

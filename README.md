@@ -34,6 +34,7 @@ Phần nào thiếu package phụ thuộc thì tự bỏ qua, không lỗi biên
 | `Editor/NavMeshPainter` | `vtcong.orther.navmesh.editor` | AI Navigation (`com.unity.ai.navigation`). Project không có package này thì phần này tự bỏ qua, không lỗi biên dịch |
 | `Editor/ColliderSetup` | `vtcong.orther.collidersetup.editor` | Odin Inspector. Project không có Odin thì phần này tự bỏ qua, không lỗi biên dịch |
 | `Editor/UiPreview` | `vtcong.orther.uipreview.editor` | uGUI. Chỉ có `UiCapture`, dùng cho skill `ui-preview` (chụp UI thật thành lớp ảnh) |
+| `SdfTerrain` | `vtcong.orther.sdfterrain` (+ `.editor`) | Không cần gì thêm. Shader mẫu cần URP; project khác URP thì gán material riêng |
 | `SkillAgent` | (không có code) | Không cần gì thêm |
 
 Mọi công cụ Editor nằm trong menu **VTC**.
@@ -214,6 +215,28 @@ Menu **VTC > Collider Setup** đoán hình dạng từng mesh rồi gắn collid
 - **Wall bao quanh obj**: tạo tường (hộp hoặc vòng tròn) bao quanh obj đang chọn, có sàn/trần, trigger, layer tuỳ chọn.
 
 Cần Odin Inspector. Project không có Odin thì phần này tự bỏ qua, không lỗi biên dịch.
+
+### Vẽ terrain SDF
+
+Menu **VTC > SDF Terrain Painter** (`Ctrl+Shift+T`) vẽ terrain có hang, hầm, ụ đất mà Unity Terrain không làm được. Terrain
+là tổng các shape đắp (xanh) và khoét (đỏ), mesh dựng lại ngay khi đặt hoặc sửa shape.
+
+- **Đặt shape**: kéo từ bảng vào Scene view; hoặc bật **CHẾ ĐỘ VẼ**, chọn shape rồi click lên mặt đất (`Esc` để tắt). Chưa có
+  SDF Terrain thì tool tự tạo; shape nằm ngoài mép thì tự nới vùng.
+- **Kích thước X Y Z** của shape đang chọn chỉnh trong bảng trước khi đặt; đặt rồi thì sửa trong Inspector của `SdfShape`
+  (đắp / khoét, hình, độ mềm, bo góc).
+- **Vẽ lên Unity Terrain**: gán **Unity Terrain nền**. Nền lấy theo độ cao và 4 lớp sơn đầu của terrain, vùng SDF được đục
+  lỗ trên terrain. **Phủ SDF toàn bộ** thay cả terrain. Trước khi xoá object `SdfTerrain`, bấm **Gỡ khỏi Unity Terrain**
+  trong Inspector để lấp lại lỗ.
+- **Lưu**: mesh ghi vào `Bake Folder` (mặc định `Assets/SdfTerrain`) khi lưu scene hoặc bấm **Bake**. Tên file là
+  `<Scene>_<tên object>`, nên các SDF Terrain trong cùng scene phải đặt tên khác nhau.
+- **Preset riêng**: bấm **Mở folder preset của project**, đặt prefab có `SdfShape` vào `Assets/SdfTerrain/Presets/Add`, `Cut`
+  hoặc `Combo`. Preset có sẵn nằm trong package, chỉ đọc.
+- Material mẫu được chép ra `Assets/SdfTerrain/SdfTerrain.mat` ở lần tạo đầu tiên để đổi texture.
+- Shape gắn tag `EditorOnly` nên không vào build; build chỉ có mesh và `MeshCollider` của từng chunk.
+
+Project Ant Evolution đang có bản cũ trong `Assets/_Ant_Evolution` phải xoá bản đó trước khi cập nhật package: hai bản trùng
+GUID. Scene và prefab cũ vẫn trỏ đúng; code gọi thẳng `AntEvolution.SdfTerrain` hay `SdfShape` thì đổi sang `Vtcong.Sdf`.
 
 ### Skill cho Claude Code
 
