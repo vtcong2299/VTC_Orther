@@ -18,7 +18,14 @@ namespace Vtcong.Core
 
         [NonSerialized] private Material _highlightMaterial;
 
-        public Graphic Graphic => _graphic ?? (_graphic = GetComponent<Graphic>());
+        public Graphic Graphic
+        {
+            get
+            {
+                if (!_graphic) _graphic = GetComponent<Graphic>();
+                return _graphic;
+            }
+        }
 
         protected override void OnEnable()
         {

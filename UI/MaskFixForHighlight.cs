@@ -17,12 +17,44 @@ namespace Vtcong.Core
 
         [NonSerialized] private Material _unmaskMaterial;
 
-        public Graphic Graphic => _graphic ?? (_graphic = GetComponent<Graphic>());
-        public Mask Mask => _mask ?? (_mask = GetComponent<Mask>());
+        public Graphic Graphic
+        {
+            get
+            {
+                if (!_graphic) _graphic = GetComponent<Graphic>();
+                return _graphic;
+            }
+        }
+        public Mask Mask
+        {
+            get
+            {
+                if (!_mask) _mask = GetComponent<Mask>();
+                return _mask;
+            }
+        }
+
+        // dựng lại material khi bật
+        protected override void OnEnable()
+        {
+            base.OnEnable();
+            if (Graphic) Graphic.SetMaterialDirty();
+        }
+
+        // trả material stencil để không rò rỉ
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            StencilMaterial.Remove(_maskMaterial);
+            _maskMaterial = null;
+            StencilMaterial.Remove(_unmaskMaterial);
+            _unmaskMaterial = null;
+            if (Graphic) Graphic.SetMaterialDirty();
+        }
 
         public Material GetModifiedMaterial(Material baseMaterial)
         {
-            if (!Mask.MaskEnabled())
+            if (!IsActive() || !Mask.MaskEnabled())
             {
                 return baseMaterial;
             }

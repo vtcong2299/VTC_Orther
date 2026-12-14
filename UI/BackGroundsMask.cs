@@ -44,7 +44,20 @@ namespace Vtcong.Core
         [NonSerialized]
         private int _tempIgnoreRaycasts;
 
-        public Graphic Graphic => _graphic ?? (_graphic = GetComponent<Graphic>());
+        [NonSerialized]
+        private PointerEventData _pointerData;
+
+        [NonSerialized]
+        private EventSystem _pointerEventSystem;
+
+        public Graphic Graphic
+        {
+            get
+            {
+                if (!_graphic) _graphic = GetComponent<Graphic>();
+                return _graphic;
+            }
+        }
 
         public BlocksRaycasts BlockRaycasts
         {
@@ -164,19 +177,21 @@ namespace Vtcong.Core
                     return true;
 
                 case BlocksRaycasts.OutsideEnabledTutorialObjects:
+                    var eventSystem = EventSystem.current;
+                    if (!eventSystem) return true;
+                    if (_pointerData == null || _pointerEventSystem != eventSystem)
+                    {
+                        _pointerEventSystem = eventSystem;
+                        _pointerData = new PointerEventData(eventSystem);
+                    }
+                    _pointerData.position = sp;
                     try
                     {
                         _tempIgnoreRaycasts++;
 
                         using (UnityEngine.Pool.ListPool<RaycastResult>.Get(out var hits))
                         {
-                            var eventSystem = EventSystem.current;
-                            var eventData = new PointerEventData(eventSystem)
-                            {
-                                position = sp,
-                            };
-
-                            eventSystem.RaycastAll(eventData, hits);
+                            eventSystem.RaycastAll(_pointerData, hits);
 
                             foreach (var hit in hits)
                             {

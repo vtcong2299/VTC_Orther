@@ -1,217 +1,311 @@
-using System.Collections;
+using System;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
 namespace Vtcong.Core
 {
+    // chạy sau ScrollRect và script di chuyển UI để lỗ không trễ 1 frame
+    [DefaultExecutionOrder(1000)]
     public class HighlightPanel : BaseUI
     {
+        private const float ScreenCoverScale = 1.2f;
+        private const float MinParentScale = 0.0001f;
+
+        private static readonly Vector3[] WorldCorners = new Vector3[4];
+        private static readonly Vector2[] LocalCorners = new Vector2[4];
+
         [SerializeField] private RectTransform highlightMask;
+        [Tooltip("Phần nới thêm, tính tổng hai phía (10 = mỗi bên 5)")]
         [SerializeField] private float padding = 10f;
         [SerializeField] private BackGroundsMask overlayBackgrounds;
-        private RectTransform target;
-        private Canvas parentCanvas;
-        private Camera canvasCamera;
-
-        private bool isMorphing = false;
-        private Coroutine morphCoroutine;
+        [Tooltip("Cho click xuyên lỗ, để trống nếu không dùng")]
+        [SerializeField] private RaycastHole raycastHole;
         [SerializeField] private float morphDuration = 0.4f;
+        [Tooltip("Lỗ xoay theo target; tắt thì lỗ luôn thẳng và bao trọn target")]
+        [SerializeField] private bool followRotation = true;
+        [Tooltip("Lúc vừa mở, lỗ thu từ cả màn hình về target thay vì từ vị trí cũ")]
+        [SerializeField] private bool shrinkFromScreen;
+        [Tooltip("Chặn click vào lỗ khi lỗ còn đang chạy tới target")]
+        [SerializeField] private bool blockClickWhileMorphing = true;
+        [Tooltip("Tự đóng khi target bị huỷ hoặc bị tắt, tránh kẹt màn hình")]
+        [SerializeField] private bool closeWhenTargetLost = true;
 
+        private RectTransform target;
+        private Canvas targetCanvas;
+        private Camera mainCamera;
+        private bool isOpen;
+        private bool isTracking;
+        private bool isFocused;
+        private float morphTime;
+        private Vector2 startCenter;
+        private Vector2 startSize;
+        private float startAngle;
+
+        // gọi khi lỗ đã tới target
+        public event Action Focused;
+
+        // gọi khi target bị huỷ hoặc bị tắt
+        public event Action TargetLost;
+
+        public RectTransform Target => target;
+        public bool IsFocused => isFocused;
+
+        public float Padding
+        {
+            get => padding;
+            set => padding = value;
+        }
+
+        // gán reference có sẵn trên prefab
+        private void OnValidate()
+        {
+            uiPanel = GetComponent<UIPanel>();
+            if (!raycastHole && overlayBackgrounds) raycastHole = overlayBackgrounds.GetComponent<RaycastHole>();
+        }
+
+        // bám target sau khi mọi UI đã di chuyển
+        private void LateUpdate()
+        {
+            if (!isTracking) return;
+            if (!target || !target.gameObject.activeInHierarchy)
+            {
+                HandleTargetLost();
+                return;
+            }
+            UpdateHole();
+        }
+
+        #region API
+
+        // mở panel, giữ target đang có
         public void OpenPanel()
         {
-            if (this == null) return;
-            CacheCanvasReferences();
-            overlayBackgrounds.gameObject.SetActive(true);
+            if (!this) return;
+            bool justOpened = !isOpen;
+            isOpen = true;
+            if (overlayBackgrounds) overlayBackgrounds.gameObject.SetActive(true);
+            uiPanel.CanvasGroup.blocksRaycasts = true;
             Show();
+            if (justOpened && target) BeginMorph(shrinkFromScreen);
         }
 
-        [Button]
+        // đóng panel, lớp tối tắt sau khi chạy xong hiệu ứng ẩn
+        [Button, DisableInEditorMode]
         public void ClosePanel()
         {
-            if (this == null) return;
-            StopMorphing();
-            Hide();
-            overlayBackgrounds.gameObject.SetActive(false);
+            if (!this) return;
+            isOpen = false;
+            isTracking = false;
+            isFocused = false;
+            uiPanel.CanvasGroup.blocksRaycasts = false;
+            bool hasOutAnimation = gameObject.activeInHierarchy && uiPanel.OutAnimationsEnabled && uiPanel.isVisible;
+            if (hasOutAnimation)
+            {
+                Hide();
+                return;
+            }
+            HideOverlay();
         }
 
-        [Button]
+        // mở panel và cho lỗ chạy tới target
+        [Button, DisableInEditorMode]
         public void SetTarget(RectTransform newTarget)
         {
-            if (this == null) return;
+            if (!this) return;
+            if (!AssignTarget(newTarget)) return;
+            bool justOpened = !isOpen;
             OpenPanel();
-            target = newTarget;
-            StartMorphing();
+            if (!justOpened) BeginMorph(false);
         }
 
-        [Button]
+        // mở panel và đặt lỗ vào target ngay lập tức
+        [Button, DisableInEditorMode]
+        public void SnapToTarget(RectTransform newTarget)
+        {
+            if (!this) return;
+            if (!AssignTarget(newTarget)) return;
+            OpenPanel();
+            BeginMorph(false);
+            morphTime = morphDuration;
+            UpdateHole();
+        }
+
+        // chạy lại hiệu ứng tới target hiện tại
+        [Button, DisableInEditorMode]
         public void MorphToTarget()
         {
-            if (this == null) return;
-            StartMorphing();
-        }
-
-        private void StartMorphing()
-        {
-            if (this == null) return;
-            if (highlightMask == null || target == null)
+            if (!this) return;
+            if (!highlightMask || !target)
             {
-                Debug.LogWarning("HighlightPanel: highlightMask or target is null");
+                Debug.LogWarning("HighlightPanel: highlightMask or target is null", this);
                 return;
             }
-
-            // stop existing morphing
-            StopMorphing();
-
-            // start continuous morphing
-            isMorphing = true;
-            morphCoroutine = StartCoroutine(MorphToTargetCoroutine());
+            BeginMorph(false);
         }
 
-        private void StopMorphing()
+        #endregion
+
+        #region Logic
+
+        // lưu target và canvas chứa nó
+        private bool AssignTarget(RectTransform newTarget)
         {
-            if (this == null) return;
-            isMorphing = false;
-            if (morphCoroutine != null)
+            if (!highlightMask || !newTarget)
             {
-                StopCoroutine(morphCoroutine);
-                morphCoroutine = null;
+                Debug.LogWarning("HighlightPanel: highlightMask or target is null", this);
+                return false;
             }
+            target = newTarget;
+            Canvas canvas = newTarget.GetComponentInParent<Canvas>(true);
+            targetCanvas = canvas ? canvas.rootCanvas : null;
+            mainCamera = Camera.main;
+            return true;
         }
 
-        private IEnumerator MorphToTargetCoroutine()
+        // ghi lại vị trí lỗ hiện tại làm điểm xuất phát
+        private void BeginMorph(bool fromScreen)
         {
-            while (this != null && isMorphing && target != null && highlightMask != null)
+            if (!highlightMask) return;
+            morphTime = 0f;
+            isFocused = false;
+            isTracking = true;
+            SetHoleClickable(!blockClickWhileMorphing);
+            RectTransform parent = highlightMask.parent as RectTransform;
+            if (fromScreen && parent)
             {
-                // lấy target mới mỗi frame (để follow UI động)
-                CalculateTargetRect(out Vector2 targetPosition, out Vector2 targetSize);
-                targetSize += new Vector2(padding, padding);
-
-                Vector2 startPos = highlightMask.anchoredPosition;
-                Vector2 startSize = highlightMask.sizeDelta;
-
-                float time = 0f;
-
-                while (time < morphDuration)
-                {
-                    if (target == null || highlightMask == null) yield break;
-
-                    // update target liên tục (nếu UI di chuyển)
-                    CalculateTargetRect(out targetPosition, out targetSize);
-                    targetSize += new Vector2(padding, padding);
-
-                    float t = time / morphDuration;
-
-                    // ease mượt hơn (optional)
-                    t = Mathf.SmoothStep(0, 1, t);
-
-                    highlightMask.anchoredPosition = Vector2.Lerp(startPos, targetPosition, t);
-                    highlightMask.sizeDelta = Vector2.Lerp(startSize, targetSize, t);
-
-                    time += Time.deltaTime;
-                    yield return null;
-                }
-
-                // snap cuối
-                highlightMask.anchoredPosition = targetPosition;
-                highlightMask.sizeDelta = targetSize;
-                // nếu target không đổi → dừng luôn
-                yield return null;
-            }
-        }
-
-        /// <summary>
-        /// Calculates target position and size in highlightMask's parent local space
-        /// using world corners to handle any anchor/pivot configuration
-        /// </summary>
-        private void CalculateTargetRect(out Vector2 position, out Vector2 size)
-        {
-            RectTransform highlightParent = highlightMask.parent as RectTransform;
-            if (highlightParent == null)
-            {
-                position = Vector2.zero;
-                size = target.sizeDelta;
+                startCenter = parent.rect.center;
+                startSize = parent.rect.size * ScreenCoverScale;
+                startAngle = 0f;
+                ApplyHole(startCenter, startSize, startAngle);
                 return;
             }
+            Vector3 centerOffset = highlightMask.localRotation * highlightMask.rect.center;
+            startCenter = highlightMask.localPosition + centerOffset;
+            startSize = highlightMask.rect.size;
+            startAngle = highlightMask.localEulerAngles.z;
+        }
 
-            // get target's 4 corners in world space
-            // corners order: 0=bottom-left, 1=top-left, 2=top-right, 3=bottom-right
-            Vector3[] worldCorners = new Vector3[4];
-            target.GetWorldCorners(worldCorners);
+        // xử lý target mất để không kẹt lớp chặn
+        private void HandleTargetLost()
+        {
+            bool destroyed = !target;
+            if (!closeWhenTargetLost && !destroyed) return;
+            isTracking = false;
+            SetHoleClickable(false);
+            if (closeWhenTargetLost) ClosePanel();
+            TargetLost?.Invoke();
+        }
 
-            // convert all corners to local space in highlightMask's parent
-            Vector2[] localCorners = new Vector2[4];
+        // tính tâm, cỡ, góc của target trong hệ toạ độ cha của lỗ
+        private bool TryGetTargetPose(out Vector2 center, out Vector2 size, out float angle)
+        {
+            center = Vector2.zero;
+            size = Vector2.zero;
+            angle = 0f;
+            RectTransform parent = highlightMask.parent as RectTransform;
+            if (!parent) return false;
+            Vector3 scale = parent.lossyScale;
+            if (Mathf.Abs(scale.x) < MinParentScale || Mathf.Abs(scale.y) < MinParentScale) return false;
+
+            Camera targetCamera = GetCanvasCamera(targetCanvas);
+            Camera panelCamera = GetCanvasCamera(uiPanel.Canvas.rootCanvas);
+            target.GetWorldCorners(WorldCorners);
             for (int i = 0; i < 4; i++)
             {
-                localCorners[i] = WorldToLocalPoint(worldCorners[i], highlightParent);
+                Vector3 screenPoint = WorldCorners[i];
+                if (targetCamera)
+                {
+                    screenPoint = targetCamera.WorldToScreenPoint(WorldCorners[i]);
+                    if (screenPoint.z <= 0f) return false;
+                }
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screenPoint, panelCamera, out LocalCorners[i])) return false;
             }
 
-            // calculate size from local corners
-            float width = Mathf.Abs(localCorners[3].x - localCorners[0].x);
-            float height = Mathf.Abs(localCorners[1].y - localCorners[0].y);
-            size = new Vector2(width, height);
-
-            // calculate center from local corners (diagonal average)
-            Vector2 center = (localCorners[0] + localCorners[2]) * 0.5f;
-
-            // adjust position based on highlightMask's pivot
-            // if pivot is (0.5, 0.5), no adjustment needed
-            // if pivot is different, offset from center accordingly
-            Vector2 sizeWithPadding = size + new Vector2(padding, padding);
-            Vector2 pivotOffset = highlightMask.pivot - new Vector2(0.5f, 0.5f);
-            pivotOffset.x *= sizeWithPadding.x;
-            pivotOffset.y *= sizeWithPadding.y;
-
-            position = center + pivotOffset;
+            center = (LocalCorners[0] + LocalCorners[2]) * 0.5f;
+            if (followRotation)
+            {
+                Vector2 right = LocalCorners[3] - LocalCorners[0];
+                Vector2 up = LocalCorners[1] - LocalCorners[0];
+                size = new Vector2(right.magnitude, up.magnitude);
+                angle = Mathf.Atan2(right.y, right.x) * Mathf.Rad2Deg;
+            }
+            else
+            {
+                Vector2 min = Vector2.Min(Vector2.Min(LocalCorners[0], LocalCorners[1]), Vector2.Min(LocalCorners[2], LocalCorners[3]));
+                Vector2 max = Vector2.Max(Vector2.Max(LocalCorners[0], LocalCorners[1]), Vector2.Max(LocalCorners[2], LocalCorners[3]));
+                size = max - min;
+            }
+            size.x = Mathf.Max(0f, size.x + padding);
+            size.y = Mathf.Max(0f, size.y + padding);
+            return true;
         }
 
-        /// <summary>
-        /// Converts a world point to local point in the specified parent RectTransform
-        /// </summary>
-        private Vector2 WorldToLocalPoint(Vector3 worldPoint, RectTransform parent)
+        // lấy camera của canvas, null nếu là overlay
+        private Camera GetCanvasCamera(Canvas canvas)
         {
-            Camera cam = GetCanvasCamera();
-            Vector2 screenPoint = RectTransformUtility.WorldToScreenPoint(cam, worldPoint);
-
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                parent,
-                screenPoint,
-                cam,
-                out Vector2 localPoint);
-
-            return localPoint;
+            if (!canvas) return mainCamera;
+            if (canvas.renderMode == RenderMode.ScreenSpaceOverlay) return null;
+            if (canvas.worldCamera) return canvas.worldCamera;
+            return canvas.renderMode == RenderMode.WorldSpace ? mainCamera : null;
         }
 
-        private void CacheCanvasReferences()
+        #endregion
+
+        #region UI
+
+        // đưa lỗ tới target, sau đó bám sát từng frame
+        private void UpdateHole()
         {
-            if (parentCanvas == null)
+            if (!highlightMask) return;
+            if (!TryGetTargetPose(out Vector2 center, out Vector2 size, out float angle)) return;
+            if (isFocused)
             {
-                parentCanvas = GetComponentInParent<Canvas>();
+                ApplyHole(center, size, angle);
+                return;
             }
 
-            canvasCamera = GetCanvasCamera();
+            morphTime += Time.unscaledDeltaTime;
+            if (morphTime < morphDuration)
+            {
+                float t = Mathf.SmoothStep(0f, 1f, morphTime / morphDuration);
+                ApplyHole(Vector2.Lerp(startCenter, center, t), Vector2.Lerp(startSize, size, t), Mathf.LerpAngle(startAngle, angle, t));
+                return;
+            }
+
+            ApplyHole(center, size, angle);
+            isFocused = true;
+            SetHoleClickable(true);
+            Focused?.Invoke();
         }
 
-        /// <summary>
-        /// Gets the camera used by the canvas, or null for ScreenSpaceOverlay
-        /// </summary>
-        private Camera GetCanvasCamera()
+        // đặt lỗ theo tâm, đúng với mọi anchor và pivot
+        private void ApplyHole(Vector2 center, Vector2 size, float angle)
         {
-            if (parentCanvas == null)
-            {
-                parentCanvas = GetComponentInParent<Canvas>();
-            }
-
-            if (parentCanvas == null)
-            {
-                return null;
-            }
-
-            if (parentCanvas.renderMode == RenderMode.ScreenSpaceOverlay)
-            {
-                return null;
-            }
-
-            return parentCanvas.worldCamera ?? Camera.main;
+            Quaternion rotation = Quaternion.Euler(0f, 0f, angle);
+            highlightMask.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, size.x);
+            highlightMask.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, size.y);
+            highlightMask.localRotation = rotation;
+            highlightMask.localPosition = (Vector3)center - rotation * highlightMask.rect.center;
         }
+
+        // bật hoặc tắt click xuyên lỗ
+        private void SetHoleClickable(bool clickable)
+        {
+            if (raycastHole) raycastHole.Passthrough = clickable;
+        }
+
+        // tắt lớp tối
+        private void HideOverlay()
+        {
+            if (overlayBackgrounds) overlayBackgrounds.gameObject.SetActive(false);
+        }
+
+        // ẩn xong thì tắt lớp tối
+        public override void OnOutAnimationFinish()
+        {
+            if (!isOpen) HideOverlay();
+        }
+
+        #endregion
     }
 }

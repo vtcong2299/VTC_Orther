@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.13.0] - 2026-12-14
+
+### Added
+- `HighlightPanel`: prefab mẫu `UI/Prefabs/HighlightPanel.prefab` (lỗ, viền, lớp tối, click xuyên lỗ).
+- `HighlightPanel`: lỗ xoay và co giãn theo target (`followRotation`), thu từ cả màn hình khi mở (`shrinkFromScreen`),
+  chặn click khi lỗ đang chạy (`blockClickWhileMorphing`), tự đóng khi target bị huỷ hoặc bị tắt (`closeWhenTargetLost`).
+- `HighlightPanel`: `SnapToTarget`, `Padding`, `Target`, `IsFocused`, event `Focused` và `TargetLost`.
+- `RaycastHole.Passthrough`: tắt để vùng lỗ cũng chặn click.
+
+### Changed
+- `SetTarget(null)` chỉ cảnh báo, không còn mở lớp chặn khi chưa có target.
+- Target bị huỷ hoặc bị tắt thì panel tự đóng. Tắt `closeWhenTargetLost` để giữ như cũ.
+
+### Fixed
+- `HighlightPanel` đứng hình khi `Time.timeScale = 0`, trễ theo target đang di chuyển và cấp phát bộ nhớ mỗi frame.
+- Lỗ sai vị trí khi target nằm ở canvas khác render mode hoặc camera với panel, hoặc khi lỗ có anchor/pivot khác giữa.
+- `ClosePanel` tắt lớp tối ngay nên không thấy hiệu ứng ẩn.
+- `BackGroundsMask` lỗi khi scene không có EventSystem (chế độ `OutsideEnabledTutorialObjects`) và cấp phát mỗi lần raycast.
+- `MaskFixForHighlight` không trả material stencil khi bị tắt.
+
 ## [1.12.0] - 2026-12-14
 
 ### Added

@@ -50,6 +50,25 @@ Mọi công cụ Editor nằm trong menu **VTC**.
 
 Giá trị số của `UIAnimType` được lưu trong prefab: chỉ thêm kiểu mới ở cuối, không đánh lại số.
 
+### Làm nổi một phần tử UI (HighlightPanel)
+
+Kéo `UI/Prefabs/HighlightPanel.prefab` vào dưới Canvas (panel có sorting order 500, mở đầu ở trạng thái ẩn), rồi gọi:
+
+```csharp
+highlightPanel.SetTarget(btnPlayRect);    // mở và cho lỗ chạy tới nút; gọi tiếp với nút khác để chuyển bước
+highlightPanel.SnapToTarget(btnPlayRect); // đặt lỗ vào nút ngay, không chạy
+highlightPanel.ClosePanel();
+highlightPanel.Focused += ShowHand;       // lỗ đã tới nơi
+highlightPanel.TargetLost += SkipStep;    // target bị huỷ hoặc bị tắt
+```
+
+- Người chơi bấm được nút trong lỗ, phần còn lại bị chặn. Vùng bấm là hình chữ nhật của lỗ, kể cả khi sprite lỗ bo tròn.
+- `padding` là tổng hai phía: 10 nghĩa là mỗi bên nới 5.
+- Đổi hình lỗ bằng sprite trên `Hole`, đổi viền trên `ImgFrame`, đổi độ tối bằng màu của `Overlay`.
+- `Hole` phải nằm trên `Overlay` trong Hierarchy. Phần tử nằm trong `Mask` mà gắn `HighlightItem` thì `Mask` đó cần thêm
+  `MaskFixForHighlight`.
+- Không đặt `Unmask` của UnmaskForUGUI chung chỗ: cả hai dùng stencil bit 7.
+
 ## Core
 
 | Component | Việc |

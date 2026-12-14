@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Vtcong.Core
 {
@@ -7,18 +6,14 @@ namespace Vtcong.Core
     {
         [SerializeField] private RectTransform hole;
 
+        // false thì vùng lỗ cũng chặn click
+        public bool Passthrough { get; set; } = true;
+
+        // trả false trong vùng lỗ để click xuyên xuống dưới
         public bool IsRaycastLocationValid(Vector2 sp, Camera eventCamera)
         {
-            if (hole == null)
-                return true;
-
-            // Nếu click nằm trong vùng highlight → cho xuyên
-            if (RectTransformUtility.RectangleContainsScreenPoint(hole, sp, eventCamera))
-            {
-                return false; // KHÔNG block raycast
-            }
-
-            return true; // block bình thường
+            if (!Passthrough || !hole || !hole.gameObject.activeInHierarchy) return true;
+            return !RectTransformUtility.RectangleContainsScreenPoint(hole, sp, eventCamera);
         }
     }
 }
