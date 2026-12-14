@@ -12,7 +12,7 @@ namespace SkillAgent
 
         static SkillAgentInstaller() => EditorApplication.delayCall += () => Install(false);
 
-        [MenuItem("VTC/Skill Agent/Install Skills (overwrite)", priority = 70)]
+        [MenuItem("VTC/Skill Agent/Install Skills (overwrite)", priority = -14)]
         static void InstallOverwrite() => Install(true);
 
         // Copy skill và CLAUDE.md template từ VTC_Orther/SkillAgent ra thư mục gốc project

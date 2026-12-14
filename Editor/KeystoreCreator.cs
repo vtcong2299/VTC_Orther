@@ -31,7 +31,7 @@ namespace Vtcong.Orther.Editor
             if (string.IsNullOrEmpty(PlayerSettings.Android.keyaliasPass)) PlayerSettings.Android.keyaliasPass = pass;
         }
 
-        [MenuItem("VTC/Create KeyStore", priority = 50)]
+        [MenuItem("VTC/Create KeyStore", priority = 1)]
         private static void Open()
         {
             var window = GetWindow<KeystoreCreator>(true, "Create KeyStore");

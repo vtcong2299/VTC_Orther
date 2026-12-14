@@ -17,7 +17,7 @@ namespace Vtcong.NavMeshLinkPainter.Editor
         private List<(NavMeshLink link, string reason)> _invalidLinks = new List<(NavMeshLink link, string reason)>();
         private bool _hasChecked;
 
-        [MenuItem("VTC/NavMesh Link Painter", priority = 60)]
+        [MenuItem("VTC/NavMesh Link Painter", priority = 20)]
         public static void ShowWindow()
         {
             var window = GetWindow<NavMeshLinkPainterWindow>("Link Painter");

@@ -12,7 +12,7 @@ namespace SceneSwitcher
         private Vector2 scrollPosition;
         private string search = string.Empty;
 
-        [MenuItem("VTC/Scene Loader &s", priority = 10)]
+        [MenuItem("VTC/Scene Loader &s", priority = 2)]
         public static void Open()
         {
             var window = GetWindow<SceneSwitcherWindow>("Scene Loader");

@@ -21,7 +21,7 @@ namespace Vtcong.Orther.Editor
         private static readonly List<(Process process, string script, string output, System.Threading.Tasks.Task<string> log)> Running = new();
 
         // Đăng ký Sculta MCP vào .mcp.json của project và cài glTFast để Unity import được .glb
-        [MenuItem(Root + "Setup (MCP + glTFast)", priority = 80)]
+        [MenuItem(Root + "Setup (MCP + glTFast)", priority = 40)]
         private static void Setup()
         {
             if (!HasNode())
@@ -39,7 +39,7 @@ namespace Vtcong.Orther.Editor
         }
 
         // Tạo file .sculta mẫu trong folder đang chọn ở Project
-        [MenuItem(Root + "New Script", priority = 81)]
+        [MenuItem(Root + "New Script", priority = 41)]
         private static void NewScript()
         {
             var folder = AssetDatabase.GetAssetPath(Selection.activeObject);
@@ -52,7 +52,7 @@ namespace Vtcong.Orther.Editor
         }
 
         // Dựng các file .sculta đang chọn thành .glb cùng tên, cùng folder
-        [MenuItem(Root + "Build Selected .sculta", priority = 82)]
+        [MenuItem(Root + "Build Selected .sculta", priority = 42)]
         private static void BuildSelected()
         {
             foreach (var script in SelectedScripts())

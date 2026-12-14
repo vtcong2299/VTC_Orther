@@ -190,7 +190,7 @@ namespace Vtcong.ColliderSetup
         // kết quả Preview để vẽ khung collider dự kiến trong Scene view
         private readonly List<(MeshFilter filter, Kind kind)> previewItems = new();
 
-        [MenuItem("VTC/Collider Setup", priority = 65)]
+        [MenuItem("VTC/Collider Setup", priority = 21)]
         private static void Open()
         {
             ColliderSetupWindow window = GetWindow<ColliderSetupWindow>("Collider Setup");

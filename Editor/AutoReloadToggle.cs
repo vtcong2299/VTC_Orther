@@ -10,6 +10,9 @@ namespace Vtcong.Orther.Editor
         // DisallowAutoRefresh là bộ đếm sống hết phiên Editor, cờ này chặn gọi lặp sau mỗi lần reload domain
         private const string AppliedKey = "vtcong.autoreload.applied";
 
+        // Preferences > Asset Pipeline > Auto Refresh (chung cả máy, 0 = Disabled), Setup của Unity MCP đặt nó về 0
+        private const string UnityAutoRefreshKey = "kAutoRefreshMode";
+
         private static string PrefKey => "vtcong.autoreload." + Application.dataPath;
 
         private static bool Enabled
@@ -17,6 +20,8 @@ namespace Vtcong.Orther.Editor
             get => EditorPrefs.GetBool(PrefKey, true);
             set => EditorPrefs.SetBool(PrefKey, value);
         }
+
+        private static bool UnityAutoRefresh => EditorPrefs.GetInt(UnityAutoRefreshKey, 1) != 0;
 
         static AutoReloadToggle()
         {
@@ -26,7 +31,12 @@ namespace Vtcong.Orther.Editor
         [MenuItem(MenuPath, priority = 0)]
         private static void Toggle()
         {
-            Enabled = !Enabled;
+            Enabled = !(Enabled && UnityAutoRefresh);
+            if (Enabled && !UnityAutoRefresh)
+            {
+                EditorPrefs.SetInt(UnityAutoRefreshKey, 1);
+                Debug.Log("[VTC] Đã bật lại Preferences > Asset Pipeline > Auto Refresh (áp dụng cho mọi project trên máy).");
+            }
             Apply();
             if (Enabled)
             {
@@ -42,7 +52,7 @@ namespace Vtcong.Orther.Editor
         [MenuItem(MenuPath, true)]
         private static bool ToggleValidate()
         {
-            Menu.SetChecked(MenuPath, Enabled);
+            Menu.SetChecked(MenuPath, Enabled && UnityAutoRefresh);
             return true;
         }
 

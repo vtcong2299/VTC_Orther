@@ -43,11 +43,11 @@ namespace Vtcong.Orther.Editor
         private bool _keyStored;
 
         // mở cửa sổ ở tab vẽ
-        [MenuItem("VTC/Pixel Art/Generator", priority = 88)]
+        [MenuItem("VTC/Pixel Art/Generator", priority = 46)]
         private static void Open() => OpenTab(0);
 
         // mở cửa sổ ở tab cài đặt
-        [MenuItem("VTC/Pixel Art/Settings", priority = 89)]
+        [MenuItem("VTC/Pixel Art/Settings", priority = 47)]
         private static void OpenSettings() => OpenTab(1);
 
         // mở cửa sổ và chọn tab

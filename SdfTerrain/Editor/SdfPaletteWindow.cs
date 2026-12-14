@@ -28,7 +28,7 @@ namespace Vtcong.Sdf.Editor
         private GUIStyle _cellStyle;
 
         // mở bảng shape
-        [MenuItem("VTC/SDF Terrain Painter %#t", priority = 66)]
+        [MenuItem("VTC/SDF Terrain Painter %#t", priority = 22)]
         public static void Open() => GetWindow<SdfPaletteWindow>("SDF Shapes").Show();
 
         // tạo nhanh terrain từ menu GameObject

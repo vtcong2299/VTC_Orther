@@ -32,17 +32,17 @@ namespace Vtcong.Orther.Editor
         private Texture2D _checker;
         private bool _additive;
 
-        [MenuItem("VTC/PixelFX/Export Effect", priority = 85)]
+        [MenuItem("VTC/PixelFX/Export Effect", priority = 43)]
         private static void Open()
         {
             var window = GetWindow<PixelFxWindow>("PixelFX");
             window.minSize = new Vector2(620, 420);
         }
 
-        [MenuItem("VTC/PixelFX/Update pixelfx", priority = 86)]
+        [MenuItem("VTC/PixelFX/Update pixelfx", priority = 44)]
         private static void UpdateRepo() => PixelFxSetup.Update();
 
-        [MenuItem("VTC/PixelFX/Open Gallery (web)", priority = 87)]
+        [MenuItem("VTC/PixelFX/Open Gallery (web)", priority = 45)]
         private static void Gallery() => Application.OpenURL("https://patch-gg.github.io/pixelfx/");
 
         private void OnEnable()

@@ -99,6 +99,9 @@ Khi tắt, ảnh và asset khác thêm từ ngoài Unity cũng chỉ được im
 khi chưa bấm Ctrl+R sẽ chạy code cũ. Lựa chọn được nhớ riêng cho từng project trên máy. Bật lại thì Unity
 refresh ngay để nhận các thay đổi đang chờ.
 
+Dấu tích chỉ hiện khi Unity thật sự tự refresh. Nếu **Preferences > Asset Pipeline > Auto Refresh** đang Disabled (Setup của
+Unity MCP đặt như vậy) thì menu không có dấu tích; bấm vào sẽ bật lại tuỳ chọn đó, áp dụng cho mọi project trên máy.
+
 ### Cài package VTC
 
 Menu **VTC > Add Package**:

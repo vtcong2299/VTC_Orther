@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.10.1] - 2026-12-14
+
+### Changed
+- Chia lại nhóm trong menu VTC: Skill Agent cạnh Unity MCP; Create KeyStore và Scene Loader cùng nhóm Auto Reload Domain;
+  tool dựng scene (NavMesh Link Painter, Collider Setup, SDF Terrain Painter); tool tạo asset (Sculta, PixelFX, Pixel Art).
+
+### Fixed
+- Auto Reload Domain vẫn hiện dấu tích khi Auto Refresh trong Preferences của Unity đang Disabled, dù Unity không tự biên dịch.
+  Giờ dấu tích theo trạng thái thật, và bật menu sẽ bật lại cả tuỳ chọn đó.
+
 ## [1.10.0] - 2026-12-14
 
 ### Added
