@@ -8,7 +8,7 @@ namespace Vtcong.Orther.Editor
 {
     internal static class VtcPackageMenu
     {
-        private const string Root = "VTC/Add Package/";
+        public const string Root = "VTC/Add Package/";
 
         private static AddRequest _request;
         private static string _adding;
@@ -75,7 +75,33 @@ namespace Vtcong.Orther.Editor
         [MenuItem(Root + "Asset Usage Detector", priority = 309)] private static void AssetUsageDetector() => AddUrl("com.yasirkula.assetusagedetector", "https://github.com/yasirkula/UnityAssetUsageDetector.git");
         [MenuItem(Root + "Asset Usage Detector", true)] private static bool AssetUsageDetectorValidate() => Validate(Root + "Asset Usage Detector", "com.yasirkula.assetusagedetector");
 
-        private static readonly string[] PixelArtPackages = { "com.unity.2d.sprite", "com.unity.2d.animation", "com.unity.2d.aseprite" };
+        [MenuItem(Root + "Asset Browser (Poly Haven, ambientCG)", priority = 310)] private static void AssetBrowser() => Add("com.vtcong.assetbrowser");
+        [MenuItem(Root + "Asset Browser (Poly Haven, ambientCG)", true)] private static bool AssetBrowserValidate() => Validate(Root + "Asset Browser (Poly Haven, ambientCG)", "com.vtcong.assetbrowser");
+
+        [MenuItem(Root + "SuperTiled2Unity (map Tiled)", priority = 311)] private static void SuperTiled() => AddUrl("com.seanba.super-tiled2unity", "https://github.com/Seanba/SuperTiled2Unity.git?path=SuperTiled2Unity/Packages/com.seanba.super-tiled2unity");
+        [MenuItem(Root + "SuperTiled2Unity (map Tiled)", true)] private static bool SuperTiledValidate() => Validate(Root + "SuperTiled2Unity (map Tiled)", "com.seanba.super-tiled2unity");
+
+        private const string SpineGit = "https://github.com/EsotericSoftware/spine-runtimes.git?path=";
+
+        // cài runtime Spine 4.3 và shader URP, cả ba phải cùng phiên bản
+        [MenuItem(Root + "Spine Runtime 4.3 (cần license Spine)", priority = 312)]
+        private static void Spine()
+        {
+            Client.AddAndRemove(new[]
+            {
+                SpineGit + "spine-csharp/src#4.3",
+                SpineGit + "spine-unity/Assets/Spine#4.3",
+                SpineGit + "spine-unity/Modules/com.esotericsoftware.spine.urp-shaders#4.3",
+            });
+            Debug.Log("[VTC] Đang cài Spine Runtime 4.3, repo lớn nên có thể mất vài phút.");
+        }
+
+        [MenuItem(Root + "Spine Runtime 4.3 (cần license Spine)", true)] private static bool SpineValidate() => Validate(Root + "Spine Runtime 4.3 (cần license Spine)", "com.esotericsoftware.spine.spine-unity");
+
+        // Asset Store không cho cài bằng git URL nên chỉ mở trang
+        [MenuItem(Root + "TexturePacker Importer (mở Asset Store)", priority = 313)] private static void TexturePackerImporter() => Application.OpenURL("https://assetstore.unity.com/packages/tools/sprite-management/texturepacker-importer-16641");
+
+        public static readonly string[] PixelArtPackages = { "com.unity.2d.sprite", "com.unity.2d.animation", "com.unity.2d.aseprite" };
 
         // cài 2D Sprite, 2D Animation, Aseprite Importer cho VTC > Pixel Art
         [MenuItem(Root + "Pixel Art (2D Animation + Aseprite)", priority = 304)]

@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.12.0] - 2026-12-14
+
+### Added
+- Add Package: thêm **Asset Browser** (`com.vtcong.assetbrowser`), **SuperTiled2Unity**, **Spine Runtime 4.3** và
+  **TexturePacker Importer** (mở trang Asset Store).
+- **VTC > Add Package > Xem công dụng và cài...**: cửa sổ liệt kê mọi package kèm công dụng tiếng Việt, lưu ý, ô tìm và nút cài.
+- Menu **Check Update** đổi tên thành **Check Package Update**, đứng cùng **Add Package** trong một phần riêng của menu VTC, và có
+  nút mở trong cửa sổ công dụng.
+- **VTC > External Tools**: mở trang tải chính thức của Aseprite, Tiled, Sprite Fusion, Material Maker, Affinity,
+  TexturePacker, Spine.
+
 ## [1.11.0] - 2026-12-14
 
 ### Added

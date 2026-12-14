@@ -104,6 +104,9 @@ Unity MCP đặt như vậy) thì menu không có dấu tích; bấm vào sẽ b
 
 ### Cài package VTC
 
+Không chắc package nào dùng để làm gì thì mở **VTC > Add Package > Xem công dụng và cài...**: cửa sổ ghi công dụng, lưu ý của
+từng package, có ô tìm và nút cài.
+
 Menu **VTC > Add Package**:
 
 - **VTC Core (cài tất cả)**: cài cả 9 package VTC một lần.
@@ -118,13 +121,24 @@ Menu **VTC > Add Package**:
 - **Soft Mask (SoftMaskForUGUI)**: `com.coffee.softmask-for-ugui`, mask UI có viền mềm thay cho Mask mặc định.
 - **NavMeshPlus (NavMesh 2D)**: `com.h8man.2d.navmeshplus`, bake NavMesh cho game 2D (tilemap, sprite, collider 2D).
 - **Asset Usage Detector**: `com.yasirkula.assetusagedetector`, tìm asset hoặc object đang được dùng ở đâu trong project và scene.
+- **Asset Browser**: `com.vtcong.assetbrowser`, tải texture, HDRI, model CC0 từ Poly Haven và ambientCG, tự tạo Material URP.
+  Mở bằng **VTC > Asset Browser**.
+- **SuperTiled2Unity**: `com.seanba.super-tiled2unity`, import map `.tmx` của Tiled.
+- **Spine Runtime 4.3**: `spine-csharp`, `spine-unity` và shader URP. Chỉ đọc file xuất từ Spine Editor 4.3, và người dùng
+  runtime phải có license Spine.
+- **TexturePacker Importer**: mở trang Asset Store (miễn phí), thêm vào tài khoản rồi cài trong Package Manager > My Assets.
 
 Package đã cài hiện dấu tích và không bấm được. Cài qua git URL không gắn tag nên bộ tự cập nhật nhận
 được bản mới. VTC UI cần DOTween có sẵn trong project.
 
+### App làm asset bên ngoài
+
+Menu **VTC > External Tools** mở trang tải chính thức của Aseprite, Tiled, Sprite Fusion, Material Maker, Affinity, TexturePacker
+và Spine. Các app này chạy ngoài Unity, menu không tự cài.
+
 ### Kiểm tra cập nhật package VTC
 
-Menu **VTC > Check Update** liệt kê mọi package `com.vtcong.*` đang cài, so version trong project với `package.json` mới
+Menu **VTC > Check Package Update** liệt kê mọi package `com.vtcong.*` đang cài, so version trong project với `package.json` mới
 nhất trên GitHub (nhánh mặc định của repo):
 
 | Trạng thái | Nghĩa |
