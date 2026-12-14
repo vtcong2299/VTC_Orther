@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.11.0] - 2026-12-14
+
+### Added
+- Add Package: thêm **Soft Mask (SoftMaskForUGUI)**, **NavMeshPlus (NavMesh 2D)** và **Asset Usage Detector**.
+
 ## [1.10.1] - 2026-12-14
 
 ### Changed

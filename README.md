@@ -115,6 +115,9 @@ Menu **VTC > Add Package**:
   (bản làm lại tool của Naba, không cần Odin). Mở bằng **VTC > Sheet Importer**.
 - **UI Particle (ParticleEffectForUGUI)**: `com.coffee.ui-particle`, hiển thị ParticleSystem trong Canvas.
 - **Uni Window Controller**: `com.kirurobo.uniwinc`, cửa sổ trong suốt, kéo thả, luôn nằm trên (Windows, macOS).
+- **Soft Mask (SoftMaskForUGUI)**: `com.coffee.softmask-for-ugui`, mask UI có viền mềm thay cho Mask mặc định.
+- **NavMeshPlus (NavMesh 2D)**: `com.h8man.2d.navmeshplus`, bake NavMesh cho game 2D (tilemap, sprite, collider 2D).
+- **Asset Usage Detector**: `com.yasirkula.assetusagedetector`, tìm asset hoặc object đang được dùng ở đâu trong project và scene.
 
 Package đã cài hiện dấu tích và không bấm được. Cài qua git URL không gắn tag nên bộ tự cập nhật nhận
 được bản mới. VTC UI cần DOTween có sẵn trong project.

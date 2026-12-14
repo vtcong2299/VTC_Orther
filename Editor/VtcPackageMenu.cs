@@ -66,6 +66,15 @@ namespace Vtcong.Orther.Editor
         [MenuItem(Root + "Uni Window Controller", priority = 306)] private static void UniWindow() => AddUrl("com.kirurobo.uniwinc", "https://github.com/kirurobo/UniWindowController.git#upm");
         [MenuItem(Root + "Uni Window Controller", true)] private static bool UniWindowValidate() => Validate(Root + "Uni Window Controller", "com.kirurobo.uniwinc");
 
+        [MenuItem(Root + "Soft Mask (SoftMaskForUGUI)", priority = 307)] private static void SoftMask() => AddUrl("com.coffee.softmask-for-ugui", "https://github.com/mob-sakai/SoftMaskForUGUI.git?path=Packages/src");
+        [MenuItem(Root + "Soft Mask (SoftMaskForUGUI)", true)] private static bool SoftMaskValidate() => Validate(Root + "Soft Mask (SoftMaskForUGUI)", "com.coffee.softmask-for-ugui");
+
+        [MenuItem(Root + "NavMeshPlus (NavMesh 2D)", priority = 308)] private static void NavMeshPlus() => AddUrl("com.h8man.2d.navmeshplus", "https://github.com/h8man/NavMeshPlus.git");
+        [MenuItem(Root + "NavMeshPlus (NavMesh 2D)", true)] private static bool NavMeshPlusValidate() => Validate(Root + "NavMeshPlus (NavMesh 2D)", "com.h8man.2d.navmeshplus");
+
+        [MenuItem(Root + "Asset Usage Detector", priority = 309)] private static void AssetUsageDetector() => AddUrl("com.yasirkula.assetusagedetector", "https://github.com/yasirkula/UnityAssetUsageDetector.git");
+        [MenuItem(Root + "Asset Usage Detector", true)] private static bool AssetUsageDetectorValidate() => Validate(Root + "Asset Usage Detector", "com.yasirkula.assetusagedetector");
+
         private static readonly string[] PixelArtPackages = { "com.unity.2d.sprite", "com.unity.2d.animation", "com.unity.2d.aseprite" };
 
         // cài 2D Sprite, 2D Animation, Aseprite Importer cho VTC > Pixel Art
