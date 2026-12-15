@@ -12,7 +12,7 @@ Unity <phiên bản>, <URP/Built-in>, <mobile/PC>. Agent điều khiển Editor 
 Khi prompt có "ui-preview", "dùng preview" hoặc "preview trước", hoặc khi làm hiệu ứng/animation UI mà chưa chốt kiểu:
 gọi skill `ui-preview` trước, chỉ viết code Unity sau khi người dùng chọn phương án.
 
-Các skill này **ghi đè** `unity-coding`, `unity-ui-panel` và `unity-core:*` ở những điểm trùng:
+Các skill này **ghi đè** `unity-core:*` và `unity-ui:*` ở những điểm trùng:
 
 - Hàm khởi tạo là `StartClass()`, không phải `Initialize()`. Chuỗi khởi tạo bắt đầu từ
   `GameController.Start()`.

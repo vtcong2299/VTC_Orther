@@ -1,6 +1,6 @@
 ---
 name: startclass-flow
-description: Quy tắc khởi tạo và luồng chạy cho mọi class trong game Unity của studio - GameController giữ Start duy nhất của cây quản lý, StartClass() gọi đúng 1 lần cho object có sẵn, SetInfo(data) cho object spawn lúc runtime (VtcFastPool), hạn chế Awake, tham chiếu gán bằng OnValidate. Dùng mỗi khi viết hoặc sửa class MonoBehaviour, manager, panel, item, object spawn từ pool, hoặc khi user hỏi "khởi tạo ở đâu", "gọi StartClass", "SetInfo", "Start/Awake", "thứ tự chạy", "luồng game", "null reference lúc mở game". Ghi đè quy tắc Initialize()/StartClass/SetInfo trong unity-coding, unity-ui-panel và unity-core.
+description: Quy tắc khởi tạo và luồng chạy cho mọi class trong game Unity của studio - GameController giữ Start duy nhất của cây quản lý, StartClass() gọi đúng 1 lần cho object có sẵn, SetInfo(data) cho object spawn lúc runtime (VtcFastPool), hạn chế Awake, tham chiếu gán bằng OnValidate. Dùng mỗi khi viết hoặc sửa class MonoBehaviour, manager, panel, item, object spawn từ pool, hoặc khi user hỏi "khởi tạo ở đâu", "gọi StartClass", "SetInfo", "Start/Awake", "thứ tự chạy", "luồng game", "null reference lúc mở game". Ghi đè quy tắc Initialize()/StartClass/SetInfo trong unity-core:coding và unity-ui:ui-panel.
 ---
 
 # StartClass flow

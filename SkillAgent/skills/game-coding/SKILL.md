@@ -1,6 +1,6 @@
 ---
 name: game-coding
-description: Chuẩn viết C# tối ưu cho game Unity của studio - quy tắc hiệu năng mỗi frame (cache GetComponent, CompareTag, NonAlloc, TMP SetText, không LINQ/nối string), an toàn với object Unity (if (obj) thay cho ?./??), serialization, rendering/UI, build, dùng đúng hệ thống có sẵn (FastSaveData, EventManager, VtcFastPool, UniTask, CustomBehaviour), check pause theo GameState cho gameplay, kiểu viết tiết kiệm dòng, và comment 1 dòng mô tả mỗi hàm trong class chức năng. Dùng mỗi khi viết, sửa, refactor hoặc review bất kỳ file C# nào trong project Unity, kể cả sửa nhỏ. Đi kèm startclass-flow (khởi tạo) và prefab-naming (tạo prefab). Ghi đè unity-coding / unity-core:coding ở những điểm trùng.
+description: Chuẩn viết C# tối ưu cho game Unity của studio - quy tắc hiệu năng mỗi frame (cache GetComponent, CompareTag, NonAlloc, TMP SetText, không LINQ/nối string), an toàn với object Unity (if (obj) thay cho ?./??), serialization, rendering/UI, build, dùng đúng hệ thống có sẵn (FastSaveData, EventManager, VtcFastPool, UniTask, CustomBehaviour), check pause theo GameState cho gameplay, kiểu viết tiết kiệm dòng, và comment 1 dòng mô tả mỗi hàm trong class chức năng. Dùng mỗi khi viết, sửa, refactor hoặc review bất kỳ file C# nào trong project Unity, kể cả sửa nhỏ. Đi kèm startclass-flow (khởi tạo) và prefab-naming (tạo prefab). Ghi đè unity-core:coding ở những điểm trùng.
 ---
 
 # Game coding
@@ -223,7 +223,7 @@ item, panel UI, VFX, các `XxxManager` của tính năng như `MapManager`/`OreM
 public void ToggleLockCamera() => IsLockCamera = !IsLockCamera;
 ```
 
-Quy tắc này ghi đè chính sách "gần như không comment" của `unity-coding` / `unity-core:coding` cho class chức năng.
+Quy tắc này ghi đè chính sách "gần như không comment" của `unity-core:coding` cho class chức năng.
 
 ## 9. Tự kiểm trước khi báo xong
 
