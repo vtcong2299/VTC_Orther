@@ -195,6 +195,24 @@ nhất trên GitHub (nhánh mặc định của repo):
 - GitHub lưu đệm file khoảng 5 phút, nên bản vừa push có thể chưa hiện ngay. Cần cài `git` (Package Manager cũng
   cần nó để cài package git).
 
+### Build Check
+
+Menu **VTC > Build Check** bắt lỗi làm hỏng build trước khi bấm Build, để không phải chờ build xong mới biết lỗi.
+
+- **Kiểm tra nhanh** (dưới 1 giây): Editor còn lỗi compile, module build chưa cài, scene trong Build Settings bị
+  thiếu hoặc không bật scene nào, plugin `.dll` trùng tên, thư viện Android `.aar`/`.jar` có nhiều bản (Gradle báo
+  `Duplicate class`), package name sai, keystore thiếu file hoặc chưa nhập mật khẩu, shader lỗi, đường dẫn project
+  quá dài hoặc có dấu.
+- **Kiểm tra đầy đủ** thêm bước compile toàn bộ script như lúc build player, theo define của platform đã chọn và bỏ
+  code Editor. Bắt được code dùng `UnityEditor` ngoài `#if UNITY_EDITOR`, code chỉ lỗi trong `#if UNITY_ANDROID`/
+  `UNITY_IOS`... Chọn được platform khác mà không cần Switch Platform. Lần đầu mất khoảng một phút, các lần sau vài giây.
+- Bật **Tự kiểm tra nhanh mỗi lần bấm Build** (mặc định bật): mỗi lần build, phần kiểm tra nhanh chạy trước, có lỗi
+  thì build dừng ngay.
+- **Build nhanh hơn**: liệt kê các setting làm build chậm (IL2CPP Code Generation, C++ Compiler Configuration, ARMv7,
+  AAB) kèm nút đổi sang cấu hình build test. **Khôi phục cấu hình release** trả lại setting cũ. Có nút copy lệnh loại
+  trừ project và `.gradle` khỏi Windows Defender.
+- **Lần build gần nhất**: tổng thời gian và 8 bước lâu nhất, để biết build chậm ở đâu.
+
 ### Tạo KeyStore
 
 Menu **VTC > Create KeyStore** thay cho các bước Player Settings > Publishing Settings > Keystore Manager:

@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.16.0] - 2026-12-16
+
+### Added
+- Menu **VTC > Build Check**: kiểm tra lỗi build trước khi build. Kiểm tra nhanh xem scene, plugin trùng, thư viện
+  Android trùng, package name, keystore, shader lỗi, đường dẫn project. Kiểm tra đầy đủ compile script như lúc build
+  player cho platform đã chọn mà không cần đổi platform. Mỗi lần bấm Build sẽ tự chạy kiểm tra nhanh, có lỗi thì
+  dừng build ngay. Mục **Build nhanh hơn** đổi các setting làm build chậm sang cấu hình build test và khôi phục lại
+  được. Mục **Lần build gần nhất** cho xem các bước build lâu nhất.
+
 ## [1.15.0] - 2026-12-16
 
 ### Added
