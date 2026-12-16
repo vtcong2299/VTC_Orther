@@ -177,7 +177,7 @@ và Spine. Các app này chạy ngoài Unity, menu không tự cài.
 
 ### Kiểm tra cập nhật package VTC
 
-Menu **VTC > Check Package Update** liệt kê mọi package `com.vtcong.*` đang cài, so version trong project với `package.json` mới
+Menu **VTC > Add Package > Check Package Update** liệt kê mọi package `com.vtcong.*` đang cài, so version trong project với `package.json` mới
 nhất trên GitHub (nhánh mặc định của repo):
 
 | Trạng thái | Nghĩa |

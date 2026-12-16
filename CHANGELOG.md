@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.14.3] - 2026-12-16
+
+### Changed
+- Cửa sổ và menu **VTC > Add Package** chia lại nhóm: package VTC đứng đầu (code nền; công cụ, dữ liệu và AI), package
+  ngoài chia theo chức năng (Game 2D: sprite, animation, map; UI: hiệu ứng và mask; Tiện ích Editor và desktop). Menu có
+  vạch ngăn giữa các nhóm. Asset Browser chuyển sang nhóm VTC, NavMeshPlus chuyển sang nhóm Game 2D.
+- **Check Package Update** chuyển vào **VTC > Add Package**, ngay dưới **Xem công dụng và cài...**.
+
 ## [1.14.2] - 2026-12-16
 
 ### Added

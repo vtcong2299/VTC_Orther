@@ -23,10 +23,12 @@ namespace Vtcong.Orther.Editor
             public Func<bool> Installed;
         }
 
-        private const string Code = "Code nền cho game";
-        private const string Feature = "Gameplay, dữ liệu và AI";
-        private const string Art = "Asset và đồ hoạ";
-        private const string Support = "UI, NavMesh và tiện ích";
+        // package VTC đứng đầu, package ngoài chia theo chức năng
+        private const string Code = "VTC: code nền cho game";
+        private const string Tool = "VTC: công cụ, dữ liệu và AI";
+        private const string Game2D = "Game 2D: sprite, animation, map";
+        private const string Ui = "UI: hiệu ứng và mask";
+        private const string Util = "Tiện ích Editor và desktop";
 
         // Menu phải trùng tên mục trong VtcPackageMenu vì nút Cài gọi đúng mục đó
         private static readonly Entry[] Entries =
@@ -42,22 +44,23 @@ namespace Vtcong.Orther.Editor
             new Entry { Group = Code, Menu = "8. Weighted Randomizer", Packages = new[] { "com.vtcong.weightedrandomizer" }, Use = "Random theo tỉ lệ: rơi đồ, mở rương, vòng quay. Ví dụ đồ thường 90%, đồ hiếm 10%." },
             new Entry { Group = Code, Menu = "9. UI (cần DOTween)", Packages = new[] { "com.vtcong.ui" }, Use = "Khung làm UI: panel, popup có hiệu ứng mở và đóng, nút bấm, nền mờ, mask khoét lỗ cho hướng dẫn.", Note = "Cần DOTween. Tự cài Singleton, Extensions, Event." },
 
-            new Entry { Group = Feature, Menu = "Unity MCP (AI)", Packages = new[] { "com.vtcong.mcp" }, Use = "Cho AI như Claude Code điều khiển Unity: sửa scene, prefab, đọc Console, chạy thử game." },
-            new Entry { Group = Feature, Menu = "Multi-Leg Locomotion", Packages = new[] { "com.vtcong.multileg" }, Use = "Làm sinh vật nhiều chân tự bước đi bằng code, không cần animation: nhện, kiến, rết, mech. Bò được lên tường, trần." },
-            new Entry { Group = Feature, Menu = "Google Sheet Importer", Packages = new[] { "com.vtcong.sheetimporter" }, Use = "Đưa bảng số liệu từ Google Sheet vào game thành class C# và ScriptableObject. Hợp với chỉ số quái, giá đồ, level." },
+            new Entry { Group = Tool, Menu = "Unity MCP (AI)", Packages = new[] { "com.vtcong.mcp" }, Use = "Cho AI như Claude Code điều khiển Unity: sửa scene, prefab, đọc Console, chạy thử game." },
+            new Entry { Group = Tool, Menu = "Multi-Leg Locomotion", Packages = new[] { "com.vtcong.multileg" }, Use = "Làm sinh vật nhiều chân tự bước đi bằng code, không cần animation: nhện, kiến, rết, mech. Bò được lên tường, trần." },
+            new Entry { Group = Tool, Menu = "Google Sheet Importer", Packages = new[] { "com.vtcong.sheetimporter" }, Use = "Đưa bảng số liệu từ Google Sheet vào game thành class C# và ScriptableObject. Hợp với chỉ số quái, giá đồ, level." },
+            new Entry { Group = Tool, Menu = "Asset Browser (Poly Haven, ambientCG)", Packages = new[] { "com.vtcong.assetbrowser" }, Use = "Tìm và tải texture, bầu trời HDRI, model 3D miễn phí ngay trong Unity, tự tạo Material.", Note = "Chỉ hỗ trợ URP." },
 
-            new Entry { Group = Art, Menu = "Asset Browser (Poly Haven, ambientCG)", Packages = new[] { "com.vtcong.assetbrowser" }, Use = "Tìm và tải texture, bầu trời HDRI, model 3D miễn phí ngay trong Unity, tự tạo Material.", Note = "Chỉ hỗ trợ URP." },
-            new Entry { Group = Art, Menu = "Pixel Art (2D Animation + Aseprite)", Packages = VtcPackageMenu.PixelArtPackages, Use = "Các package Unity cần cho VTC > Pixel Art: nhân vật pixel đổi trang bị, animation, đọc file Aseprite." },
-            new Entry { Group = Art, Menu = "PixelFX (2D pixel art)", Installed = () => PixelFxSetup.IsInstalled, Use = "Kho hiệu ứng pixel có sẵn (lửa, nổ, băng, sét, chém...), chỉnh màu rồi xuất vào Unity.", Note = "Cần cài Git và Node.js trên máy." },
-            new Entry { Group = Art, Menu = "SuperTiled2Unity (map Tiled)", Packages = new[] { "com.seanba.super-tiled2unity" }, Use = "Đưa map 2D vẽ bằng app Tiled (file .tmx) vào Unity thành prefab có tilemap và collider." },
-            new Entry { Group = Art, Menu = "Spine Runtime 4.3 (cần license Spine)", Packages = new[] { "com.esotericsoftware.spine.spine-unity" }, Use = "Chạy animation xương 2D làm bằng app Spine.", Note = "Cần mua license Spine. Chỉ đọc file xuất từ Spine 4.3." },
-            new Entry { Group = Art, Menu = "TexturePacker Importer (mở Asset Store)", Button = "Mở trang", Use = "Đọc atlas (nhiều ảnh gộp vào một) xuất từ app TexturePacker, tự cắt thành từng sprite.", Note = "Importer miễn phí, app TexturePacker trả phí khi làm game thương mại." },
+            new Entry { Group = Game2D, Menu = "Pixel Art (2D Animation + Aseprite)", Packages = VtcPackageMenu.PixelArtPackages, Use = "Các package Unity cần cho VTC > Pixel Art: nhân vật pixel đổi trang bị, animation, đọc file Aseprite." },
+            new Entry { Group = Game2D, Menu = "PixelFX (2D pixel art)", Installed = () => PixelFxSetup.IsInstalled, Use = "Kho hiệu ứng pixel có sẵn (lửa, nổ, băng, sét, chém...), chỉnh màu rồi xuất vào Unity.", Note = "Cần cài Git và Node.js trên máy." },
+            new Entry { Group = Game2D, Menu = "Spine Runtime 4.3 (cần license Spine)", Packages = new[] { "com.esotericsoftware.spine.spine-unity" }, Use = "Chạy animation xương 2D làm bằng app Spine.", Note = "Cần mua license Spine. Chỉ đọc file xuất từ Spine 4.3." },
+            new Entry { Group = Game2D, Menu = "TexturePacker Importer (mở Asset Store)", Button = "Mở trang", Use = "Đọc atlas (nhiều ảnh gộp vào một) xuất từ app TexturePacker, tự cắt thành từng sprite.", Note = "Importer miễn phí, app TexturePacker trả phí khi làm game thương mại." },
+            new Entry { Group = Game2D, Menu = "SuperTiled2Unity (map Tiled)", Packages = new[] { "com.seanba.super-tiled2unity" }, Use = "Đưa map 2D vẽ bằng app Tiled (file .tmx) vào Unity thành prefab có tilemap và collider." },
+            new Entry { Group = Game2D, Menu = "NavMeshPlus (NavMesh 2D)", Packages = new[] { "com.h8man.2d.navmeshplus" }, Use = "Tìm đường cho game 2D: quái tự đi vòng qua tường trên tilemap." },
 
-            new Entry { Group = Support, Menu = "UI Particle (ParticleEffectForUGUI)", Packages = new[] { "com.coffee.ui-particle" }, Use = "Hiện hiệu ứng particle trong Canvas: pháo hoa nhận thưởng, sao bay, nút lấp lánh." },
-            new Entry { Group = Support, Menu = "Soft Mask (SoftMaskForUGUI)", Packages = new[] { "com.coffee.softmask-for-ugui" }, Use = "Mask UI có viền mềm, mờ dần. Mask mặc định của Unity bị răng cưa ở viền." },
-            new Entry { Group = Support, Menu = "NavMeshPlus (NavMesh 2D)", Packages = new[] { "com.h8man.2d.navmeshplus" }, Use = "Tìm đường cho game 2D: quái tự đi vòng qua tường trên tilemap." },
-            new Entry { Group = Support, Menu = "Uni Window Controller", Packages = new[] { "com.kirurobo.uniwinc" }, Use = "Làm cửa sổ game trong suốt, luôn nổi trên app khác, nhận file kéo thả. Hợp làm game thú cưng trên desktop.", Note = "Chỉ Windows và macOS." },
-            new Entry { Group = Support, Menu = "Asset Usage Detector", Packages = new[] { "com.yasirkula.assetusagedetector" }, Use = "Tìm một asset đang được dùng ở đâu trong project. Dùng trước khi xoá file để không làm hỏng scene." },
+            new Entry { Group = Ui, Menu = "UI Particle (ParticleEffectForUGUI)", Packages = new[] { "com.coffee.ui-particle" }, Use = "Hiện hiệu ứng particle trong Canvas: pháo hoa nhận thưởng, sao bay, nút lấp lánh." },
+            new Entry { Group = Ui, Menu = "Soft Mask (SoftMaskForUGUI)", Packages = new[] { "com.coffee.softmask-for-ugui" }, Use = "Mask UI có viền mềm, mờ dần. Mask mặc định của Unity bị răng cưa ở viền." },
+
+            new Entry { Group = Util, Menu = "Asset Usage Detector", Packages = new[] { "com.yasirkula.assetusagedetector" }, Use = "Tìm một asset đang được dùng ở đâu trong project. Dùng trước khi xoá file để không làm hỏng scene." },
+            new Entry { Group = Util, Menu = "Uni Window Controller", Packages = new[] { "com.kirurobo.uniwinc" }, Use = "Làm cửa sổ game trong suốt, luôn nổi trên app khác, nhận file kéo thả. Hợp làm game thú cưng trên desktop.", Note = "Chỉ Windows và macOS." },
         };
 
         private readonly HashSet<string> _installed = new HashSet<string>();
@@ -103,7 +106,7 @@ namespace Vtcong.Orther.Editor
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
                 _filter = EditorGUILayout.TextField(_filter, EditorStyles.toolbarSearchField);
-                if (GUILayout.Button("Check Package Update", EditorStyles.toolbarButton, GUILayout.Width(150f))) EditorApplication.ExecuteMenuItem("VTC/Check Package Update");
+                if (GUILayout.Button("Check Package Update", EditorStyles.toolbarButton, GUILayout.Width(150f))) EditorApplication.ExecuteMenuItem(VtcPackageMenu.Root + "Check Package Update");
             }
 
             using (var scroll = new EditorGUILayout.ScrollViewScope(_scroll))

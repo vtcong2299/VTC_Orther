@@ -91,7 +91,7 @@ namespace Vtcong.Orther.Editor
             var updates = entries.Where(e => e.HasUpdate).ToList();
             if (updates.Count == 0) return;
             var list = string.Join(", ", updates.Select(e => $"{e.Display} {e.Installed} → {e.Latest}"));
-            Debug.LogWarning($"<color=cyan><b>[VTC] Có {updates.Count} package VTC cần cập nhật:</b></color> {list}. Mở VTC > Check Package Update.");
+            Debug.LogWarning($"<color=cyan><b>[VTC] Có {updates.Count} package VTC cần cập nhật:</b></color> {list}. Mở VTC > Add Package > Check Package Update.");
         }
 
         // đọc danh sách package VTC đang cài (phải chạy trên main thread)
@@ -209,7 +209,7 @@ namespace Vtcong.Orther.Editor
         private bool _checking;
         private Vector2 _scroll;
 
-        [MenuItem("VTC/Check Package Update", priority = 95)]
+        [MenuItem(VtcPackageMenu.Root + "Check Package Update", priority = 95)]
         private static void Open() => GetWindow<VtcPackageUpdateWindow>().Show();
 
         private void OnEnable()
