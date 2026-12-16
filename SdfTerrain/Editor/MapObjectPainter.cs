@@ -28,6 +28,7 @@ namespace Vtcong.Sdf.Editor
 
         [SerializeField] private List<int> _selected = new();
         [SerializeField] private bool _isTuneOpen;
+        [SerializeField] private Transform _parent;
         [NonSerialized] public SdfMapPalette Palette;
         private Vector3 _last;
         private int _undoGroup;
@@ -88,7 +89,7 @@ namespace Vtcong.Sdf.Editor
             if (!root) return;
             EditorGUILayout.BeginHorizontal();
             GUILayout.Space(12f);
-            if (MapGui.Link($"Chọn nhóm '{RootName}' trong Hierarchy ({ObjectCount(root)} object)")) Selection.activeTransform = root;
+            if (MapGui.Link($"Chọn nhóm '{root.name}' trong Hierarchy ({ObjectCount(root)} object)")) Selection.activeTransform = root;
             EditorGUILayout.EndHorizontal();
         }
 
@@ -113,7 +114,21 @@ namespace Vtcong.Sdf.Editor
                 if (count >= 0) Palette.ObjectCount = (int)Counts[count];
             }
             if (EditorGUI.EndChangeCheck()) Palette.Save(false);
+            DrawParent();
             MapGui.EndCard();
+        }
+
+        // chọn object cha chứa các object vẽ ra (mỗi loại một nhóm con theo tên prefab)
+        private void DrawParent()
+        {
+            MapGui.Label("Đặt vào (object cha)");
+            EditorGUILayout.BeginHorizontal();
+            var parent = (Transform)EditorGUILayout.ObjectField(_parent, typeof(Transform), true);
+            if (parent && EditorUtility.IsPersistent(parent)) parent = _parent;
+            _parent = parent;
+            if (GUILayout.Button(new GUIContent("Đang chọn", "Dùng object đang chọn trong Hierarchy làm cha"), GUILayout.Width(80f)) && Selection.activeTransform && !EditorUtility.IsPersistent(Selection.activeTransform)) _parent = Selection.activeTransform;
+            EditorGUILayout.EndHorizontal();
+            MapGui.Note(_parent ? $"Object vẽ ra nằm trong '{_parent.name}/<tên prefab>'." : $"Để trống: object nằm trong '{RootName}/<tên prefab>' ở gốc scene.");
         }
 
         // thông số của object đang chọn, sửa thì áp cho mọi object đang chọn
@@ -301,7 +316,7 @@ namespace Vtcong.Sdf.Editor
         private MapObjectEntry Pick() => Palette.Objects[_selected[Random.Range(0, _selected.Count)]];
 
         // đã có object cùng loại gần điểm hơn khoảng cách tối thiểu
-        private static bool IsCrowded(MapObjectEntry entry, Vector3 p)
+        private bool IsCrowded(MapObjectEntry entry, Vector3 p)
         {
             if (entry.Spacing <= 0f) return false;
             var group = FindGroup(entry.Prefab, false);
@@ -316,7 +331,7 @@ namespace Vtcong.Sdf.Editor
         }
 
         // tạo một object tại điểm với xoay, tỉ lệ, độ lún theo thông số
-        private static void Place(MapObjectEntry entry, Vector3 point, Vector3 normal)
+        private void Place(MapObjectEntry entry, Vector3 point, Vector3 normal)
         {
             var group = FindGroup(entry.Prefab, true);
             var go = (GameObject)PrefabUtility.InstantiatePrefab(entry.Prefab, group);
@@ -346,9 +361,10 @@ namespace Vtcong.Sdf.Editor
             }
         }
 
-        // nhóm MapObjects ở gốc scene đang mở
-        private static Transform FindRoot(bool isCreate)
+        // cha chứa object: object cha đã chọn, không có thì nhóm MapObjects ở gốc scene đang mở
+        private Transform FindRoot(bool isCreate)
         {
+            if (_parent) return _parent;
             foreach (var go in SceneManager.GetActiveScene().GetRootGameObjects())
             {
                 if (go.name == RootName) return go.transform;
@@ -360,7 +376,7 @@ namespace Vtcong.Sdf.Editor
         }
 
         // nhóm con theo tên prefab dưới MapObjects
-        private static Transform FindGroup(GameObject prefab, bool isCreate)
+        private Transform FindGroup(GameObject prefab, bool isCreate)
         {
             var root = FindRoot(isCreate);
             if (!root) return null;

@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.14.2] - 2026-12-16
+
+### Added
+- Tab Texture: thẻ texture đang chọn có **Độ bóng** (Mờ, Hơi bóng, Bóng, Ướt), thanh Smoothness và Metallic.
+- Tab Object: **Đặt vào (object cha)** chọn object cha chứa các object vẽ ra; để trống vẫn là nhóm `MapObjects`.
+- Tab Nặn đất: 8 **Hình cọ** (Tròn, Vuông, Chóp nhọn, Sao, Đá, Vòng, Sọc, Đốm) có ảnh xem trước, tuỳ chọn xoay ngẫu nhiên
+  mỗi chấm.
+
+### Fixed
+- Texture sơn bằng Map Painter ra màu trơn, không có hoa văn khi ảnh nhập dạng Sprite (Wrap Mode Clamp, tắt mipmap). Ảnh
+  của texture đất giờ tự chuyển sang Repeat và bật mipmap lúc thêm vào bảng, lúc mở cửa sổ và lúc sơn; Texture Type giữ nguyên.
+- Mặt Unity Terrain bóng loáng: Terrain Layer mới tạo từ ảnh giờ có độ bóng cố định 0 (trước lấy theo alpha của ảnh, ảnh
+  không trong suốt thành bóng tối đa).
+
 ## [1.14.1] - 2026-12-16
 
 ### Added

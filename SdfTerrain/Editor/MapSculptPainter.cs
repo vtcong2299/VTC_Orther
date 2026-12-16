@@ -21,6 +21,8 @@ namespace Vtcong.Sdf.Editor
         private static readonly float[] Strengths = { 0.05f, 0.15f, 0.4f };
         private static readonly string[] StrengthNames = { "Nhẹ", "Vừa", "Mạnh" };
         private static readonly string[] StrengthSubs = { "5 cm / lần", "15 cm / lần", "40 cm / lần" };
+        private static readonly string[] ShapeNames = { "Tròn", "Vuông", "Chóp nhọn", "Sao", "Đá", "Vòng", "Sọc", "Đốm" };
+        private static readonly Texture2D[] Icons = new Texture2D[ShapeNames.Length];
         private static readonly HashSet<Terrain> Touched = new();
 
         [SerializeField] private bool _isTuneOpen;
@@ -59,7 +61,9 @@ namespace Vtcong.Sdf.Editor
             Palette.SculptMode = Mathf.Max(0, MapGui.Chips(Palette.SculptMode, ModeNames, ModeSubs, MapGui.SculptColor));
             MapGui.EndCard();
 
-            MapGui.BeginCard(2, "Cọ", null, MapGui.SculptColor);
+            DrawShapes();
+
+            MapGui.BeginCard(3, "Cọ", null, MapGui.SculptColor);
             MapGui.Label("Cỡ cọ");
             var size = MapGui.Chips(MapGui.Match(Palette.SculptRadius, Sizes), SizeNames, SizeSubs, MapGui.SculptColor);
             if (size >= 0) Palette.SculptRadius = Sizes[size];
@@ -76,6 +80,83 @@ namespace Vtcong.Sdf.Editor
             MapGui.EndCard();
             if (EditorGUI.EndChangeCheck()) Palette.Save(false);
         }
+
+        // lưới hình cọ có ảnh xem trước, và tuỳ chọn xoay ngẫu nhiên mỗi chấm
+        private void DrawShapes()
+        {
+            MapGui.BeginCard(2, "Hình cọ", "Như cọ của Unity Terrain: hình quyết định chỗ nào được nâng / hạ nhiều.", MapGui.SculptColor);
+            var width = EditorGUIUtility.currentViewWidth - 60f;
+            const int cols = 4;
+            var w = (width - (cols - 1) * MapGui.Gap) / cols;
+            var cell = new Vector2(w, w * 0.9f);
+            var rows = Mathf.CeilToInt(ShapeNames.Length / (float)cols);
+            var area = GUILayoutUtility.GetRect(width, rows * (cell.y + MapGui.Gap), GUILayout.ExpandWidth(true));
+            for (var i = 0; i < ShapeNames.Length; i++)
+            {
+                if (MapGui.Item(MapGui.CellRect(area, i, cols, cell), ShapeIcon(i), ShapeNames[i], i == Palette.SculptShape, MapGui.SculptColor, ScaleMode.ScaleToFit) != 0) continue;
+                Palette.SculptShape = i;
+                GUI.changed = true;
+            }
+            Palette.IsSculptSpin = EditorGUILayout.ToggleLeft(new GUIContent("Xoay ngẫu nhiên mỗi chấm", "Hình sao, đá, sọc... trông tự nhiên hơn khi mỗi chấm xoay một hướng"), Palette.IsSculptSpin);
+            MapGui.EndCard();
+        }
+
+        // ảnh xem trước của hình cọ (trắng, độ trong theo độ mạnh)
+        private static Texture2D ShapeIcon(int shape)
+        {
+            if (Icons[shape]) return Icons[shape];
+            const int n = 64;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[n * n];
+            for (var y = 0; y < n; y++)
+            for (var x = 0; x < n; x++)
+            {
+                var k = Mask(shape, (x + 0.5f) / n * 2f - 1f, (y + 0.5f) / n * 2f - 1f, 0.7f, 3.7f);
+                px[y * n + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(k) * 255f));
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            Icons[shape] = tex;
+            return tex;
+        }
+
+        // độ mạnh của cọ tại điểm (u, v) trong [-1, 1]; soft là độ mềm mép, seed đổi hoa văn nhiễu
+        private static float Mask(int shape, float u, float v, float soft, float seed)
+        {
+            var d = Mathf.Sqrt(u * u + v * v);
+            switch (shape)
+            {
+                case 1:
+                    return Falloff(Mathf.Max(Mathf.Abs(u), Mathf.Abs(v)), soft);
+                case 2:
+                    return d >= 1f ? 0f : Mathf.Pow(1f - d, 2.2f);
+                case 3:
+                {
+                    var a = Mathf.Atan2(v, u);
+                    var r = 0.35f + 0.65f * Mathf.Pow(0.5f + 0.5f * Mathf.Cos(5f * a), 1.6f);
+                    return Falloff(d / r, soft);
+                }
+                case 4:
+                    return Falloff(d, soft) * Mathf.Clamp01(0.15f + 1.3f * Fbm(u * 2.2f + seed, v * 2.2f - seed));
+                case 5:
+                    return d >= 1f ? 0f : Ease(Mathf.Clamp01((1f - Mathf.Abs(d - 0.62f) / 0.38f) / Mathf.Max(soft, 0.01f)));
+                case 6:
+                    return Falloff(d, soft) * Mathf.Pow(0.5f + 0.5f * Mathf.Cos(u * 9.5f), 1.5f);
+                case 7:
+                    return Falloff(d, soft) * Ease(Mathf.InverseLerp(0.45f, 0.68f, Mathf.PerlinNoise(u * 3.2f + seed, v * 3.2f + seed * 0.7f)));
+                default:
+                    return Falloff(d, soft);
+            }
+        }
+
+        // giảm dần từ tâm (d = 0) ra mép (d = 1) theo độ mềm
+        private static float Falloff(float d, float soft) => d >= 1f ? 0f : Ease(Mathf.Clamp01((1f - d) / Mathf.Max(soft, 0.01f)));
+
+        // đường cong smoothstep
+        private static float Ease(float k) => k * k * (3f - 2f * k);
+
+        // nhiễu Perlin 3 tầng, giá trị khoảng 0..1
+        private static float Fbm(float x, float y) => Mathf.PerlinNoise(x, y) * 0.55f + Mathf.PerlinNoise(x * 2.1f + 5.3f, y * 2.1f + 1.7f) * 0.3f + Mathf.PerlinNoise(x * 4.3f + 9.1f, y * 4.3f + 3.4f) * 0.15f;
 
         // dòng nhắc dưới nút vẽ
         public string FootText(bool isPaint) => !IsReady ? "Tạo Unity Terrain ở trên trước"
@@ -119,16 +200,22 @@ namespace Vtcong.Sdf.Editor
             else if (isInvert && mode == Lower) mode = Raise;
             var r = Radius;
             var soft = Mathf.Max(Palette.SculptSoftness, 0.01f);
+            var shape = Mathf.Clamp(Palette.SculptShape, 0, ShapeNames.Length - 1);
+            var angle = Palette.IsSculptSpin ? UnityEngine.Random.Range(0f, Mathf.PI * 2f) : 0f;
+            var cos = Mathf.Cos(angle);
+            var sin = Mathf.Sin(angle);
+            var seed = Palette.IsSculptSpin ? UnityEngine.Random.Range(0f, 100f) : 3.7f;
+            var reach = r * 1.42f;
             foreach (var terrain in Terrain.activeTerrains)
             {
                 var td = terrain.terrainData;
                 var tpos = terrain.GetPosition();
                 var size = td.size;
                 var res = td.heightmapResolution;
-                var x0 = Mathf.Clamp(Mathf.FloorToInt((c.x - r - tpos.x) / size.x * (res - 1)) - 1, 0, res - 1);
-                var x1 = Mathf.Clamp(Mathf.CeilToInt((c.x + r - tpos.x) / size.x * (res - 1)) + 1, 0, res - 1);
-                var z0 = Mathf.Clamp(Mathf.FloorToInt((c.z - r - tpos.z) / size.z * (res - 1)) - 1, 0, res - 1);
-                var z1 = Mathf.Clamp(Mathf.CeilToInt((c.z + r - tpos.z) / size.z * (res - 1)) + 1, 0, res - 1);
+                var x0 = Mathf.Clamp(Mathf.FloorToInt((c.x - reach - tpos.x) / size.x * (res - 1)) - 1, 0, res - 1);
+                var x1 = Mathf.Clamp(Mathf.CeilToInt((c.x + reach - tpos.x) / size.x * (res - 1)) + 1, 0, res - 1);
+                var z0 = Mathf.Clamp(Mathf.FloorToInt((c.z - reach - tpos.z) / size.z * (res - 1)) - 1, 0, res - 1);
+                var z1 = Mathf.Clamp(Mathf.CeilToInt((c.z + reach - tpos.z) / size.z * (res - 1)) + 1, 0, res - 1);
                 if (x1 <= x0 || z1 <= z0) continue;
                 if (Touched.Add(terrain)) Undo.RegisterCompleteObjectUndo(td, "Nặn đất");
 
@@ -143,10 +230,11 @@ namespace Vtcong.Sdf.Editor
                 {
                     var wx = tpos.x + (x0 + x) / (float)(res - 1) * size.x - c.x;
                     var wz = tpos.z + (z0 + z) / (float)(res - 1) * size.z - c.z;
-                    var d = Mathf.Sqrt(wx * wx + wz * wz) / r;
-                    if (d >= 1f) continue;
-                    var k = Mathf.Clamp01((1f - d) / soft);
-                    k = k * k * (3f - 2f * k);
+                    var u = (wx * cos - wz * sin) / r;
+                    var t = (wx * sin + wz * cos) / r;
+                    if (Mathf.Abs(u) >= 1f || Mathf.Abs(t) >= 1f) continue;
+                    var k = Mask(shape, u, t, soft, seed);
+                    if (k <= 0f) continue;
                     var v = src[z, x];
                     dst[z, x] = mode switch
                     {

@@ -291,18 +291,23 @@ Cỡ cọ, độ đậm, vùng rải, độ dày, to nhỏ chọn bằng nút nh
 - **Nặn đất**: nặn thẳng Unity Terrain như công cụ có sẵn của Unity. Chọn **Kiểu nặn**: **Nâng**, **Hạ**, **Làm mịn** (bớt gồ
   ghề), **San phẳng** (về độ cao chỗ bắt đầu bấm). Giữ chuột trái kéo để nặn; `Shift` đổi Nâng thành Hạ và ngược lại. **Cỡ cọ**
   S 4 m, M 8 m, L 16 m, XL 32 m; **Mỗi lần quét** nâng/hạ 5, 15 hoặc 40 cm. **Tinh chỉnh** có số chính xác và độ mềm mép.
+  **Hình cọ** giống cọ của Unity Terrain: Tròn, Vuông, Chóp nhọn, Sao, Đá, Vòng, Sọc, Đốm; **Xoay ngẫu nhiên mỗi chấm** cho
+  các hình có hoa văn trông tự nhiên hơn.
   Mỗi nét kéo là một bước `Ctrl+Z`. Thả chuột thì collider và vùng SDF nằm trên terrain cập nhật theo độ cao mới.
 - **Texture**: kéo ảnh, Terrain Layer hoặc cả folder vào bảng. Ảnh được đổi thành Terrain Layer trong
-  `Assets/SdfTerrain/Layers`. Chọn 1 texture, giữ chuột trái kéo để sơn lên Unity Terrain; vùng SDF bên trên tự lấy màu theo.
+  `Assets/SdfTerrain/Layers`. Ảnh đang để Wrap Mode Clamp hoặc tắt mipmap (hay gặp khi ảnh nhập dạng Sprite) được tự chuyển
+  sang Repeat và bật mipmap, giữ nguyên Texture Type; không có bước này thì mặt đất chỉ ra màu trơn loang. Chọn 1 texture, giữ chuột trái kéo để sơn lên Unity Terrain; vùng SDF bên trên tự lấy màu theo.
   Chọn **Cỡ cọ** (S 2 m, M 5 m, L 10 m, XL 16 m) và **Độ đậm**; **Tinh chỉnh** có thêm độ mềm mép và độ lặp của texture.
-  **Phủ kín cả map** đặt nền cho mọi terrain. Scene chưa có
+  Thẻ texture đang chọn có **Độ bóng** (Mờ, Hơi bóng, Bóng, Ướt hoặc thanh Smoothness, Metallic); đổi ở đây là đổi
+  Smoothness Source của Terrain Layer sang Constant. **Phủ kín cả map** đặt nền cho mọi terrain. Scene chưa có
   Unity Terrain thì tab có nút tạo terrain 128 x 128. Vùng SDF hiện đủ 8 texture đầu tiên của terrain, đọc thẳng từng điểm
   ảnh của bản sơn nên mép sơn trên SDF sắc như trên terrain. Texture thứ 9 trở đi chỉ hiện trên Unity Terrain.
 - **Object**: kéo prefab, model hoặc folder vào bảng. **Từng cái** (click để đặt) hoặc **Rải** (giữ chuột kéo: cỏ, hoa, đá) theo
   **Vùng rải** và **Độ dày**. Mỗi object chọn **To nhỏ** (Nhỏ, Vừa, To, Khổng lồ); **Tinh chỉnh** có **Phóng to**,
   **Khoảng cách tối thiểu** giữa 2 object cùng loại, tỉ lệ ngẫu nhiên, xoay ngẫu nhiên, nghiêng theo dốc, lún xuống đất. Model nhỏ hơn 25 cm được tự phóng lên khoảng 1 m khi thêm vào bảng.
   `Ctrl` + click chọn nhiều object để rải lẫn. `Shift` + kéo xoá object thuộc loại đang chọn. Object nằm trong
-  `MapObjects/<tên prefab>` ở gốc scene.
+  `<cha>/<tên prefab>`: **Đặt vào (object cha)** chọn object cha trong scene (nút **Đang chọn** lấy object đang chọn trong
+  Hierarchy); để trống thì cha là nhóm `MapObjects` ở gốc scene.
 - Phím `[` `]` đổi cỡ cọ. Mỗi nét vẽ là 1 lần `Ctrl+Z`.
 - Bảng texture, object và thông số cọ lưu trong `Assets/SdfTerrain/MapPalette.asset`, commit file này để cả team dùng chung.
 

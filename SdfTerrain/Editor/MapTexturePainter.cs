@@ -17,6 +17,9 @@ namespace Vtcong.Sdf.Editor
         private static readonly float[] Strengths = { 0.25f, 0.5f, 1f };
         private static readonly string[] StrengthNames = { "Nhẹ", "Vừa", "Đậm" };
         private static readonly string[] StrengthSubs = { "tô dần", "vừa phải", "phủ ngay" };
+        private static readonly float[] Glosses = { 0f, 0.25f, 0.5f, 0.85f };
+        private static readonly string[] GlossNames = { "Mờ", "Hơi bóng", "Bóng", "Ướt" };
+        private static readonly string[] GlossSubs = { "0", "0.25", "0.5", "0.85" };
 
         [SerializeField] private int _selected = -1;
         [SerializeField] private bool _isTuneOpen;
@@ -138,11 +141,52 @@ namespace Vtcong.Sdf.Editor
             if (!EditorGUI.EndChangeCheck()) return;
             Undo.RecordObject(layer, "Đổi độ lặp texture");
             layer.tileSize = new Vector2(tile, tile);
+            Apply(layer);
+        }
+
+        // độ bóng (smoothness) và độ kim loại của texture đang chọn: nút nhanh và thanh kéo
+        private static void DrawGloss(TerrainLayer layer)
+        {
+            MapGui.Label($"Độ bóng của {ShortName(layer.name)}");
+            EditorGUI.BeginChangeCheck();
+            var gloss = Gloss(layer);
+            var pick = MapGui.Chips(MapGui.Match(gloss, Glosses), GlossNames, GlossSubs, MapGui.TextureColor);
+            if (pick >= 0) gloss = Glosses[pick];
+            gloss = EditorGUILayout.Slider(new GUIContent("Smoothness", "0: mặt đất mờ, không loá. 1: bóng như ướt hoặc băng"), gloss, 0f, 1f);
+            var metal = EditorGUILayout.Slider(new GUIContent("Metallic", "Độ kim loại, đất đá thường để 0"), layer.metallic, 0f, 1f);
+            if (!EditorGUI.EndChangeCheck()) return;
+            Undo.RecordObject(layer, "Đổi độ bóng texture");
+            SetGloss(layer, gloss);
+            layer.metallic = metal;
+            Apply(layer);
+        }
+
+        // lưu Terrain Layer và cập nhật material vùng SDF đang dùng nó
+        private static void Apply(TerrainLayer layer)
+        {
             EditorUtility.SetDirty(layer);
             foreach (var t in Terrain.activeTerrains)
             {
                 if (Array.IndexOf(t.terrainData.terrainLayers, layer) >= 0) SdfTerrainBaker.SyncLayers(t);
             }
+        }
+
+        // độ bóng đang dùng: lấy theo kênh alpha của ảnh thì coi như 1 (ảnh không trong suốt là bóng tối đa)
+        private static float Gloss(TerrainLayer layer)
+        {
+#if UNITY_6000_0_OR_NEWER
+            if (layer.smoothnessSource == TerrainLayerSmoothnessSource.DiffuseAlphaChannel) return 1f;
+#endif
+            return layer.smoothness;
+        }
+
+        // đặt độ bóng cố định, không lấy theo alpha của ảnh nữa
+        private static void SetGloss(TerrainLayer layer, float gloss)
+        {
+#if UNITY_6000_0_OR_NEWER
+            layer.smoothnessSource = TerrainLayerSmoothnessSource.Constant;
+#endif
+            layer.smoothness = gloss;
         }
 
         // nút phủ kín và cảnh báo vượt số texture vùng SDF đọc được
@@ -151,6 +195,8 @@ namespace Vtcong.Sdf.Editor
             var layer = Layer;
             if (!layer) return;
             MapGui.BeginCard(0, null, IsBeyondSdfLimit(layer) ? $"Terrain đã có hơn {SdfTerrainBaker.MaxLayers} texture: '{ShortName(layer.name)}' chỉ hiện trên Unity Terrain, vùng SDF không hiện." : null, MapGui.TextureColor);
+            DrawGloss(layer);
+            EditorGUILayout.Space(4f);
             if (MapGui.Button($"Phủ kín cả map bằng {ShortName(layer.name)}", MapGui.TextureColor, 36f, "Xoá hết texture đã sơn, thay bằng texture này. Dùng để đặt nền")) Fill(layer);
             MapGui.EndCard();
         }
@@ -192,21 +238,47 @@ namespace Vtcong.Sdf.Editor
         // đổi ảnh kéo vào thành Terrain Layer (tạo file trong Assets/SdfTerrain/Layers nếu cần)
         private static Object ToLayer(Object o)
         {
-            if (o is TerrainLayer l) return l;
+            if (o is TerrainLayer l)
+            {
+                PrepareTexture(l);
+                return l;
+            }
             if (o is not Texture2D tex) return null;
+            PrepareTexture(tex);
             var path = $"{LayerFolder}/{tex.name}.terrainlayer";
             var layer = AssetDatabase.LoadAssetAtPath<TerrainLayer>(path);
             if (layer && layer.diffuseTexture == tex) return layer;
             if (layer) path = AssetDatabase.GenerateUniqueAssetPath(path);
             SdfTerrainTools.EnsureFolder(LayerFolder);
             layer = new TerrainLayer { diffuseTexture = tex, tileSize = new Vector2(4f, 4f) };
+            SetGloss(layer, 0f);
             AssetDatabase.CreateAsset(layer, path);
             return layer;
+        }
+
+        // ảnh của texture đất phải lặp (Repeat) và có mipmap, không thì chỉ ô đầu có hoa văn, phần còn lại là màu mép kéo dài
+        public static void PrepareTexture(TerrainLayer layer)
+        {
+            if (layer) PrepareTexture(layer.diffuseTexture);
+        }
+
+        // sửa thiết lập import của một ảnh cho dùng làm texture đất (giữ nguyên Texture Type để không hỏng sprite)
+        private static void PrepareTexture(Texture2D tex)
+        {
+            if (!tex) return;
+            if (AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(tex)) is not TextureImporter imp) return;
+            if (imp.wrapModeU == TextureWrapMode.Repeat && imp.wrapModeV == TextureWrapMode.Repeat && imp.mipmapEnabled) return;
+            imp.wrapModeU = TextureWrapMode.Repeat;
+            imp.wrapModeV = TextureWrapMode.Repeat;
+            imp.mipmapEnabled = true;
+            imp.SaveAndReimport();
+            Debug.Log($"[Map Painter] Đổi ảnh '{tex.name}' sang Wrap Mode Repeat và bật mipmap để lặp được trên mặt đất.", tex);
         }
 
         // bắt đầu nét sơn
         public void Begin(Vector3 point, Vector3 normal, bool isErase)
         {
+            PrepareTexture(Layer);
             Undone.Clear();
             _last = point;
             Stamp(point);
@@ -274,6 +346,7 @@ namespace Vtcong.Sdf.Editor
         // phủ kín một terrain bằng texture
         public static void FillTerrain(Terrain terrain, TerrainLayer layer)
         {
+            PrepareTexture(layer);
             var td = terrain.terrainData;
             var li = EnsureLayer(terrain, layer);
             Undo.RegisterCompleteObjectUndo(td.alphamapTextures, "Phủ texture");

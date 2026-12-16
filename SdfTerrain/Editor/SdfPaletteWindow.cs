@@ -111,6 +111,7 @@ namespace Vtcong.Sdf.Editor
             Scan(SdfTerrainTools.ProjectPresetFolder);
             if (!_palette || !AssetDatabase.Contains(_palette)) _palette = SdfMapPalette.Load();
             _palette.Clean();
+            foreach (var layer in _palette.Layers) MapTexturePainter.PrepareTexture(layer);
             _sculpt.Palette = _palette;
             _texture.Palette = _palette;
             _objects.Palette = _palette;

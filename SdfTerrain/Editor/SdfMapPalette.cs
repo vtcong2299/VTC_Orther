@@ -34,6 +34,8 @@ namespace Vtcong.Sdf.Editor
         public float SculptRadius = 8f;
         public float SculptStrength = 0.15f;
         public float SculptSoftness = 0.7f;
+        public int SculptShape;
+        public bool IsSculptSpin = true;
 
         // bảng của project, chưa có file thì tạo tạm trong bộ nhớ
         public static SdfMapPalette Load()
