@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.16.1] - 2026-12-16
+
+### Fixed
+- Build Check không còn báo nhầm plugin trùng làm chặn build:
+  - Bỏ qua dll trong thư mục Tests của package không có trong `testables` (Unity không đưa các dll này vào build).
+  - Dll trùng tên nhưng khác phiên bản giờ chỉ là cảnh báo vàng, vì Unity tự dùng bản mới nhất. Chỉ trùng cùng phiên
+    bản mới là lỗi đỏ. Danh sách hiện phiên bản của từng bản.
+  - Phần tự kiểm tra lúc bấm Build chạy sau các bước preprocess khác (ví dụ tool tắt plugin theo platform), nên thấy
+    đúng bộ plugin sẽ vào build.
+
 ## [1.16.0] - 2026-12-16
 
 ### Added

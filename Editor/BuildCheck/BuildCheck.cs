@@ -151,11 +151,13 @@ namespace Vtcong.Orther.Editor
         {
             var dlls = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
             var libs = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            var testables = Testables();
             foreach (var p in PluginImporter.GetAllImporters())
             {
                 bool on = p.GetCompatibleWithAnyPlatform() ? !p.GetExcludeFromAnyPlatform(target) : p.GetCompatibleWithPlatform(target);
                 if (!on || (p.DefineConstraints != null && p.DefineConstraints.Length > 0)) continue;
                 var path = p.assetPath;
+                if (IsUnusedPackageTest(path, testables)) continue;
                 var file = System.IO.Path.GetFileName(path);
                 var ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
                 if (ext == ".dll" && !p.isNativePlugin) Add(dlls, file, path);
@@ -164,9 +166,18 @@ namespace Vtcong.Orther.Editor
             }
 
             foreach (var pair in dlls)
-                if (pair.Value.Count > 1)
-                    list.Add(new CheckResult(CheckLevel.Error, $"Plugin {pair.Key} có {pair.Value.Count} bản cho {target}",
-                        "Unity dừng build khi một plugin dùng từ nhiều chỗ. Giữ 1 bản, xoá hoặc bỏ tick platform các bản còn lại:\n" + string.Join("\n", pair.Value), pair.Value[0]));
+            {
+                if (pair.Value.Count < 2) continue;
+                var versions = pair.Value.Select(AssemblyVersion).ToArray();
+                var lines = string.Join("\n", pair.Value.Select((v, i) => $"{v} (v{versions[i]?.ToString() ?? "?"})"));
+                // khác phiên bản: Unity tự lấy bản mới nhất và chỉ ghi warning; cùng phiên bản mới là lỗi chặn build
+                bool sameVersion = versions.All(v => v != null) && versions.Distinct().Count() == 1;
+                list.Add(sameVersion
+                    ? new CheckResult(CheckLevel.Error, $"Plugin {pair.Key} có {pair.Value.Count} bản cùng phiên bản cho {target}",
+                        "Unity dừng build với lỗi 'Multiple precompiled assemblies with the same name'. Giữ 1 bản, xoá hoặc bỏ tick platform các bản còn lại:\n" + lines, pair.Value[0])
+                    : new CheckResult(CheckLevel.Warning, $"Plugin {pair.Key} có {pair.Value.Count} bản cho {target}",
+                        "Khác phiên bản: Unity tự dùng bản mới nhất, bỏ các bản cũ (không chặn build). Nên xoá bản cũ để tránh code gọi nhầm API:\n" + lines, pair.Value[0]));
+            }
 
             foreach (var pair in libs)
             {
@@ -224,6 +235,35 @@ namespace Vtcong.Orther.Editor
                 list.Add(new CheckResult(CheckLevel.Warning, $"Đường dẫn project dài ({root.Length} ký tự)", "Windows giới hạn 260 ký tự, IL2CPP/Gradle có thể lỗi 'path too long'. Đặt project gần ổ gốc, vd D:\\Projects\\Game."));
         }
 
+        // Package được khai báo trong "testables" của manifest.json (chỉ những package này mới đưa thư mục Tests vào)
+        private static HashSet<string> Testables()
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            const string manifest = "Packages/manifest.json";
+            if (!File.Exists(manifest)) return set;
+            var match = Regex.Match(File.ReadAllText(manifest), "\"testables\"\\s*:\\s*\\[([^\\]]*)\\]");
+            if (match.Success) foreach (Match m in Regex.Matches(match.Groups[1].Value, "\"([^\"]+)\"")) set.Add(m.Groups[1].Value);
+            return set;
+        }
+
+        // Plugin nằm trong thư mục Tests của package không bật testables: Unity không đưa vào build
+        private static bool IsUnusedPackageTest(string path, HashSet<string> testables)
+        {
+            if (!path.StartsWith("Packages/", StringComparison.Ordinal)) return false;
+            var parts = path.Split('/');
+            if (parts.Length < 3 || testables.Contains(parts[1])) return false;
+            for (int i = 2; i < parts.Length - 1; i++)
+                if (parts[i].Equals("Tests", StringComparison.OrdinalIgnoreCase) || parts[i].EndsWith(".Tests", StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        // Phiên bản assembly của một dll managed, null nếu không đọc được
+        private static Version AssemblyVersion(string assetPath)
+        {
+            try { return System.Reflection.AssemblyName.GetAssemblyName(System.IO.Path.GetFullPath(assetPath)).Version; }
+            catch { return null; }
+        }
+
         private static void Add(Dictionary<string, List<string>> map, string key, string value)
         {
             if (!map.TryGetValue(key, out var values)) map[key] = values = new List<string>();
@@ -247,10 +287,11 @@ namespace Vtcong.Orther.Editor
         }
     }
 
-    // Chạy kiểm tra nhanh ngay khi bấm Build: thấy lỗi thì dừng trong 1-2 giây thay vì chờ hết quá trình build
+    // Chạy kiểm tra nhanh ngay khi bấm Build: thấy lỗi thì dừng trong 1-2 giây thay vì chờ hết quá trình build.
+    // Chạy sau các preprocess khác (vd tool tắt plugin theo platform) để thấy đúng bộ plugin sẽ vào build.
     internal class BuildCheckHook : IPreprocessBuildWithReport
     {
-        public int callbackOrder => -1000;
+        public int callbackOrder => 10000;
 
         public void OnPreprocessBuild(BuildReport report)
         {
