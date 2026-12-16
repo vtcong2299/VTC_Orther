@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.15.0] - 2026-12-16
+
+### Added
+- Menu **VTC > Skill Agent > Setup Graphify (bản đồ code)**: cài graphify cho project trong một lần bấm. Tạo
+  `.graphifyignore`, thêm mục graphify vào `CLAUDE.md` cùng hook Claude Code (nhắc dùng graph, tự update sau mỗi
+  lần agent sửa file), dựng graph chỉ từ code và cài git hook cập nhật sau commit, pull, đổi nhánh. Cần
+  `uv tool install graphifyy` trước.
+
+### Fixed
+- Output của lệnh ngoài chạy qua `VtcProcess` đọc theo UTF-8, ký tự như `—` không còn bị lỗi font trong Console.
+
 ## [1.14.3] - 2026-12-16
 
 ### Changed

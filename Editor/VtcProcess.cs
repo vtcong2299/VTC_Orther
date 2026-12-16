@@ -15,6 +15,8 @@ namespace Vtcong.Orther.Editor
                     CreateNoWindow = true,
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
+                    StandardOutputEncoding = System.Text.Encoding.UTF8,
+                    StandardErrorEncoding = System.Text.Encoding.UTF8,
                     WorkingDirectory = workingDir
                 });
                 var err = process.StandardError.ReadToEndAsync();

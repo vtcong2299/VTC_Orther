@@ -347,6 +347,22 @@ Mỗi lần Unity biên dịch xong, skill được chép vào `<project>/.claud
 **VTC > Skill Agent > Install Skills (overwrite)**. Sau đó điền tên game, folder, namespace vào `CLAUDE.md`
 và mở session Claude Code mới để skill được nạp. Chi tiết trong `SkillAgent/README.md`.
 
+**VTC > Skill Agent > Setup Graphify (bản đồ code)** cài [graphify](https://pypi.org/project/graphifyy/) cho
+project: một bản đồ code mà Claude Code tra (`graphify query`, `explain`, `affected`) trước khi grep hay đọc file,
+tốn ít token hơn. Cần cài sẵn CLI một lần mỗi máy: `uv tool install graphifyy`. Menu chạy ngầm, kết quả từng bước
+in ra Console:
+
+| Bước | Việc làm |
+|---|---|
+| `.graphifyignore` | Tạo nếu chưa có, bỏ `Library/`, `Temp/`, `Logs/`, `.claude/`, `graphify-out/`... |
+| `CLAUDE.md` + hook | Thêm mục `## graphify` vào `CLAUDE.md` và hook nhắc agent dùng graph trước khi grep |
+| Hook tự update | Thêm hook `PostToolUse` chạy `graphify update .` sau mỗi lần agent sửa file |
+| Dựng graph | `graphify extract . --code-only --no-gitignore`, chỉ phân tích AST, không gọi LLM |
+| Git hook | Graph tự cập nhật sau commit, pull, đổi nhánh (bỏ qua nếu project chưa có git) |
+
+Chạy lại menu bất cứ lúc nào để dựng lại graph; các bước đã làm không bị nhân đôi. Git hook nằm trong
+`.git/hooks` nên mỗi máy clone về phải chạy menu một lần.
+
 ### Dựng model 3D bằng Sculta
 
 [Sculta](https://github.com/wrong-nebula/sculta) dựng prop hình học (khối, ống, ốc vít, cổng, bệ...) từ script
