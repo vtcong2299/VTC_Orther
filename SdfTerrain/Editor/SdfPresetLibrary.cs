@@ -14,6 +14,9 @@ namespace Vtcong.Sdf.Editor
             { "TunnelBoxSlope", "Hầm vuông dốc" }, { "TunnelBoxCorner", "Hầm góc L" }, { "Pit", "Hố tròn" },
             { "Crater", "Hố nông" }, { "Chamber", "Buồng ngầm" }, { "Shaft", "Giếng đứng" },
             { "AntNest", "Tổ kiến" }, { "MoundTunnel", "Ụ có hầm xuyên" }, { "BlockTunnel", "Khối có hầm vuông" },
+            { "Ridge", "Sống núi" }, { "Spike", "Chóp nhọn" }, { "Terrace", "Bậc thang" }, { "Butte", "Núi bàn" },
+            { "RockCluster", "Cụm đá góc" }, { "Ramp", "Dốc thẳng" }, { "CliffWall", "Vách đá" },
+            { "Trench", "Rãnh vuông" }, { "SquarePit", "Hố vuông" }, { "Canyon", "Hẻm núi" },
         };
     }
 }

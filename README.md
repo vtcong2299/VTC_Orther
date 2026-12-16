@@ -34,6 +34,7 @@ Phần nào thiếu package phụ thuộc thì tự bỏ qua, không lỗi biên
 | `Editor/NavMeshPainter` | `vtcong.orther.navmesh.editor` | AI Navigation (`com.unity.ai.navigation`). Project không có package này thì phần này tự bỏ qua, không lỗi biên dịch |
 | `Editor/ColliderSetup` | `vtcong.orther.collidersetup.editor` | Odin Inspector. Project không có Odin thì phần này tự bỏ qua, không lỗi biên dịch |
 | `Editor/UiPreview` | `vtcong.orther.uipreview.editor` | uGUI. Chỉ có `UiCapture`, dùng cho skill `ui-preview` (chụp UI thật thành lớp ảnh) |
+| `Vibration` | `vtcong.orther.vibration` | Nice Vibrations (Asset Store, import vào `Assets`). Có Nice Vibrations thì `VTC_NICEVIBRATIONS` tự bật; không có thì phần này tự bỏ qua, không lỗi biên dịch |
 | `SdfTerrain` | `vtcong.orther.sdfterrain` (+ `.editor`) | Không cần gì thêm. Shader mẫu cần URP; project khác URP thì gán material riêng |
 | `SkillAgent` | (không có code) | Không cần gì thêm |
 
@@ -80,6 +81,25 @@ highlightPanel.TargetLost += SkipStep;    // target bị huỷ hoặc bị tắt
 | `BigNumberExtension` | `ToReadableString` (K, M, B...), `ToShortString` |
 | `BotPoint` (`Common`) | Gizmo điểm đặt bot trong Scene view |
 | `SC_FPSCounter` | Hiện FPS trên màn hình |
+
+## Rung (Vibration)
+
+Cần Nice Vibrations trong project. Package không chứa code của Nice Vibrations, chỉ gọi sang.
+
+1. Bấm **VTC > Vibration Data**. Chưa có asset thì menu tạo `Assets/Resources/VibrationData.asset` với 3 kiểu `mild`,
+   `strong`, `move`. Asset đang nằm chỗ khác thì menu chuyển vào `Assets/Resources`. Xong menu chọn asset đó trong Project.
+2. Chỉnh từng kiểu trong `units`. Android dùng `intensity`, `sharpness`, `duration` (`fallbackHaptic` cho máy không
+   hỗ trợ), iOS dùng `iosHaptic`.
+3. Gọi rung ở bất kỳ đâu, không cần giữ tham chiếu:
+
+```csharp
+using Vtcong.Vibration;
+
+VibrationData.Play(VibraType.mild);
+VibrationData.IsOn = false;   // tắt theo setting của người chơi, mặc định true
+```
+
+Thêm kiểu rung mới: thêm giá trị vào enum `VibraType` trong package rồi thêm một dòng trong `units`.
 
 ## Joystick
 
@@ -255,10 +275,34 @@ Menu **VTC > Collider Setup** đoán hình dạng từng mesh rồi gắn collid
 
 Cần Odin Inspector. Project không có Odin thì phần này tự bỏ qua, không lỗi biên dịch.
 
-### Vẽ terrain SDF
+### Vẽ map: địa hình, texture, object
 
-Menu **VTC > SDF Terrain Painter** (`Ctrl+Shift+T`) vẽ terrain có hang, hầm, ụ đất mà Unity Terrain không làm được. Terrain
-là tổng các shape đắp (xanh) và khoét (đỏ), mesh dựng lại ngay khi đặt hoặc sửa shape.
+Menu **VTC > SDF Terrain Painter** (`Ctrl+Shift+T`) mở cửa sổ **Map Painter** có 3 tab. Ở mọi tab: chọn thứ cần vẽ, bấm
+**BẮT ĐẦU VẼ** ở đáy cửa sổ rồi vẽ trong Scene view; bấm **DỪNG VẼ** hoặc `Esc` để tắt. Dòng dưới nút nhắc việc cần làm.
+Cỡ cọ, độ đậm, vùng rải, độ dày, to nhỏ chọn bằng nút nhanh; số chính xác nằm trong mục **Tinh chỉnh**.
+
+- **Địa hình**: chọn **Cỡ vùng** (Nhỏ 32 m, Vừa 64 m, Lớn 96 m, Rất lớn 128 m, hoặc số chính xác X/Z) rồi bấm **Tạo vùng SDF
+  mới**. Đang chọn một vùng SDF trong Hierarchy thì nút cỡ đổi cỡ chính vùng đó (lỗ trên Unity Terrain đục lại theo).
+  Mỗi hình khối có ảnh 3D thu nhỏ. Chọn hình rồi click lên đất, hoặc kéo thả vào Scene view. Lúc đang vẽ: lăn chuột đổi to
+  nhỏ (mỗi nấc 10%), `Ctrl` + lăn xoay 15°, khung xem trước trong Scene đổi theo. Ngoài các hình tròn mềm còn có nhóm góc
+  cạnh: Sống núi, Chóp nhọn, Bậc thang, Núi bàn, Cụm đá góc, Dốc thẳng, Vách đá, Rãnh vuông, Hố vuông, Hẻm núi.
+  Kéo một vùng SDF sang chỗ khác: mesh chỉ dựng lại khi thả chuột, không dựng lại liên tục lúc kéo.
+- **Texture**: kéo ảnh, Terrain Layer hoặc cả folder vào bảng. Ảnh được đổi thành Terrain Layer trong
+  `Assets/SdfTerrain/Layers`. Chọn 1 texture, giữ chuột trái kéo để sơn lên Unity Terrain; vùng SDF bên trên tự lấy màu theo.
+  Chọn **Cỡ cọ** (S 2 m, M 5 m, L 10 m, XL 16 m) và **Độ đậm**; **Tinh chỉnh** có thêm độ mềm mép và độ lặp của texture.
+  **Phủ kín cả map** đặt nền cho mọi terrain. Scene chưa có
+  Unity Terrain thì tab có nút tạo terrain 128 x 128. Vùng SDF hiện đủ 8 texture đầu tiên của terrain, đọc thẳng từng điểm
+  ảnh của bản sơn nên mép sơn trên SDF sắc như trên terrain. Texture thứ 9 trở đi chỉ hiện trên Unity Terrain.
+- **Object**: kéo prefab, model hoặc folder vào bảng. **Từng cái** (click để đặt) hoặc **Rải** (giữ chuột kéo: cỏ, hoa, đá) theo
+  **Vùng rải** và **Độ dày**. Mỗi object chọn **To nhỏ** (Nhỏ, Vừa, To, Khổng lồ); **Tinh chỉnh** có **Phóng to**,
+  **Khoảng cách tối thiểu** giữa 2 object cùng loại, tỉ lệ ngẫu nhiên, xoay ngẫu nhiên, nghiêng theo dốc, lún xuống đất. Model nhỏ hơn 25 cm được tự phóng lên khoảng 1 m khi thêm vào bảng.
+  `Ctrl` + click chọn nhiều object để rải lẫn. `Shift` + kéo xoá object thuộc loại đang chọn. Object nằm trong
+  `MapObjects/<tên prefab>` ở gốc scene.
+- Phím `[` `]` đổi cỡ cọ. Mỗi nét vẽ là 1 lần `Ctrl+Z`.
+- Bảng texture, object và thông số cọ lưu trong `Assets/SdfTerrain/MapPalette.asset`, commit file này để cả team dùng chung.
+
+**Địa hình** vẽ terrain có hang, hầm, ụ đất mà Unity Terrain không làm được. Terrain là tổng các shape đắp (xanh) và khoét
+(đỏ), mesh dựng lại ngay khi đặt hoặc sửa shape.
 
 - **Đặt shape**: kéo từ bảng vào Scene view; hoặc bật **CHẾ ĐỘ VẼ**, chọn shape rồi click lên mặt đất (`Esc` để tắt). Chưa có
   SDF Terrain thì tool tự tạo; shape nằm ngoài mép thì tự nới vùng.

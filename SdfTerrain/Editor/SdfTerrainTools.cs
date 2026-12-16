@@ -11,6 +11,7 @@ namespace Vtcong.Sdf.Editor
         public const string ProjectPresetFolder = ProjectFolder + "/Presets";
         private const string PackageMaterialPath = "Packages/com.vtcong.orther/SdfTerrain/Art/SdfTerrain.mat";
         private const string MaterialPath = ProjectFolder + "/SdfTerrain.mat";
+        private const string UrpTerrainMaterialPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/TerrainLit.mat";
 
         private const float GrowLimit = 32f;
         public static Terrain DefaultBase;
@@ -108,6 +109,60 @@ namespace Vtcong.Sdf.Editor
             return plane.Raycast(ray, out var enter) ? ray.GetPoint(enter) : ray.origin + ray.direction * 20f;
         }
 
+        // điểm chạm gần nhất trên mesh SDF hoặc Unity Terrain, bỏ qua object khác
+        public static bool GroundHit(Ray ray, out Vector3 point, out Vector3 normal)
+        {
+            var best = float.MaxValue;
+            point = default;
+            normal = Vector3.up;
+            foreach (var t in All<SdfTerrain>())
+            {
+                foreach (var col in t.GetComponentsInChildren<MeshCollider>()) TryHit(col, ray, ref best, ref point, ref normal);
+            }
+            foreach (var terrain in Terrain.activeTerrains)
+            {
+                if (terrain.TryGetComponent(out TerrainCollider col)) TryHit(col, ray, ref best, ref point, ref normal);
+            }
+            return best < float.MaxValue;
+        }
+
+        // giữ điểm chạm nếu gần hơn điểm đang có
+        private static void TryHit(Collider col, Ray ray, ref float best, ref Vector3 point, ref Vector3 normal)
+        {
+            if (!col.enabled || !col.Raycast(ray, out var hit, 5000f) || hit.distance >= best) return;
+            best = hit.distance;
+            point = hit.point;
+            normal = hit.normal;
+        }
+
+        // tạo Unity Terrain phẳng cạnh size (m) có tâm tại điểm, dùng material terrain của URP
+        public static Terrain CreateUnityTerrain(Vector3 center, float size = 128f)
+        {
+            EnsureFolder(ProjectFolder);
+            var td = new TerrainData { heightmapResolution = 257, alphamapResolution = 512 };
+            td.size = new Vector3(size, 40f, size);
+            AssetDatabase.CreateAsset(td, AssetDatabase.GenerateUniqueAssetPath(ProjectFolder + "/Terrain.asset"));
+            var go = Terrain.CreateTerrainGameObject(td);
+            go.name = "Terrain";
+            go.transform.position = new Vector3(Mathf.Round(center.x) - size * 0.5f, center.y, Mathf.Round(center.z) - size * 0.5f);
+            var terrain = go.GetComponent<Terrain>();
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(UrpTerrainMaterialPath);
+            if (mat) terrain.materialTemplate = mat;
+            Undo.RegisterCreatedObjectUndo(go, "Create Terrain");
+            return terrain;
+        }
+
+        // tạo Unity Terrain phủ vùng SDF ở độ cao mặt đất của nó rồi gắn vào, để sơn texture được
+        public static Terrain AttachUnityTerrain(SdfTerrain t)
+        {
+            var ground = t.transform.position + Vector3.up * t.GroundHeight;
+            var size = Mathf.Ceil(Mathf.Max(t.Size.x, t.Size.z) / 16f) * 16f + 32f;
+            var terrain = CreateUnityTerrain(ground, size);
+            if (t.transform.parent) Undo.SetTransformParent(terrain.transform, t.transform.parent, "Create Terrain");
+            SdfTerrainBaker.Link(t, terrain);
+            return terrain;
+        }
+
         // điểm mặt đất ở tâm Scene view
         public static Vector3 SceneViewCenterPoint()
         {
@@ -117,8 +172,18 @@ namespace Vtcong.Sdf.Editor
             return SurfacePoint(new Ray(cam.position, cam.forward));
         }
 
-        // tạo terrain mới tại điểm; gắn vào DefaultBase hoặc Unity Terrain bên dưới, làm con DefaultParent
-        public static SdfTerrain CreateTerrain(Vector3 groundPoint)
+        // đổi cỡ vùng SDF theo X, Z (mét), đục lại lỗ trên Unity Terrain và dựng lại chunk
+        public static void ResizeTerrain(SdfTerrain t, Vector2 size)
+        {
+            var so = new SerializedObject(t);
+            so.FindProperty("_size").vector3Value = new Vector3(Mathf.Max(size.x, 4f), t.Size.y, Mathf.Max(size.y, 4f));
+            so.ApplyModifiedProperties();
+            if (t.BaseTerrain) SdfTerrainBaker.Link(t, t.BaseTerrain);
+            else SdfTerrainBaker.Refresh(t, true);
+        }
+
+        // tạo terrain mới tại điểm, size là cỡ X, Z (mét, 0 = mặc định); gắn vào DefaultBase hoặc Unity Terrain bên dưới, làm con DefaultParent
+        public static SdfTerrain CreateTerrain(Vector3 groundPoint, Vector2 size = default)
         {
             var baseTerrain = DefaultBase ? DefaultBase : UnityTerrainAt(groundPoint);
             if (baseTerrain && UnityTerrainAt(groundPoint) != baseTerrain) groundPoint = baseTerrain.GetPosition() + baseTerrain.terrainData.size * 0.5f;
@@ -127,13 +192,11 @@ namespace Vtcong.Sdf.Editor
             if (DefaultParent) go.transform.SetParent(DefaultParent, false);
             go.transform.position = groundPoint;
             var t = go.AddComponent<SdfTerrain>();
+            var so = new SerializedObject(t);
             var mat = DefaultMaterial();
-            if (mat)
-            {
-                var so = new SerializedObject(t);
-                so.FindProperty("_material").objectReferenceValue = mat;
-                so.ApplyModifiedPropertiesWithoutUndo();
-            }
+            if (mat) so.FindProperty("_material").objectReferenceValue = mat;
+            if (size.x > 0f && size.y > 0f) so.FindProperty("_size").vector3Value = new Vector3(size.x, t.Size.y, size.y);
+            so.ApplyModifiedPropertiesWithoutUndo();
             Undo.RegisterCreatedObjectUndo(go, "Create SDF Terrain");
             if (baseTerrain) SdfTerrainBaker.Link(t, baseTerrain);
             else SdfTerrainBaker.Refresh(t, true);

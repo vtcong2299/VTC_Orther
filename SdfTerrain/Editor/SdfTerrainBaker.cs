@@ -137,18 +137,23 @@ namespace Vtcong.Sdf.Editor
             for (var i = src.childCount - 1; i >= 0; i--) Undo.SetTransformParent(src.GetChild(i), dst, "Merge Shapes");
         }
 
-        private static readonly int[] LayerIds = { Shader.PropertyToID("_Layer0"), Shader.PropertyToID("_Layer1"), Shader.PropertyToID("_Layer2"), Shader.PropertyToID("_Layer3") };
-        private static readonly int LayerScaleId = Shader.PropertyToID("_LayerScale");
-        private static readonly int LayerOffsetId = Shader.PropertyToID("_LayerOffset");
+        public const int MaxLayers = 8;
+        private const string SplatKeyword = "_SPLAT_MAP";
+        private static readonly int[] LayerIds = { Shader.PropertyToID("_Layer0"), Shader.PropertyToID("_Layer1"), Shader.PropertyToID("_Layer2"), Shader.PropertyToID("_Layer3"), Shader.PropertyToID("_Layer4"), Shader.PropertyToID("_Layer5"), Shader.PropertyToID("_Layer6"), Shader.PropertyToID("_Layer7") };
+        private static readonly int[] LayerScaleIds = { Shader.PropertyToID("_LayerScale"), Shader.PropertyToID("_LayerScale2") };
+        private static readonly int[] LayerOffsetIds = { Shader.PropertyToID("_LayerOffset"), Shader.PropertyToID("_LayerOffset2") };
+        private static readonly int[] LayerSmoothIds = { Shader.PropertyToID("_LayerSmooth"), Shader.PropertyToID("_LayerSmooth2") };
+        private static readonly int[] LayerMetalIds = { Shader.PropertyToID("_LayerMetal"), Shader.PropertyToID("_LayerMetal2") };
+        private static readonly int[] SplatIds = { Shader.PropertyToID("_Splat0"), Shader.PropertyToID("_Splat1") };
         private static readonly int SplatOriginId = Shader.PropertyToID("_SplatOrigin");
-        private static readonly int LayerSmoothId = Shader.PropertyToID("_LayerSmooth");
-        private static readonly int LayerMetalId = Shader.PropertyToID("_LayerMetal");
+        private static readonly int SplatSizeId = Shader.PropertyToID("_SplatSize");
+        private static readonly int SplatMapId = Shader.PropertyToID("_SplatMap");
         private static readonly int AmbientMinId = Shader.PropertyToID("_AmbientMin");
 
-        // tạo material riêng mang 4 lớp sơn và độ lặp của Unity Terrain
+        // tạo material riêng mang 8 lớp sơn, alphamap và độ lặp của Unity Terrain
         private static Material LayerMaterial(SdfTerrain t, Terrain bt)
         {
-            if (!t.Material || !t.Material.HasProperty(LayerScaleId)) return null;
+            if (!t.Material || !t.Material.HasProperty(LayerScaleIds[0])) return null;
             SdfTerrainTools.EnsureFolder(t.BakeFolder);
             var path = $"{t.BakeFolder}/{SceneName(t)}_{t.name}_{bt.name}.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -158,28 +163,41 @@ namespace Vtcong.Sdf.Editor
                 AssetDatabase.CreateAsset(mat, path);
             }
 
-            var layers = bt.terrainData.terrainLayers;
-            var scale = Vector4.zero;
-            var offset = Vector4.zero;
-            var smooth = Vector4.zero;
-            var metal = Vector4.zero;
-            for (var i = 0; i < 4; i++)
+            var td = bt.terrainData;
+            var layers = td.terrainLayers;
+            for (var g = 0; g < 2; g++)
             {
-                var layer = i < layers.Length ? layers[i] : null;
-                mat.SetTexture(LayerIds[i], layer ? layer.diffuseTexture : null);
-                if (!layer) continue;
-                var tile = Mathf.Max(0.01f, layer.tileSize.x);
-                scale[i] = 1f / tile;
-                offset[i] = layer.tileOffset.x / tile;
-                smooth[i] = layer.smoothness;
-                metal[i] = layer.metallic;
+                var scale = Vector4.zero;
+                var offset = Vector4.zero;
+                var smooth = Vector4.zero;
+                var metal = Vector4.zero;
+                for (var k = 0; k < 4; k++)
+                {
+                    var i = g * 4 + k;
+                    var layer = i < layers.Length ? layers[i] : null;
+                    if (mat.HasProperty(LayerIds[i])) mat.SetTexture(LayerIds[i], layer ? layer.diffuseTexture : null);
+                    if (!layer) continue;
+                    var tile = Mathf.Max(0.01f, layer.tileSize.x);
+                    scale[k] = 1f / tile;
+                    offset[k] = layer.tileOffset.x / tile;
+                    smooth[k] = layer.smoothness;
+                    metal[k] = layer.metallic;
+                }
+                mat.SetVector(LayerScaleIds[g], scale);
+                mat.SetVector(LayerOffsetIds[g], offset);
+                mat.SetVector(LayerSmoothIds[g], smooth);
+                mat.SetVector(LayerMetalIds[g], metal);
             }
-            mat.SetVector(LayerScaleId, scale);
-            mat.SetVector(LayerOffsetId, offset);
-            mat.SetVector(LayerSmoothId, smooth);
-            mat.SetVector(LayerMetalId, metal);
+
+            var splats = td.alphamapTextures;
+            for (var g = 0; g < 2; g++) mat.SetTexture(SplatIds[g], g < splats.Length ? splats[g] : null);
+            var hasSplat = splats.Length > 0 && mat.HasProperty(SplatMapId);
+            mat.SetFloat(SplatMapId, hasSplat ? 1f : 0f);
+            if (hasSplat) mat.EnableKeyword(SplatKeyword);
+            else mat.DisableKeyword(SplatKeyword);
             mat.SetColor(AmbientMinId, Color.black);
             mat.SetVector(SplatOriginId, bt.GetPosition());
+            mat.SetVector(SplatSizeId, td.size);
             EditorUtility.SetDirty(mat);
             return mat;
         }
@@ -190,6 +208,12 @@ namespace Vtcong.Sdf.Editor
             var so = new SerializedObject(t);
             so.FindProperty("_baseTerrain").objectReferenceValue = null;
             so.ApplyModifiedProperties();
+            if (t.Material && t.Material.IsKeywordEnabled(SplatKeyword))
+            {
+                t.Material.DisableKeyword(SplatKeyword);
+                t.Material.SetFloat(SplatMapId, 0f);
+                EditorUtility.SetDirty(t.Material);
+            }
             Refresh(t, true);
         }
 
@@ -289,9 +313,11 @@ namespace Vtcong.Sdf.Editor
                 States[t] = state;
             }
 
-            var isAll = isForce || (hasState && state.SettingsHash != hash);
+            var isSettingsChanged = hasState && state.SettingsHash != hash;
+            if (!isForce && isSettingsChanged && GUIUtility.hotControl != 0) return 0;
+            var isAll = isForce || isSettingsChanged;
             if (isAll || t.HoleTerrain != t.BaseTerrain) SyncHoles(t);
-            var field = SdfField.From(t, voxel * 2f, shapes ?? SdfTerrainTools.All<SdfShape>());
+            var field = SdfField.From(t, voxel * 2f, shapes ?? SdfTerrainTools.All<SdfShape>(), false);
             var counts = ChunkCounts(t);
             var gridMin = -t.Size * 0.5f;
             var dirty = new HashSet<Vector3Int>();
@@ -310,7 +336,17 @@ namespace Vtcong.Sdf.Editor
             state.SettingsHash = hash;
             state.Shapes = field.Shapes;
             if (dirty.Count == 0) return 0;
+            if (t.BaseTerrain) field.LoadHeights(t, voxel * 2f);
+            Rebuild(t, field, dirty, isAll);
+            return dirty.Count;
+        }
 
+        // dựng mesh các chunk trong danh sách rồi gán vào scene
+        private static void Rebuild(SdfTerrain t, SdfField field, HashSet<Vector3Int> dirty, bool isAll)
+        {
+            var voxel = t.VoxelSize;
+            var n = t.ChunkCells;
+            var gridMin = -t.Size * 0.5f;
             var coords = new List<Vector3Int>(dirty);
             var results = new SdfChunkMesh[coords.Count];
             Parallel.For(0, coords.Count, i => results[i] = SdfMesher.Build(field, coords[i], n, voxel, gridMin));
@@ -318,13 +354,36 @@ namespace Vtcong.Sdf.Editor
             var root = ChunkRoot(t);
             var chunks = new Dictionary<string, Transform>();
             foreach (Transform c in root) chunks[c.name] = c;
-            if (isAll) RemoveOutside(chunks, counts);
+            if (isAll) RemoveOutside(chunks, ChunkCounts(t));
             var assetPath = AssetPath(t);
             foreach (var r in results) Apply(t, root, chunks, r, assetPath);
 
-            state.IsUnsaved = true;
+            if (States.TryGetValue(t, out var state)) state.IsUnsaved = true;
             EditorSceneManager.MarkSceneDirty(t.gameObject.scene);
-            return coords.Count;
+        }
+
+        // cập nhật material SDF theo danh sách texture mới của Unity Terrain
+        public static void SyncLayers(Terrain bt)
+        {
+            foreach (var t in SdfTerrainTools.All<SdfTerrain>())
+            {
+                if (t.BaseTerrain != bt) continue;
+                var mat = LayerMaterial(t, bt);
+                if (!mat || t.Material == mat) continue;
+                var so = new SerializedObject(t);
+                so.FindProperty("_material").objectReferenceValue = mat;
+                so.ApplyModifiedProperties();
+            }
+        }
+
+        // có vùng SDF nào đang lấy màu từ Unity Terrain này không
+        public static bool HasLinked(Terrain bt)
+        {
+            foreach (var t in SdfTerrainTools.All<SdfTerrain>())
+            {
+                if (t.BaseTerrain == bt) return true;
+            }
+            return false;
         }
 
         // đánh dấu chunk chạm vào shape có trong a mà không còn y nguyên trong b

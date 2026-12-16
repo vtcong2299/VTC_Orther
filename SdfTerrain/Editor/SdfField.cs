@@ -46,7 +46,7 @@ namespace Vtcong.Sdf.Editor
         public Vector4 HoleLocal;
 
         // lấy mọi shape trong scene chạm vùng terrain, quy về local của terrain, shape đắp đứng trước
-        public static SdfField From(SdfTerrain terrain, float margin, SdfShape[] all)
+        public static SdfField From(SdfTerrain terrain, float margin, SdfShape[] all, bool isLoadBase = true)
         {
             var half = terrain.Size * 0.5f;
             var list = new List<SdfShapeData>(all.Length);
@@ -71,12 +71,12 @@ namespace Vtcong.Sdf.Editor
                 IsCloseEdges = terrain.IsCloseEdges,
                 CloseHalf = new Vector3(terrain.Size.x * 0.5f - terrain.VoxelSize * 1.01f, Far, terrain.Size.z * 0.5f - terrain.VoxelSize * 1.01f),
             };
-            if (terrain.BaseTerrain) field.LoadHeights(terrain, margin);
+            if (isLoadBase && terrain.BaseTerrain) field.LoadHeights(terrain, margin);
             return field;
         }
 
         // chép độ cao Unity Terrain quanh vùng SDF (toạ độ local), tắt tường bao
-        private void LoadHeights(SdfTerrain terrain, float margin)
+        public void LoadHeights(SdfTerrain terrain, float margin)
         {
             var bt = terrain.BaseTerrain;
             var td = bt.terrainData;
@@ -109,26 +109,35 @@ namespace Vtcong.Sdf.Editor
             HasGround = true;
             IsCloseEdges = false;
 
-            var ares = td.alphamapResolution;
-            var asx = size.x / (ares - 1);
-            var asz = size.z / (ares - 1);
-            var ax0 = Mathf.Clamp(Mathf.FloorToInt((origin.x - half.x - tpos.x) / asx), 0, ares - 1);
-            var ax1 = Mathf.Clamp(Mathf.CeilToInt((origin.x + half.x - tpos.x) / asx), 0, ares - 1);
-            var az0 = Mathf.Clamp(Mathf.FloorToInt((origin.z - half.z - tpos.z) / asz), 0, ares - 1);
-            var az1 = Mathf.Clamp(Mathf.CeilToInt((origin.z + half.z - tpos.z) / asz), 0, ares - 1);
-            if (td.alphamapLayers > 0 && ax1 > ax0 && az1 > az0)
-            {
-                Splat = td.GetAlphamaps(ax0, az0, ax1 - ax0 + 1, az1 - az0 + 1);
-                SX0 = tpos.x + ax0 * asx - origin.x;
-                SZ0 = tpos.z + az0 * asz - origin.z;
-                SStepX = asx;
-                SStepZ = asz;
-            }
+            LoadSplat(terrain, new Rect(-half.x, -half.z, half.x * 2f, half.z * 2f));
 
             var r = terrain.HoleRect;
             var cellX = size.x / td.holesResolution;
             var cellZ = size.z / td.holesResolution;
             HoleLocal = new Vector4(tpos.x + r.xMin * cellX - origin.x, tpos.z + r.yMin * cellZ - origin.z, tpos.x + r.xMax * cellX - origin.x, tpos.z + r.yMax * cellZ - origin.z);
+        }
+
+        // chép lớp sơn Unity Terrain trong vùng xz local của terrain SDF
+        private void LoadSplat(SdfTerrain terrain, Rect local)
+        {
+            var bt = terrain.BaseTerrain;
+            var td = bt.terrainData;
+            var size = td.size;
+            var tpos = bt.GetPosition();
+            var origin = terrain.transform.position;
+            var ares = td.alphamapResolution;
+            var asx = size.x / (ares - 1);
+            var asz = size.z / (ares - 1);
+            var ax0 = Mathf.Clamp(Mathf.FloorToInt((origin.x + local.xMin - tpos.x) / asx), 0, ares - 1);
+            var ax1 = Mathf.Clamp(Mathf.CeilToInt((origin.x + local.xMax - tpos.x) / asx), 0, ares - 1);
+            var az0 = Mathf.Clamp(Mathf.FloorToInt((origin.z + local.yMin - tpos.z) / asz), 0, ares - 1);
+            var az1 = Mathf.Clamp(Mathf.CeilToInt((origin.z + local.yMax - tpos.z) / asz), 0, ares - 1);
+            if (td.alphamapLayers == 0 || ax1 <= ax0 || az1 <= az0) return;
+            Splat = td.GetAlphamaps(ax0, az0, ax1 - ax0 + 1, az1 - az0 + 1);
+            SX0 = tpos.x + ax0 * asx - origin.x;
+            SZ0 = tpos.z + az0 * asz - origin.z;
+            SStepX = asx;
+            SStepZ = asz;
         }
 
         // tỉ lệ 4 lớp sơn của Unity Terrain tại (x, z) local, không gắn terrain thì toàn lớp 0

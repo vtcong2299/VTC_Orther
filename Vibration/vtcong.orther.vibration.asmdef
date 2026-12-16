@@ -1,0 +1,19 @@
+{
+    "name": "vtcong.orther.vibration",
+    "rootNamespace": "",
+    "references": [
+        "MoreMountains.NiceVibrations",
+        "MoreMountains.NiceVibrations.Haptics"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "VTC_NICEVIBRATIONS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

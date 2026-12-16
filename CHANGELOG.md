@@ -1,5 +1,36 @@
 # Changelog
 
+## [1.14.0] - 2026-12-16
+
+### Added
+- `Vibration`: `VibrationData` gọi Nice Vibrations theo kiểu rung (`VibrationData.Play(VibraType.mild)`), bật/tắt bằng
+  `VibrationData.IsOn`. Chỉ biên dịch khi project có Nice Vibrations (define `VTC_NICEVIBRATIONS` tự bật/tắt).
+- Menu **VTC > Vibration Data**: tạo, tìm và chuyển asset rung vào `Assets/Resources`.
+- SDF Terrain Painter thành cửa sổ **Map Painter** 3 tab: Địa hình, Texture, Object.
+- Tab **Texture**: bảng texture kéo thả (ảnh, Terrain Layer, folder), sơn lên Unity Terrain bằng cọ tròn (cỡ, độ đậm, độ
+  mềm mép), chỉnh độ lặp, phủ kín terrain, tạo Unity Terrain mới.
+- Vùng SDF hiện đủ 8 lớp sơn của Unity Terrain (trước đây 4). Shader đọc thẳng alphamap của terrain theo từng điểm ảnh nên
+  sơn hiện ngay trên SDF, không phải dựng lại mesh hay tô lại màu đỉnh.
+- Giao diện Map Painter mới cho người ít dùng Unity: tab bo tròn có màu, thẻ đánh số bước, ô ảnh lớn có dấu ✓, nút
+  **BẮT ĐẦU VẼ** ghim dưới đáy (đỏ nhấp nháy **DỪNG VẼ** khi đang vẽ). Cỡ cọ, độ đậm, vùng rải, độ dày và to nhỏ chọn
+  bằng nút nhanh; số chính xác nằm trong **Tinh chỉnh**.
+- Tab Địa hình chọn cỡ vùng SDF trước khi tạo (32 / 64 / 96 / 128 m hoặc số X, Z), và đổi cỡ vùng đang chọn trong Hierarchy.
+- Tab Địa hình lúc đang vẽ: lăn chuột đổi cỡ hình, `Ctrl` + lăn xoay 15°, trước khi click đặt.
+- 10 preset góc cạnh: `Ridge`, `Spike`, `Terrace`, `Butte`, `RockCluster`, `Ramp`, `CliffWall` (đắp), `Trench`, `SquarePit`
+  (khoét), `Canyon` (combo).
+- Tab Địa hình có ảnh 3D thu nhỏ cho từng hình khối, dựng từ chính SDF của preset (cả preset riêng của project).
+- Tab **Object**: bảng prefab/model kéo thả, đặt từng cái hoặc giữ chuột rải theo cỡ cọ, mật độ, khoảng cách tối thiểu; phóng
+  to, tỉ lệ và xoay ngẫu nhiên, nghiêng theo dốc, lún xuống đất; chọn nhiều để rải lẫn; `Shift` để xoá.
+- Bảng và thông số cọ lưu ở `Assets/SdfTerrain/MapPalette.asset`. Phím `[` `]` đổi cỡ cọ, mỗi nét là 1 lần Undo.
+- Nút gắn Unity Terrain cho vùng SDF nền phẳng để sơn texture được.
+
+### Fixed
+- Shader `VTC/SDF Terrain Triplanar` không nhận ánh sáng Mặt Trời khi URP chạy Forward+, nên vùng SDF tối hơn Unity Terrain
+  bên cạnh. Thêm đủ keyword của URP 17 và pass `DepthNormals` cho SSAO.
+- Kéo vùng SDF bị giật: mỗi 0.12 giây lúc kéo tool dựng lại toàn bộ chunk và đục lại lỗ terrain. Giờ chờ thả chuột mới dựng.
+- Sơn texture không còn dựng lại mesh và collider SDF ở mỗi nét, hết giật khi vẽ.
+- Live preview không đọc lại độ cao và lớp sơn của Unity Terrain khi không có shape nào đổi, hết tạo rác bộ nhớ mỗi 0.12 giây.
+
 ## [1.13.0] - 2026-12-14
 
 ### Added
