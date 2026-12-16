@@ -34,18 +34,19 @@ namespace Vtcong.Sdf.Editor
             TerrainCallbacks.heightmapChanged += (_, _, _) => _heightVersion++;
         }
 
-        // gắn terrain SDF vào Unity Terrain: nền theo độ cao terrain, chỉnh cao độ và bề dày vùng
-        public static void Link(SdfTerrain t, Terrain baseTerrain)
+        // gắn terrain SDF vào Unity Terrain: nền theo độ cao terrain, height > 0 thì nới phần trên cho đủ cao
+        public static void Link(SdfTerrain t, Terrain baseTerrain, float height = 0f)
         {
             Undo.RecordObjects(new Object[] { t, t.transform }, "Link SDF Terrain");
             t.transform.rotation = Quaternion.identity;
             var p = t.transform.position;
             HeightRange(baseTerrain, p, t.Size * 0.5f, out var min, out var max);
-            t.transform.position = new Vector3(p.x, (min + max) * 0.5f, p.z);
+            var h = Mathf.Max(Mathf.Ceil(max - min + 20f), height);
+            t.transform.position = new Vector3(p.x, min - 10f + h * 0.5f, p.z);
 
             var so = new SerializedObject(t);
             so.FindProperty("_baseTerrain").objectReferenceValue = baseTerrain;
-            so.FindProperty("_size").vector3Value = new Vector3(t.Size.x, Mathf.Ceil(max - min + 20f), t.Size.z);
+            so.FindProperty("_size").vector3Value = new Vector3(t.Size.x, h, t.Size.z);
             var mat = LayerMaterial(t, baseTerrain);
             if (mat) so.FindProperty("_material").objectReferenceValue = mat;
             so.ApplyModifiedProperties();

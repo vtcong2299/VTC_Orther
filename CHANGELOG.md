@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.14.1] - 2026-12-16
+
+### Added
+- Map Painter thêm tab **Nặn đất**: nâng, hạ, làm mịn, san phẳng Unity Terrain bằng cọ tròn (cỡ, độ mạnh, độ mềm mép).
+  `Shift` làm ngược nâng/hạ, mỗi nét là một bước Undo.
+- Tab Địa hình chọn chiều cao trục Y của vùng SDF (24 / 48 / 80 / 128 m hoặc số Y), cả lúc tạo và khi đổi cỡ vùng đang chọn.
+  Vùng gắn Unity Terrain giữ đáy cũ, phần cao thêm nằm phía trên.
+
+### Fixed
+- Kéo texture, Terrain Layer, prefab, model hoặc folder vào bảng Map Painter không thêm được gì: lúc thả bị bỏ qua. Lúc rê qua
+  bảng cũng không còn tạo sẵn file Terrain Layer.
+
 ## [1.14.0] - 2026-12-16
 
 ### Added

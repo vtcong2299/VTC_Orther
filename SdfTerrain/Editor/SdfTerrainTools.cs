@@ -172,18 +172,18 @@ namespace Vtcong.Sdf.Editor
             return SurfacePoint(new Ray(cam.position, cam.forward));
         }
 
-        // đổi cỡ vùng SDF theo X, Z (mét), đục lại lỗ trên Unity Terrain và dựng lại chunk
-        public static void ResizeTerrain(SdfTerrain t, Vector2 size)
+        // đổi cỡ vùng SDF theo X, Y (cao), Z (mét), đục lại lỗ trên Unity Terrain và dựng lại chunk
+        public static void ResizeTerrain(SdfTerrain t, Vector3 size)
         {
             var so = new SerializedObject(t);
-            so.FindProperty("_size").vector3Value = new Vector3(Mathf.Max(size.x, 4f), t.Size.y, Mathf.Max(size.y, 4f));
+            so.FindProperty("_size").vector3Value = new Vector3(Mathf.Max(size.x, 4f), Mathf.Max(size.y, 4f), Mathf.Max(size.z, 4f));
             so.ApplyModifiedProperties();
-            if (t.BaseTerrain) SdfTerrainBaker.Link(t, t.BaseTerrain);
+            if (t.BaseTerrain) SdfTerrainBaker.Link(t, t.BaseTerrain, size.y);
             else SdfTerrainBaker.Refresh(t, true);
         }
 
-        // tạo terrain mới tại điểm, size là cỡ X, Z (mét, 0 = mặc định); gắn vào DefaultBase hoặc Unity Terrain bên dưới, làm con DefaultParent
-        public static SdfTerrain CreateTerrain(Vector3 groundPoint, Vector2 size = default)
+        // tạo terrain mới tại điểm, size là cỡ X, Y (cao), Z (mét, 0 = mặc định); gắn vào DefaultBase hoặc Unity Terrain bên dưới, làm con DefaultParent
+        public static SdfTerrain CreateTerrain(Vector3 groundPoint, Vector3 size = default)
         {
             var baseTerrain = DefaultBase ? DefaultBase : UnityTerrainAt(groundPoint);
             if (baseTerrain && UnityTerrainAt(groundPoint) != baseTerrain) groundPoint = baseTerrain.GetPosition() + baseTerrain.terrainData.size * 0.5f;
@@ -195,10 +195,10 @@ namespace Vtcong.Sdf.Editor
             var so = new SerializedObject(t);
             var mat = DefaultMaterial();
             if (mat) so.FindProperty("_material").objectReferenceValue = mat;
-            if (size.x > 0f && size.y > 0f) so.FindProperty("_size").vector3Value = new Vector3(size.x, t.Size.y, size.y);
+            if (size.x > 0f && size.z > 0f) so.FindProperty("_size").vector3Value = new Vector3(size.x, size.y > 0f ? size.y : t.Size.y, size.z);
             so.ApplyModifiedPropertiesWithoutUndo();
             Undo.RegisterCreatedObjectUndo(go, "Create SDF Terrain");
-            if (baseTerrain) SdfTerrainBaker.Link(t, baseTerrain);
+            if (baseTerrain) SdfTerrainBaker.Link(t, baseTerrain, size.y);
             else SdfTerrainBaker.Refresh(t, true);
             return t;
         }

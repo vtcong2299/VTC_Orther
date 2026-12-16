@@ -54,7 +54,7 @@ namespace Vtcong.Sdf.Editor
                 else if (click == 1) ShowMenu(i);
             }
             MapGui.AddSlot(MapGui.CellRect(area, Palette.Layers.Count, cols, cell), "Kéo ảnh vào");
-            var dropped = MapGui.Drop(area, ToLayer, "t:Texture2D t:TerrainLayer");
+            var dropped = MapGui.Drop(area, o => o is Texture2D || o is TerrainLayer, ToLayer, "t:Texture2D t:TerrainLayer");
             if (dropped != null) Add(dropped);
             MapGui.EndCard();
 

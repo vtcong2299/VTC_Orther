@@ -275,18 +275,23 @@ Menu **VTC > Collider Setup** đoán hình dạng từng mesh rồi gắn collid
 
 Cần Odin Inspector. Project không có Odin thì phần này tự bỏ qua, không lỗi biên dịch.
 
-### Vẽ map: địa hình, texture, object
+### Vẽ map: địa hình, nặn đất, texture, object
 
-Menu **VTC > SDF Terrain Painter** (`Ctrl+Shift+T`) mở cửa sổ **Map Painter** có 3 tab. Ở mọi tab: chọn thứ cần vẽ, bấm
+Menu **VTC > SDF Terrain Painter** (`Ctrl+Shift+T`) mở cửa sổ **Map Painter** có 4 tab. Ở mọi tab: chọn thứ cần vẽ, bấm
 **BẮT ĐẦU VẼ** ở đáy cửa sổ rồi vẽ trong Scene view; bấm **DỪNG VẼ** hoặc `Esc` để tắt. Dòng dưới nút nhắc việc cần làm.
 Cỡ cọ, độ đậm, vùng rải, độ dày, to nhỏ chọn bằng nút nhanh; số chính xác nằm trong mục **Tinh chỉnh**.
 
-- **Địa hình**: chọn **Cỡ vùng** (Nhỏ 32 m, Vừa 64 m, Lớn 96 m, Rất lớn 128 m, hoặc số chính xác X/Z) rồi bấm **Tạo vùng SDF
-  mới**. Đang chọn một vùng SDF trong Hierarchy thì nút cỡ đổi cỡ chính vùng đó (lỗ trên Unity Terrain đục lại theo).
+- **Địa hình**: chọn **Cỡ vùng** (Nhỏ 32 m, Vừa 64 m, Lớn 96 m, Rất lớn 128 m) và **Chiều cao** trục Y (Thấp 24 m, Vừa 48 m,
+  Cao 80 m, Rất cao 128 m), hoặc số chính xác X / Y / Z, rồi bấm **Tạo vùng SDF mới**. Vùng gắn Unity Terrain luôn cao hơn độ
+  chênh của đất bên dưới 20 m; đáy vùng nằm dưới chỗ thấp nhất 10 m, phần cao thêm nằm phía trên để đắp núi cao. Đang chọn một vùng SDF trong Hierarchy thì nút cỡ đổi cỡ chính vùng đó (lỗ trên Unity Terrain đục lại theo).
   Mỗi hình khối có ảnh 3D thu nhỏ. Chọn hình rồi click lên đất, hoặc kéo thả vào Scene view. Lúc đang vẽ: lăn chuột đổi to
   nhỏ (mỗi nấc 10%), `Ctrl` + lăn xoay 15°, khung xem trước trong Scene đổi theo. Ngoài các hình tròn mềm còn có nhóm góc
   cạnh: Sống núi, Chóp nhọn, Bậc thang, Núi bàn, Cụm đá góc, Dốc thẳng, Vách đá, Rãnh vuông, Hố vuông, Hẻm núi.
   Kéo một vùng SDF sang chỗ khác: mesh chỉ dựng lại khi thả chuột, không dựng lại liên tục lúc kéo.
+- **Nặn đất**: nặn thẳng Unity Terrain như công cụ có sẵn của Unity. Chọn **Kiểu nặn**: **Nâng**, **Hạ**, **Làm mịn** (bớt gồ
+  ghề), **San phẳng** (về độ cao chỗ bắt đầu bấm). Giữ chuột trái kéo để nặn; `Shift` đổi Nâng thành Hạ và ngược lại. **Cỡ cọ**
+  S 4 m, M 8 m, L 16 m, XL 32 m; **Mỗi lần quét** nâng/hạ 5, 15 hoặc 40 cm. **Tinh chỉnh** có số chính xác và độ mềm mép.
+  Mỗi nét kéo là một bước `Ctrl+Z`. Thả chuột thì collider và vùng SDF nằm trên terrain cập nhật theo độ cao mới.
 - **Texture**: kéo ảnh, Terrain Layer hoặc cả folder vào bảng. Ảnh được đổi thành Terrain Layer trong
   `Assets/SdfTerrain/Layers`. Chọn 1 texture, giữ chuột trái kéo để sơn lên Unity Terrain; vùng SDF bên trên tự lấy màu theo.
   Chọn **Cỡ cọ** (S 2 m, M 5 m, L 10 m, XL 16 m) và **Độ đậm**; **Tinh chỉnh** có thêm độ mềm mép và độ lặp của texture.

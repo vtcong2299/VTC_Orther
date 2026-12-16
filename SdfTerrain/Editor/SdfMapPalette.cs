@@ -30,6 +30,10 @@ namespace Vtcong.Sdf.Editor
         public float ObjectRadius = 4f;
         public int ObjectCount = 3;
         public bool IsScatter = true;
+        public int SculptMode;
+        public float SculptRadius = 8f;
+        public float SculptStrength = 0.15f;
+        public float SculptSoftness = 0.7f;
 
         // bảng của project, chưa có file thì tạo tạm trong bộ nhớ
         public static SdfMapPalette Load()

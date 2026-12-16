@@ -71,7 +71,7 @@ namespace Vtcong.Sdf.Editor
             }
             if (isLoading) window.Repaint();
             MapGui.AddSlot(MapGui.CellRect(area, Palette.Objects.Count, cols, cell), "Kéo model vào");
-            var dropped = MapGui.Drop(area, ToPrefab, "t:GameObject");
+            var dropped = MapGui.Drop(area, o => ToPrefab(o), ToPrefab, "t:GameObject");
             if (dropped != null) Add(dropped);
             MapGui.EndCard();
 

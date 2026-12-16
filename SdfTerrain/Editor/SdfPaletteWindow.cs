@@ -11,11 +11,15 @@ namespace Vtcong.Sdf.Editor
         private const float ScaleStep = 1.1f;
         private const float YawStep = 15f;
         private const int ShapeTab = 0;
-        private const int TextureTab = 1;
-        private static readonly Color[] TabColors = { MapGui.ShapeColor, MapGui.TextureColor, MapGui.ObjectColor };
+        private const int SculptTab = 1;
+        private const int TextureTab = 2;
+        private static readonly Color[] TabColors = { MapGui.ShapeColor, MapGui.SculptColor, MapGui.TextureColor, MapGui.ObjectColor };
         private static readonly float[] AreaSizes = { 32f, 64f, 96f, 128f };
         private static readonly string[] AreaNames = { "Nhỏ", "Vừa", "Lớn", "Rất lớn" };
         private static readonly string[] AreaSubs = { "32 m", "64 m", "96 m", "128 m" };
+        private static readonly float[] AreaHeights = { 24f, 48f, 80f, 128f };
+        private static readonly string[] HeightNames = { "Thấp", "Vừa", "Cao", "Rất cao" };
+        private static readonly string[] HeightSubs = { "24 m", "48 m", "80 m", "128 m" };
         private static readonly Color EraseColor = new(1f, 0.35f, 0.3f);
         private static readonly Color BrushColor = new(0.35f, 0.8f, 1f);
         private static GUIContent[] _tabs;
@@ -31,13 +35,14 @@ namespace Vtcong.Sdf.Editor
         [SerializeField] private bool _isSetupOpen;
         [SerializeField] private bool _isSizeOpen;
         [SerializeField] private bool _isAreaOpen;
-        [SerializeField] private Vector2 _newSize = new(64f, 64f);
+        [SerializeField] private Vector3 _newSize = new(64f, 24f, 64f);
         [SerializeField] private Terrain _baseRef;
         [SerializeField] private Transform _parentRef;
         [SerializeField] private List<string> _sizeKeys = new();
         [SerializeField] private List<Vector3> _sizeValues = new();
         [SerializeField] private bool _isRandomYaw;
         [SerializeField] private float _yaw;
+        [SerializeField] private MapSculptPainter _sculpt = new();
         [SerializeField] private MapTexturePainter _texture = new();
         [SerializeField] private MapObjectPainter _objects = new();
         private SdfMapPalette _palette;
@@ -106,6 +111,7 @@ namespace Vtcong.Sdf.Editor
             Scan(SdfTerrainTools.ProjectPresetFolder);
             if (!_palette || !AssetDatabase.Contains(_palette)) _palette = SdfMapPalette.Load();
             _palette.Clean();
+            _sculpt.Palette = _palette;
             _texture.Palette = _palette;
             _objects.Palette = _palette;
         }
@@ -130,7 +136,7 @@ namespace Vtcong.Sdf.Editor
         }
 
         // cọ đang dùng của tab texture / object
-        private IMapBrush Brush => _tab == TextureTab ? _texture : _objects;
+        private IMapBrush Brush => _tab == SculptTab ? _sculpt : _tab == TextureTab ? _texture : _objects;
 
         // vẽ cửa sổ: tab, nút bật vẽ, nội dung tab
         private void OnGUI()
@@ -139,6 +145,7 @@ namespace Vtcong.Sdf.Editor
             _tabs ??= new[]
             {
                 new GUIContent(" Địa hình", EditorGUIUtility.IconContent("Terrain Icon").image, "Đắp ụ, khoét hang hầm bằng shape SDF"),
+                new GUIContent(" Nặn đất", EditorGUIUtility.IconContent("TerrainInspector.TerrainToolRaise").image, "Nâng, hạ, làm mịn, san phẳng Unity Terrain"),
                 new GUIContent(" Texture", EditorGUIUtility.IconContent("Texture Icon").image, "Sơn texture lên mặt đất"),
                 new GUIContent(" Object", EditorGUIUtility.IconContent("Prefab Icon").image, "Đặt và rải cây, cỏ, hoa, đá..."),
             };
@@ -152,6 +159,7 @@ namespace Vtcong.Sdf.Editor
 
             _scroll = EditorGUILayout.BeginScrollView(_scroll, GUILayout.ExpandHeight(true));
             if (_tab == ShapeTab) DrawShapeTab();
+            else if (_tab == SculptTab) _sculpt.DrawGui(this);
             else if (_tab == TextureTab) _texture.DrawGui(this);
             else _objects.DrawGui(this);
             EditorGUILayout.Space(4);
@@ -168,7 +176,7 @@ namespace Vtcong.Sdf.Editor
             if (isPaint != _isPaint) SetPaint(isPaint);
             var isReady = _tab == ShapeTab ? _selected : Brush.IsReady;
             var text = _tab == ShapeTab ? !_selected ? "Chọn 1 hình ở trên rồi bấm nút này" : _isPaint ? "Lăn chuột: to nhỏ · Ctrl + lăn: xoay · Click lên đất để đặt" : $"Sẽ đặt {Label(_selected.name)}"
-                : _tab == TextureTab ? _texture.FootText(_isPaint) : _objects.FootText(_isPaint);
+                : _tab == SculptTab ? _sculpt.FootText(_isPaint) : _tab == TextureTab ? _texture.FootText(_isPaint) : _objects.FootText(_isPaint);
             MapGui.FootHint(text, _isPaint && !isReady);
             MapGui.EndFooter();
         }
@@ -217,7 +225,7 @@ namespace Vtcong.Sdf.Editor
         {
             MapGui.BeginCard(1, "Vùng SDF", null, MapGui.ShapeColor);
             DrawAreaSize();
-            if (MapGui.Button($"+ Tạo vùng SDF mới  ({_newSize.x:0} × {_newSize.y:0} m)", MapGui.ShapeColor, 36f, "Tạo SDF Terrain ở tâm Scene view, gắn vào Unity Terrain nền và Parent bên dưới")) Selection.activeGameObject = SdfTerrainTools.CreateTerrain(SdfTerrainTools.SceneViewCenterPoint(), _newSize).gameObject;
+            if (MapGui.Button($"+ Tạo vùng SDF mới  ({_newSize.x:0} × {_newSize.z:0}, cao {_newSize.y:0} m)", MapGui.ShapeColor, 36f, "Tạo SDF Terrain ở tâm Scene view, gắn vào Unity Terrain nền và Parent bên dưới")) Selection.activeGameObject = SdfTerrainTools.CreateTerrain(SdfTerrainTools.SceneViewCenterPoint(), _newSize).gameObject;
             EditorGUILayout.BeginHorizontal();
             MapGui.Note($"Đã có {SdfTerrainTools.All<SdfTerrain>().Length} vùng.");
             if (MapGui.Link("Bake tất cả", "Dựng lại toàn bộ chunk của mọi SDF Terrain rồi ghi mesh xuống asset. Chỉ cần khi tắt Live Preview hoặc mesh bị lệch."))
@@ -250,20 +258,25 @@ namespace Vtcong.Sdf.Editor
         private void DrawAreaSize()
         {
             var area = Selection.activeGameObject ? Selection.activeGameObject.GetComponentInParent<SdfTerrain>() : null;
-            var size = area ? new Vector2(area.Size.x, area.Size.z) : _newSize;
-            MapGui.Label(area ? $"Cỡ vùng đang chọn '{area.name}'  ({size.x:0} × {size.y:0} m)" : "Cỡ vùng mới (ngang × dọc)");
+            var size = area ? area.Size : _newSize;
+            MapGui.Label(area ? $"Cỡ vùng đang chọn '{area.name}'  ({size.x:0} × {size.z:0}, cao {size.y:0} m)" : "Cỡ vùng mới (ngang × dọc)");
             var pick = MapGui.Chips(AreaIndex(size), AreaNames, AreaSubs, MapGui.ShapeColor);
-            var next = pick >= 0 ? new Vector2(AreaSizes[pick], AreaSizes[pick]) : size;
+            var next = pick >= 0 ? new Vector3(AreaSizes[pick], size.y, AreaSizes[pick]) : size;
+            MapGui.Label("Chiều cao (trục Y)");
+            var high = MapGui.Chips(MapGui.Match(size.y, AreaHeights), HeightNames, HeightSubs, MapGui.ShapeColor);
+            if (high >= 0) next.y = AreaHeights[high];
             _isAreaOpen = MapGui.Fold(_isAreaOpen, "Tinh chỉnh cỡ (số chính xác)");
             if (_isAreaOpen)
             {
                 var labelWidth = EditorGUIUtility.labelWidth;
-                EditorGUIUtility.labelWidth = 76f;
+                EditorGUIUtility.labelWidth = 52f;
                 EditorGUILayout.BeginHorizontal();
-                next.x = Mathf.Max(4f, EditorGUILayout.DelayedFloatField("Ngang X (m)", next.x));
-                next.y = Mathf.Max(4f, EditorGUILayout.DelayedFloatField("Dọc Z (m)", next.y));
+                next.x = Mathf.Max(4f, EditorGUILayout.DelayedFloatField("X (m)", next.x));
+                next.y = Mathf.Max(4f, EditorGUILayout.DelayedFloatField("Cao Y", next.y));
+                next.z = Mathf.Max(4f, EditorGUILayout.DelayedFloatField("Z (m)", next.z));
                 EditorGUILayout.EndHorizontal();
                 EditorGUIUtility.labelWidth = labelWidth;
+                MapGui.Note("Vùng gắn Unity Terrain luôn cao hơn độ chênh của đất bên dưới 20 m. Phần cao thêm nằm phía trên, để đắp núi cao.");
             }
             if (next == size) return;
             if (!area)
@@ -276,7 +289,7 @@ namespace Vtcong.Sdf.Editor
         }
 
         // chip cỡ vùng khớp với cỡ vuông đang có, -1 nếu không khớp
-        private static int AreaIndex(Vector2 size) => Mathf.Approximately(size.x, size.y) ? MapGui.Match(size.x, AreaSizes) : -1;
+        private static int AreaIndex(Vector3 size) => Mathf.Approximately(size.x, size.z) ? MapGui.Match(size.x, AreaSizes) : -1;
 
         // dòng hình đang chọn, xoay ngẫu nhiên và kích thước XYZ (mét) trong "Tinh chỉnh"
         private void DrawSelectedSize()
@@ -420,7 +433,7 @@ namespace Vtcong.Sdf.Editor
                 case EventType.Repaint:
                     if (_hasBrushPoint) DrawBrush(brush);
                     DrawHint(view, !brush.IsReady ? "Chọn texture / object trong cửa sổ Map Painter trước"
-                        : _tab == TextureTab && _hasBrushPoint && !SdfTerrainTools.UnityTerrainAt(_brushPoint) ? "⚠ Dưới cọ không có Unity Terrain nên không sơn được. Xem nút ở tab Texture"
+                        : (_tab == TextureTab || _tab == SculptTab) && _hasBrushPoint && !SdfTerrainTools.UnityTerrainAt(_brushPoint) ? "⚠ Dưới cọ không có Unity Terrain nên không vẽ được"
                         : brush.Hint);
                     break;
             }
@@ -446,7 +459,8 @@ namespace Vtcong.Sdf.Editor
             var radius = brush.IsRadiusShown ? brush.Radius : isErase ? 1f : 0.3f;
             Handles.color = color;
             Handles.DrawWireDisc(_brushPoint, _brushNormal, radius, 2f);
-            if (_tab == TextureTab) Handles.DrawWireDisc(_brushPoint, _brushNormal, radius * (1f - _palette.TextureSoftness), 1f);
+            var soft = _tab == TextureTab ? _palette.TextureSoftness : _tab == SculptTab ? _palette.SculptSoftness : -1f;
+            if (soft >= 0f) Handles.DrawWireDisc(_brushPoint, _brushNormal, radius * (1f - soft), 1f);
             color.a = 0.12f;
             Handles.color = color;
             Handles.DrawSolidDisc(_brushPoint, _brushNormal, radius);

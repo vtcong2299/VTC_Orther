@@ -25,6 +25,7 @@ namespace Vtcong.Sdf.Editor
         public const float Gap = 8f;
         private const float CellRadius = 12f;
         public static readonly Color ShapeColor = new(0.3f, 0.69f, 0.31f);
+        public static readonly Color SculptColor = new(0.55f, 0.42f, 0.85f);
         public static readonly Color TextureColor = new(0.93f, 0.55f, 0.2f);
         public static readonly Color ObjectColor = new(0.18f, 0.7f, 0.76f);
         public static readonly Color PrimaryColor = new(0.24f, 0.55f, 0.99f);
@@ -310,12 +311,13 @@ namespace Vtcong.Sdf.Editor
             GUI.Label(r, "+\n" + text, _addStyle);
         }
 
-        // nhận asset (hoặc folder) kéo vào vùng; trả về danh sách hợp lệ lúc thả, null khi chưa thả
-        public static List<Object> Drop(Rect area, Func<Object, Object> convert, string folderFilter)
+        // nhận asset (hoặc folder) kéo vào vùng: lúc rê chỉ kiểm tra bằng canUse, lúc thả mới convert; trả về danh sách lúc thả, null khi chưa thả
+        public static List<Object> Drop(Rect area, Func<Object, bool> canUse, Func<Object, Object> convert, string folderFilter)
         {
             var e = Event.current;
             if ((e.type != EventType.DragUpdated && e.type != EventType.DragPerform) || !area.Contains(e.mousePosition)) return null;
-            var list = new List<Object>();
+            var isPerform = e.type == EventType.DragPerform;
+            var sources = new List<Object>();
             foreach (var o in DragAndDrop.objectReferences)
             {
                 var path = AssetDatabase.GetAssetPath(o);
@@ -323,18 +325,23 @@ namespace Vtcong.Sdf.Editor
                 {
                     foreach (var guid in AssetDatabase.FindAssets(folderFilter, new[] { path }))
                     {
-                        var c = convert(AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GUIDToAssetPath(guid)));
-                        if (c && !list.Contains(c)) list.Add(c);
+                        var c = AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GUIDToAssetPath(guid));
+                        if (canUse(c)) sources.Add(c);
                     }
                     continue;
                 }
-                var one = convert(o);
-                if (one && !list.Contains(one)) list.Add(one);
+                if (canUse(o)) sources.Add(o);
             }
-            DragAndDrop.visualMode = list.Count > 0 ? DragAndDropVisualMode.Copy : DragAndDropVisualMode.Rejected;
+            DragAndDrop.visualMode = sources.Count > 0 ? DragAndDropVisualMode.Copy : DragAndDropVisualMode.Rejected;
             e.Use();
-            if (e.type != EventType.DragPerform || list.Count == 0) return null;
+            if (!isPerform || sources.Count == 0) return null;
             DragAndDrop.AcceptDrag();
+            var list = new List<Object>();
+            foreach (var o in sources)
+            {
+                var c = convert(o);
+                if (c && !list.Contains(c)) list.Add(c);
+            }
             return list;
         }
 
