@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.16.3] - 2026-12-17
+
+### Fixed
+- Assembly `vtcong.orther.ui` (EdgeSlide, HighlightPanel, UIAnim...) giờ biên dịch cả ở project dùng `com.nabagame.ui`
+  thay cho `com.vtcong.ui`. Trước đây Unity bỏ qua cả assembly nên không gắn được các script này vào object.
+
 ## [1.16.2] - 2026-12-17
 
 ### Added

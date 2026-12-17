@@ -1,6 +1,9 @@
 using System;
 using Sirenix.OdinInspector;
 using UnityEngine;
+#if !VTC_UI
+using NabaGame.UI;
+#endif
 
 namespace Vtcong.Core
 {

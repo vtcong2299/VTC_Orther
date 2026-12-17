@@ -4,6 +4,11 @@ using DG.Tweening;
 using Sirenix.OdinInspector;
 using UnityEngine;
 using Vtcong.Core;
+#if VTC_UI
+using UiTween = Vtcong.Core.Tweening.DOTweenModuleUI;
+#else
+using UiTween = NabaGame.UI.DOTweenModuleUI;
+#endif
 
 namespace NabaGame.UI
 {
@@ -202,7 +207,7 @@ namespace NabaGame.UI
                 // gọi thẳng bản DOTweenModuleUI của package: project có module DOTween gốc thì dạng
                 // extension có thể bị CS0121 ambiguous
                 seq.Insert(step * (show ? item.ReverseOrder : item.Order),
-                    Vtcong.Core.Tweening.DOTweenModuleUI.DOAnchorPos(item.Target, target, time)
+                    UiTween.DOAnchorPos(item.Target, target, time)
                         .SetEase(show ? inEase : outEase));
             }
 

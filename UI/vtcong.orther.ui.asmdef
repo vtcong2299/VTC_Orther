@@ -4,7 +4,8 @@
     "references": [
         "UnityEngine.UI",
         "Unity.TextMeshPro",
-        "vtcong.ui.runtime"
+        "vtcong.ui.runtime",
+        "com.nabagame.ui.runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -13,7 +14,7 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [
-        "VTC_UI",
+        "VTC_UI || NABA_UI",
         "ODIN_INSPECTOR"
     ],
     "versionDefines": [
@@ -21,6 +22,11 @@
             "name": "com.vtcong.ui",
             "expression": "",
             "define": "VTC_UI"
+        },
+        {
+            "name": "com.nabagame.ui",
+            "expression": "",
+            "define": "NABA_UI"
         }
     ],
     "noEngineReferences": false

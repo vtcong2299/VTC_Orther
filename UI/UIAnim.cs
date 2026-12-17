@@ -3,7 +3,9 @@ using DG.Tweening;
 using Sirenix.OdinInspector;
 using UnityEngine;
 using Vtcong.Core;
+#if VTC_UI
 using Vtcong.Core.Tweening;
+#endif
 using Random = UnityEngine.Random;
 
 #if UNITY_EDITOR

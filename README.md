@@ -25,7 +25,7 @@ Phần nào thiếu package phụ thuộc thì tự bỏ qua, không lỗi biên
 
 | Thư mục | Assembly | Cần |
 |---|---|---|
-| `UI` | `vtcong.orther.ui` | VTC UI (`com.vtcong.ui`, đã kèm DOTween) và Odin Inspector |
+| `UI` | `vtcong.orther.ui` | VTC UI (`com.vtcong.ui`) hoặc Naba UI (`com.nabagame.ui`), cả hai đã kèm DOTween, và Odin Inspector |
 | `Core` | `vtcong.orther.core` | uGUI + TextMeshPro. URP không bắt buộc |
 | `Core/CameraForward` | `vtcong.orther.cameraforward` | VTC Custom Behaviour (`com.vtcong.custombehaviour`) |
 | `Joystick` | `vtcong.orther.joystick` (+ `.editor`) | uGUI. Chạy được cả với Input Manager cũ lẫn project chỉ bật Input System |
