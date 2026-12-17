@@ -1,6 +1,6 @@
 ---
 name: vtc-vfx
-description: Khối dựng VFX thêm cho vfx-apply (VTC_Orther) - material uber 'VTC/VFX/Uber' (gradient map, mask, noise distort, dissolve có viền, fresnel, soft particle, chế độ pixel), mesh VFX sinh bằng code (cung chém, vòng sóng, đĩa, nón, trụ, vòm, cầu), bản pixel art của texture VFX, và nhập hiệu ứng pixelfx thành prefab ParticleSystem. Dùng cùng matrix-vfx khi làm hiệu ứng cần mesh hoặc shader đặc biệt - "vệt chém", "sóng xung kích", "dissolve", "lửa có gradient", "vfx pixel", "hiệu ứng 2D pixel", "nhập pixelfx", "mesh vfx".
+description: Khối dựng VFX thêm cho vfx-apply (VTC_Orther) - material uber 'VTC/VFX/Uber' (gradient map, mask, noise distort, dissolve có viền, fresnel, soft particle, chế độ pixel), mesh VFX sinh bằng code (cung chém, vòng sóng, đĩa, nón, trụ, vòm, cầu), bản pixel art của texture VFX, và nhập hiệu ứng pixelfx thành prefab ParticleSystem, kèm kho ảnh ref Vfx/RefImages~ (khoảng 4000 contact sheet VFX) để tham khảo khi làm chưa giống ref hoặc cần texture/hình đẹp hơn. Dùng cùng matrix-vfx khi làm hiệu ứng cần mesh hoặc shader đặc biệt - "vệt chém", "sóng xung kích", "dissolve", "lửa có gradient", "vfx pixel", "hiệu ứng 2D pixel", "nhập pixelfx", "mesh vfx", "chưa giống ref", "vfx chưa đẹp".
 ---
 
 # VTC VFX (tool `vtc-vfx`)
@@ -19,6 +19,23 @@ Không tạo VFX thật trước khi user duyệt.
    rồi dừng lại chờ.
 3. User muốn sửa thì sửa bản nháp và preview lại. User duyệt thì mới tạo bản thật ở đường dẫn đích
    (`Assets/VFX/...` hoặc đường dẫn user đã nói) bằng cùng spec và recipe, rồi chuyển bản nháp vào thùng rác.
+
+## Kho ảnh ref khi chưa giống ref
+
+Khi bản nháp chưa giống ref user gửi, user không có ref, hoặc cần ý tưởng cho texture/hình khối đẹp hơn: tra kho ảnh ref
+VTC_Orther trước khi đoán tiếp. Kho có khoảng 4000 ảnh `.jpg`, mỗi ảnh là
+contact sheet 2x2 (512px, nền xám, đọc trái sang phải rồi xuống dưới theo thời gian) của một prefab VFX thật từ các
+pack (Epic Toon FX, Polygon Arsenal, Voxel Arsenal, Hovl, game của studio...). Đường dẫn `<pack>/.../<TênPrefab>.jpg`
+cho biết loại hiệu ứng (Slash, Explosion, Projectile, Zone, Loot, Fire...).
+
+Kho nằm ở `Vfx/RefImages~/` trong package (thư mục đuôi `~` nên Unity không import, chỉ agent đọc). Gốc package là
+`Packages/VTC_Orther/` (bản nhúng) hoặc `Library/PackageCache/com.vtcong.orther@*/` (cài qua git). `index.txt` trong
+kho liệt kê mọi ảnh, mỗi dòng một đường dẫn tương đối. Tìm theo từ khoá tiếng Anh bằng `Grep` trên `index.txt`
+(`-i`, ví dụ `slash|sword`), rồi mở `Vfx/RefImages~/<dòng tìm được>` bằng `Read` để xem. Thử vài từ
+khoá đồng nghĩa (`explosion|blast|nova`, `heal|regen`, `aura|buff`), xem 3-5 ảnh gần nhất rồi rút ra: hình khối
+(mesh hay billboard, mấy lớp), màu (lõi sáng, viền, màu tối dần), nhịp (khung nào bùng, khung nào tan), chi tiết phụ
+(tia lửa, vòng sóng, khói). Dựng lại bằng `vfx-apply` + `uber`/`mesh`/`vfx-texture` của mình, không chép asset của pack.
+Khi gửi preview cho user, nói ảnh ref nào đã tham khảo (tên file) để user so.
 
 ## Khi nào dùng gì
 

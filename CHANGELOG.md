@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.16.2] - 2026-12-17
+
+### Added
+- Kho ảnh ref VFX `Vfx/RefImages~` (khoảng 4000 contact sheet 2x2 của prefab VFX, kèm `index.txt`). Thư mục đuôi `~`
+  nên Unity không import. Skill `vtc-vfx` dùng kho này khi VFX làm chưa giống ref hoặc cần texture, hình khối đẹp hơn.
+
 ## [1.16.1] - 2026-12-16
 
 ### Fixed
