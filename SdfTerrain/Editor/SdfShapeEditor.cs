@@ -103,7 +103,7 @@ namespace Vtcong.Sdf.Editor
         private static void DrawShapeGizmo(SdfShape shape, GizmoType gizmoType)
         {
             var isSelected = (gizmoType & GizmoType.Selected) != 0;
-            var color = !SdfTerrainTools.FindTerrain(shape) ? OutsideColor : shape.IsSubtract ? CutColor : AddColor;
+            var color = !SdfTerrainTools.FindTerrain(shape, true) ? OutsideColor : shape.IsSubtract ? CutColor : AddColor;
             color.a = isSelected ? 1f : 0.4f;
             Gizmos.color = color;
 

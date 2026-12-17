@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.16.4] - 2026-12-17
+
+### Fixed
+- SdfShape gizmo: cache terrain list instead of FindObjectsByType per shape per repaint.
+
 ## [1.16.3] - 2026-12-17
 
 ### Fixed

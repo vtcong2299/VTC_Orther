@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace Vtcong.Sdf.Editor
 {
+    [InitializeOnLoad]
     internal static class SdfTerrainTools
     {
         public const string PresetFolder = "Packages/com.vtcong.orther/SdfTerrain/Presets";
@@ -16,6 +17,35 @@ namespace Vtcong.Sdf.Editor
         private const float GrowLimit = 32f;
         public static Terrain DefaultBase;
         public static Transform DefaultParent;
+        private static SdfTerrain[] _terrainCache;
+
+        // xoá cache terrain mỗi khi hierarchy, play mode hoặc scene đổi
+        static SdfTerrainTools()
+        {
+            EditorApplication.hierarchyChanged += ClearTerrainCache;
+            EditorApplication.playModeStateChanged += OnPlayModeChanged;
+            EditorSceneManager.sceneOpened += OnSceneOpened;
+            EditorSceneManager.sceneClosed += OnSceneClosed;
+        }
+
+        // bỏ cache để lần gọi sau quét lại scene
+        private static void ClearTerrainCache() => _terrainCache = null;
+
+        // xoá cache khi vào/ra play mode
+        private static void OnPlayModeChanged(PlayModeStateChange state) => ClearTerrainCache();
+
+        // xoá cache khi mở scene
+        private static void OnSceneOpened(UnityEngine.SceneManagement.Scene scene, OpenSceneMode mode) => ClearTerrainCache();
+
+        // xoá cache khi đóng scene
+        private static void OnSceneClosed(UnityEngine.SceneManagement.Scene scene) => ClearTerrainCache();
+
+        // danh sách terrain cho gizmo, chỉ quét scene khi cache trống
+        private static SdfTerrain[] CachedTerrains()
+        {
+            if (_terrainCache == null) _terrainCache = All<SdfTerrain>();
+            return _terrainCache;
+        }
 
         // mọi object loại T trong các scene đang mở
         public static T[] All<T>() where T : Object
@@ -46,11 +76,12 @@ namespace Vtcong.Sdf.Editor
             AssetDatabase.CreateFolder(parent, System.IO.Path.GetFileName(folder));
         }
 
-        // terrain có vùng chứa shape, null nếu không có
-        public static SdfTerrain FindTerrain(SdfShape shape)
+        // terrain có vùng chứa shape, null nếu không có; cached = true dùng cache cho gizmo
+        public static SdfTerrain FindTerrain(SdfShape shape, bool cached = false)
         {
-            foreach (var t in SdfTerrainTools.All<SdfTerrain>())
+            foreach (var t in cached ? CachedTerrains() : All<SdfTerrain>())
             {
+                if (!t) continue;
                 if (t.gameObject.scene != shape.gameObject.scene) continue;
                 var d = SdfField.ToLocal(t, shape, 0f);
                 if (SdfField.Overlaps(in d, t.Size * 0.5f)) return t;
