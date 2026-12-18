@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -41,11 +42,18 @@ Builds/
 graphify-out/
 Assets/Plugins/
 Assets/TextMesh Pro/
+Assets/StompyRobot/
+Assets/BuildReport/
+Assets/NiceVibrations/
+Assets/Ultimate Joystick/
 Packages/VTC_MCP/
 **/.git/
 *.csproj
 *.sln
 ";
+
+        // Plugin bên thứ ba thêm vào .graphifyignore của project đã setup từ bản cũ
+        private static readonly string[] IgnoredPlugins = { "Assets/StompyRobot/", "Assets/BuildReport/", "Assets/NiceVibrations/", "Assets/Ultimate Joystick/" };
 
         // Luật tra code của studio, thay cho mục mặc định mà lệnh graphify claude install ghi ra
         private const string Rules = @"## graphify
@@ -112,7 +120,7 @@ Project có knowledge graph của code tại `graphify-out/`. Chọn cách tra t
             return (true, log.ToString());
         }
 
-        // Thay mục ## graphify trong CLAUDE.md bằng luật của studio và gỡ hook nhắc query, trả về số file đã đổi
+        // Cập nhật mục ## graphify trong CLAUDE.md, .graphifyignore và gỡ hook nhắc query, trả về số file đã đổi
         internal static int ApplyRules(string root, System.Action<string> backup)
         {
             var claudeMd = Path.Combine(root, "CLAUDE.md");
@@ -126,12 +134,26 @@ Project có knowledge graph của code tại `graphify-out/`. Chọn cách tra t
             if (current.Contains("\r\n")) rules = rules.Replace("\n", "\r\n");
             var changed = WriteIfChanged(claudeMd, current, current.Remove(section.Index, section.Length).Insert(section.Index, rules), backup);
 
+            changed += AddIgnoredPlugins(Path.Combine(root, ".graphifyignore"), backup);
+
             var settings = Path.Combine(root, ".claude", "settings.json");
             if (!File.Exists(settings)) return changed;
             var json = File.ReadAllText(settings);
             var cleaned = RemoveJsonItem(json, NudgeHook);
             if (cleaned != json) cleaned = RemoveJsonItem(cleaned, @"""PreToolUse""\s*:\s*\[\s*\]");
             return changed + WriteIfChanged(settings, json, cleaned, backup);
+        }
+
+        // Thêm các plugin còn thiếu vào cuối .graphifyignore đã có, giữ nguyên dòng cũ
+        private static int AddIgnoredPlugins(string path, System.Action<string> backup)
+        {
+            if (!File.Exists(path)) return 0;
+            var text = File.ReadAllText(path);
+            var newLine = text.Contains("\r\n") ? "\r\n" : "\n";
+            var lines = text.Split('\n').Select(l => l.Trim()).ToList();
+            var missing = IgnoredPlugins.Where(p => !lines.Contains(p)).ToList();
+            if (missing.Count == 0) return 0;
+            return WriteIfChanged(path, text, text.TrimEnd() + newLine + string.Join(newLine, missing) + newLine, backup);
         }
 
         // Xóa các phần tử khớp pattern kèm đúng một dấu phẩy liền kề để JSON vẫn hợp lệ

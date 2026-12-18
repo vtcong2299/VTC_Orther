@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.18.2] - 2026-12-18
+
+### Changed
+- Graphify bỏ qua thêm `Assets/StompyRobot/`, `Assets/BuildReport/`, `Assets/NiceVibrations/`, `Assets/Ultimate Joystick/`.
+  Project đã setup graphify tự được thêm các dòng còn thiếu vào `.graphifyignore` khi update package.
+
 ## [1.18.1] - 2026-12-18
 
 ### Fixed
