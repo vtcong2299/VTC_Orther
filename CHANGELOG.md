@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.18.1] - 2026-12-18
+
+### Fixed
+- Skill `game-coding`: phần pause dùng đúng `GameController.Instance.state` / `ChangeGameState` và id tween
+  `TweenId.GameState` (game cũ chưa có `TweenId` thì dùng `"Playing"`).
+
 ## [1.18.0] - 2026-12-18
 
 ### Added

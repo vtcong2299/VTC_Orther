@@ -50,18 +50,18 @@ Không gọi `Find`, `FindAnyObjectByType`, `Camera.main` lặp lại trong Upda
 
 ## 3. Pause theo GameState
 
-Game dừng bằng `GameManager.Instance.ChangeGameState(GameState.Paused)`. Hàm này **không** đổi
-`Time.timeScale`: nó chỉ đổi `GameManager.Instance.state` và dừng các tween có id `"Playing"`. Mọi thứ
+Game dừng bằng `GameController.Instance.ChangeGameState(GameState.Paused)`. Hàm này **không** đổi
+`Time.timeScale`: nó chỉ đổi `GameController.Instance.state` và dừng các tween có id `TweenId.GameState`. Mọi thứ
 khác vẫn chạy khi pause, trừ khi code tự kiểm tra.
 
-**Phải check pause ở dòng đầu hàm**: `if (GameManager.Instance.state != GameState.Playing) return;`
+**Phải check pause ở dòng đầu hàm**: `if (GameController.Instance.state != GameState.Playing) return;`
 
 - `OnBehaviourUpdate` / `OnBehaviourFixedUpdate` / `OnBehaviourLateUpdate` của class gameplay: di
   chuyển, AI, spawn, đếm giờ, hồi chiêu.
 - Hàm nhận input gameplay: joystick, chạm/kéo trên màn chơi, nút hành động trong màn chơi.
 - `OnTriggerEnter` / `OnCollisionEnter` gây hiệu ứng gameplay (vật lý vẫn chạy khi pause).
 - Vòng lặp async/coroutine gameplay: check trong mỗi vòng, hoặc chờ chạy lại bằng
-  `await UniTask.WaitUntil(() => GameManager.Instance.state == GameState.Playing, cancellationToken: destroyCancellationToken);`
+  `await UniTask.WaitUntil(() => GameController.Instance.state == GameState.Playing, cancellationToken: destroyCancellationToken);`
 
 Dùng `!= GameState.Playing`, không dùng `== GameState.Paused`: khi thêm state mới (GameOver, Win...)
 gameplay tự dừng theo mà không phải sửa lại từng hàm.
@@ -69,8 +69,10 @@ gameplay tự dừng theo mà không phải sửa lại từng hàm.
 **Không check pause**: UI, panel pause/setting, nút Resume, callback quảng cáo/IAP, save, SDK, tween UI.
 Những thứ này phải chạy được trong lúc pause.
 
-**Tween**: tween gameplay gắn `.SetId("Playing")` để `ChangeGameState` dừng và chạy lại được; thiếu id thì
-tween vẫn chạy khi pause. Tween UI không gắn id `"GameState"`.
+**Tween**: tween gameplay gắn `.SetId(TweenId.GameState)` để `ChangeGameState` dừng và chạy lại được; thiếu id thì
+tween vẫn chạy khi pause. Tween UI không gắn id `TweenId.GameState`.
+Game cũ chưa có class `TweenId` thì `ChangeGameState` gọi `DOTween.Pause("Playing")`: ở game đó dùng `.SetId("Playing")`.
+Luôn xem id trong `ChangeGameState` của project trước khi gắn.
 
 **Đếm giờ gameplay**: cộng `dt` trong `OnBehaviourUpdate` (đã check pause). Không dùng `UniTask.Delay`,
 `WaitForSeconds`, `Invoke` cho thời gian gameplay: chúng vẫn chạy khi pause vì timeScale không đổi.
@@ -78,7 +80,7 @@ tween vẫn chạy khi pause. Tween UI không gắn id `"GameState"`.
 ```csharp
 public void OnBehaviourUpdate(float dt)
 {
-    if (GameManager.Instance.state != GameState.Playing) return;
+    if (GameController.Instance.state != GameState.Playing) return;
     _cooldown -= dt;
     if (_cooldown > 0f) return;
 
@@ -237,7 +239,7 @@ Tìm trong các file vừa sửa, mỗi mục phải ra 0 kết quả hoặc có
 - `using UnityEditor` không nằm trong `#if UNITY_EDITOR`.
 - `Start()`/`Update()` rỗng.
 - Hàm gameplay mỗi frame, input gameplay, va chạm gameplay, vòng lặp async gameplay thiếu dòng check
-  `GameManager.Instance.state != GameState.Playing`.
-- Tween gameplay thiếu `.SetId("Playing")`; timer gameplay dùng `UniTask.Delay` / `WaitForSeconds`.
+  `GameController.Instance.state != GameState.Playing`.
+- Tween gameplay thiếu `.SetId(TweenId.GameState)`; timer gameplay dùng `UniTask.Delay` / `WaitForSeconds`.
 - Hàm trong class chức năng thiếu dòng comment mô tả phía trên (mục 8).
 - Nhiều câu lệnh nối bằng `;` trên cùng một dòng, kể cả trong thân lambda `{ ...; ...; }` (mục 8).
