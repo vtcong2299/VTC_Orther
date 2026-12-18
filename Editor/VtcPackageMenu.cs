@@ -78,6 +78,9 @@ namespace Vtcong.Orther.Editor
         [MenuItem(Root + "Asset Browser (Poly Haven, ambientCG)", priority = 303)] private static void AssetBrowser() => Add("com.vtcong.assetbrowser");
         [MenuItem(Root + "Asset Browser (Poly Haven, ambientCG)", true)] private static bool AssetBrowserValidate() => Validate(Root + "Asset Browser (Poly Haven, ambientCG)", "com.vtcong.assetbrowser");
 
+        [MenuItem(Root + "Push Notification (local)", priority = 304)] private static void PushNoti() => Add("com.vtcong.pushnoti");
+        [MenuItem(Root + "Push Notification (local)", true)] private static bool PushNotiValidate() => Validate(Root + "Push Notification (local)", "com.vtcong.pushnoti");
+
         [MenuItem(Root + "SuperTiled2Unity (map Tiled)", priority = 404)] private static void SuperTiled() => AddUrl("com.seanba.super-tiled2unity", "https://github.com/Seanba/SuperTiled2Unity.git?path=SuperTiled2Unity/Packages/com.seanba.super-tiled2unity");
         [MenuItem(Root + "SuperTiled2Unity (map Tiled)", true)] private static bool SuperTiledValidate() => Validate(Root + "SuperTiled2Unity (map Tiled)", "com.seanba.super-tiled2unity");
 

@@ -162,6 +162,8 @@ Menu **VTC > Add Package**:
 - **Asset Usage Detector**: `com.yasirkula.assetusagedetector`, tìm asset hoặc object đang được dùng ở đâu trong project và scene.
 - **Asset Browser**: `com.vtcong.assetbrowser`, tải texture, HDRI, model CC0 từ Poly Haven và ambientCG, tự tạo Material URP.
   Mở bằng **VTC > Asset Browser**.
+- **Push Notification (local)**: `com.vtcong.pushnoti`, thông báo hẹn giờ trên máy cho Android và iOS, không cần server hay Firebase.
+  Mở bằng **VTC > Push Notification**.
 - **SuperTiled2Unity**: `com.seanba.super-tiled2unity`, import map `.tmx` của Tiled.
 - **Spine Runtime 4.3**: `spine-csharp`, `spine-unity` và shader URP. Chỉ đọc file xuất từ Spine Editor 4.3, và người dùng
   runtime phải có license Spine.

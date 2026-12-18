@@ -37,6 +37,7 @@ namespace Vtcong.Orther.Editor
             { "com.vtcong.multileg", "VTC_MultiLeg" },
             { "com.vtcong.sheetimporter", "VTC_GoogleSheetImporter" },
             { "com.vtcong.assetbrowser", "VTC_AssetBrowser" },
+            { "com.vtcong.pushnoti", "VTC_PushNoti" },
             { "com.vtcong.orther", "VTC_Orther" },
         };
 

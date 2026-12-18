@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.17.0] - 2026-12-18
+
+### Added
+- Add Package: thêm **Push Notification (local)** (`com.vtcong.pushnoti`), có trong cửa sổ công dụng và Check Package Update.
+
 ## [1.16.4] - 2026-12-17
 
 ### Fixed
