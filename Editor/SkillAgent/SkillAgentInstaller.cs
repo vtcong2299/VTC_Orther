@@ -1,6 +1,9 @@
+using System;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using Vtcong.Orther.Editor;
 
 namespace SkillAgent
 {
@@ -10,12 +13,15 @@ namespace SkillAgent
         // guid of the VTC_Orther/SkillAgent folder: works whether the pack is a git package or sits under Assets
         const string SourceGuid = "3cb851f20ad3d56ee8eeb2bf27ed05c5";
 
+        // version của pack đã cài vào project trên máy này
+        const string StampPath = "Library/VtcSkillAgent.version";
+
         static SkillAgentInstaller() => EditorApplication.delayCall += () => Install(false);
 
         [MenuItem("VTC/Skill Agent/Install Skills (overwrite)", priority = -14)]
         static void InstallOverwrite() => Install(true);
 
-        // Copy skill và CLAUDE.md template từ VTC_Orther/SkillAgent ra thư mục gốc project
+        // Copy skill và CLAUDE.md template ra thư mục gốc project; pack vừa đổi version thì ghi đè skill cũ và luật graphify
         static void Install(bool overwrite)
         {
             var sourceRoot = AssetDatabase.GUIDToAssetPath(SourceGuid);
@@ -26,13 +32,33 @@ namespace SkillAgent
             var skillsSrc = Path.Combine(sourceFull, "skills");
             if (!Directory.Exists(skillsSrc)) return;
 
+            var version = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(sourceRoot)?.version ?? "";
+            var stamp = Path.Combine(projectRoot, StampPath);
+            var updated = version != "" && (!File.Exists(stamp) || File.ReadAllText(stamp) != version);
+            overwrite |= updated;
+            var backupRoot = Path.Combine(projectRoot, "Library", "SkillAgentBackup", DateTime.Now.ToString("yyyyMMdd-HHmmss"));
+            var backedUp = false;
+
+            // chép bản cũ vào Library/SkillAgentBackup trước khi ghi đè
+            void Backup(string file)
+            {
+                var dst = Path.Combine(backupRoot, file.Substring(projectRoot.Length + 1));
+                Directory.CreateDirectory(Path.GetDirectoryName(dst));
+                File.Copy(file, dst, true);
+                backedUp = true;
+            }
+
             var skillsDst = Path.Combine(projectRoot, ".claude", "skills");
             var copied = 0;
             foreach (var file in Directory.GetFiles(skillsSrc, "*", SearchOption.AllDirectories))
             {
                 if (file.EndsWith(".meta")) continue;
                 var dst = Path.Combine(skillsDst, file.Substring(skillsSrc.Length + 1));
-                if (File.Exists(dst) && !overwrite) continue;
+                if (File.Exists(dst))
+                {
+                    if (!overwrite || SameContent(file, dst)) continue;
+                    Backup(dst);
+                }
                 Directory.CreateDirectory(Path.GetDirectoryName(dst));
                 File.Copy(file, dst, true);
                 copied++;
@@ -47,8 +73,15 @@ namespace SkillAgent
             }
             else if (File.Exists(claudeMd) && File.Exists(template) && AppendSection(claudeMd, template, AnswerSection)) copied++;
 
-            if (copied > 0) Debug.Log($"[SkillAgent] Installed {copied} file(s) into {projectRoot}");
+            if (overwrite) copied += GraphifySetup.ApplyRules(projectRoot, Backup);
+            if (updated) File.WriteAllText(stamp, version);
+
+            if (copied > 0) Debug.Log($"[SkillAgent] Installed {copied} file(s) into {projectRoot}" + (backedUp ? $", bản cũ ở {backupRoot}" : ""));
         }
+
+        // So nội dung 2 file, bỏ qua khác biệt CRLF/LF do git
+        static bool SameContent(string a, string b)
+            => File.ReadAllBytes(a).Where(x => x != '\r').SequenceEqual(File.ReadAllBytes(b).Where(x => x != '\r'));
 
         const string AnswerSection = "## Cách trả lời";
 

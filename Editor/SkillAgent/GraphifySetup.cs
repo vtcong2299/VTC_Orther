@@ -47,6 +47,25 @@ Packages/VTC_MCP/
 *.sln
 ";
 
+        // Luật tra code của studio, thay cho mục mặc định mà lệnh graphify claude install ghi ra
+        private const string Rules = @"## graphify
+
+Project có knowledge graph của code tại `graphify-out/`. Chọn cách tra theo điều kiện:
+
+- Đã biết tên class, hàm hoặc file: grep / đọc thẳng file, không cần graphify.
+- Chưa biết class nào, câu hỏi mô tả theo tính năng hoặc hành vi: chạy `graphify query ""<câu hỏi>""` trước, rồi đọc
+  file tìm được. Đặt câu hỏi bằng tiếng Anh, kèm từ khóa có thể có trong tên class.
+- Một class nối với gì: `graphify explain ""<Class>""`. Quan hệ giữa 2 class: `graphify path ""<A>"" ""<B>""`.
+- Trước khi refactor, đổi tên hoặc xóa: luôn grep lại, vì kết quả graphify có thể thiếu file.
+- Prefab, scene, `.asset` không có trong graph: tra qua Unity MCP.
+- Sửa `.cs` bằng Bash, PowerShell hoặc script: chạy `graphify update .` một lần khi sửa xong. Sửa bằng Edit/Write thì
+  hook đã tự update.
+- Khi giao subagent khám phá code, đưa các luật này vào prompt của nó.
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.";
+
+        // Một mục hook nhắc chạy graphify query trước khi grep / đọc file (không khớp hook-guard compact)
+        private const string NudgeHook = @"\{\s*""matcher""\s*:\s*""[^""]*""\s*,\s*""hooks""\s*:\s*\[\s*\{[^{}]*graphify[^{}]*hook-guard (search|read)\b[^{}]*\}\s*\]\s*\}";
+
         private static bool _running;
 
         // Chạy toàn bộ các bước setup ở luồng nền rồi in kết quả ra Console
@@ -82,6 +101,8 @@ Packages/VTC_MCP/
 
             if (!Step(log, "CLAUDE.md + hook nhắc dùng graph", "claude install", root, 60000)) return (false, log.ToString());
             log.AppendLine(AddUpdateHook(root));
+            ApplyRules(root, null);
+            log.AppendLine("✔ Luật graphify của studio trong CLAUDE.md, gỡ hook nhắc query");
             if (!Step(log, "Dựng graph", "extract . --code-only --no-gitignore --allow-dedup-shrink", root, 900000)) return (false, log.ToString());
             if (!Step(log, "Báo cáo GRAPH_REPORT.md", "cluster-only . --no-label", root, 300000)) return (false, log.ToString());
 
@@ -89,6 +110,41 @@ Packages/VTC_MCP/
                 Step(log, "Git hook (commit, pull, đổi nhánh)", "hook install", root, 60000);
             else log.AppendLine("– Bỏ qua git hook: project chưa có git. Sau khi git init, chạy lại menu này.");
             return (true, log.ToString());
+        }
+
+        // Thay mục ## graphify trong CLAUDE.md bằng luật của studio và gỡ hook nhắc query, trả về số file đã đổi
+        internal static int ApplyRules(string root, System.Action<string> backup)
+        {
+            var claudeMd = Path.Combine(root, "CLAUDE.md");
+            if (!File.Exists(claudeMd)) return 0;
+            var current = File.ReadAllText(claudeMd);
+            var section = Regex.Match(current, @"^## graphify[ \t]*\r?\n.*?(?=^## |\z)", RegexOptions.Multiline | RegexOptions.Singleline);
+            if (!section.Success) return 0;
+
+            var isLast = section.Index + section.Length == current.Length;
+            var rules = Rules.Replace("\r\n", "\n") + (isLast ? "\n" : "\n\n");
+            if (current.Contains("\r\n")) rules = rules.Replace("\n", "\r\n");
+            var changed = WriteIfChanged(claudeMd, current, current.Remove(section.Index, section.Length).Insert(section.Index, rules), backup);
+
+            var settings = Path.Combine(root, ".claude", "settings.json");
+            if (!File.Exists(settings)) return changed;
+            var json = File.ReadAllText(settings);
+            var cleaned = RemoveJsonItem(json, NudgeHook);
+            if (cleaned != json) cleaned = RemoveJsonItem(cleaned, @"""PreToolUse""\s*:\s*\[\s*\]");
+            return changed + WriteIfChanged(settings, json, cleaned, backup);
+        }
+
+        // Xóa các phần tử khớp pattern kèm đúng một dấu phẩy liền kề để JSON vẫn hợp lệ
+        private static string RemoveJsonItem(string json, string pattern)
+            => Regex.Replace(Regex.Replace(json, @",\s*" + pattern, ""), pattern + @"\s*,?\s*", "");
+
+        // Ghi file khi nội dung khác bản cũ, sao lưu bản cũ trước, trả về 1 nếu có ghi
+        private static int WriteIfChanged(string path, string old, string text, System.Action<string> backup)
+        {
+            if (text == old) return 0;
+            backup?.Invoke(path);
+            File.WriteAllText(path, text);
+            return 1;
         }
 
         // Chạy một lệnh graphify, ghi dòng kết quả vào log, trả về true nếu thành công

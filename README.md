@@ -362,20 +362,21 @@ Thư mục `SkillAgent` chứa 4 skill dùng chung cho game của studio:
 | `prefab-naming` | Folder, tên class/prefab/SO/scene/sprite, cách agent tự tạo prefab |
 | `ui-preview` | Chụp UI thật trong scene/prefab, dựng 1 file HTML chạy offline với 4 phương án hiệu ứng A/B/C/D trên chính ảnh đó để chọn, kèm công thức DOTween / VTC UI. Gọi bằng `/ui-preview` hoặc ghi "dùng ui-preview" trong prompt |
 
-Mỗi lần Unity biên dịch xong, skill được chép vào `<project>/.claude/skills/` (bỏ qua file đã có), và
-`CLAUDE.template.md` thành `<project>/CLAUDE.md` nếu project chưa có. Muốn ghi đè bằng bản trong pack:
+Cài hoặc update pack xong, skill tự được chép vào `<project>/.claude/skills/`, ghi đè bản cũ (bản bị thay nằm trong
+`Library/SkillAgentBackup/`), mục `## graphify` trong `CLAUDE.md` nếu có cũng được cập nhật, và
+`CLAUDE.template.md` thành `<project>/CLAUDE.md` nếu project chưa có. Muốn cài lại bản trong pack bất cứ lúc nào:
 **VTC > Skill Agent > Install Skills (overwrite)**. Sau đó điền tên game, folder, namespace vào `CLAUDE.md`
 và mở session Claude Code mới để skill được nạp. Chi tiết trong `SkillAgent/README.md`.
 
 **VTC > Skill Agent > Setup Graphify (bản đồ code)** cài [graphify](https://pypi.org/project/graphifyy/) cho
-project: một bản đồ code mà Claude Code tra (`graphify query`, `explain`, `affected`) trước khi grep hay đọc file,
+project: một bản đồ code mà Claude Code tra (`graphify query`, `explain`, `affected`) khi chưa biết code nằm ở class nào,
 tốn ít token hơn. Cần cài sẵn CLI một lần mỗi máy: `uv tool install graphifyy`. Menu chạy ngầm, kết quả từng bước
 in ra Console:
 
 | Bước | Việc làm |
 |---|---|
 | `.graphifyignore` | Tạo nếu chưa có, bỏ `Library/`, `Temp/`, `Logs/`, `.claude/`, `graphify-out/`... |
-| `CLAUDE.md` + hook | Thêm mục `## graphify` vào `CLAUDE.md` và hook nhắc agent dùng graph trước khi grep |
+| `CLAUDE.md` + hook | Thêm mục `## graphify` (luật tra theo điều kiện) vào `CLAUDE.md`, gỡ hook nhắc query trước khi grep |
 | Hook tự update | Thêm hook `PostToolUse` chạy `graphify update .` sau mỗi lần agent sửa file |
 | Dựng graph | `graphify extract . --code-only --no-gitignore`, chỉ phân tích AST, không gọi LLM |
 | Git hook | Graph tự cập nhật sau commit, pull, đổi nhánh (bỏ qua nếu project chưa có git) |

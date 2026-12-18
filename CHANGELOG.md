@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.18.0] - 2026-12-18
+
+### Added
+- Update package là skill trong `.claude/skills/` tự cập nhật theo, không cần bấm menu. File bị thay được chép vào
+  `Library/SkillAgentBackup/<thời điểm>/` trước.
+- Project đã có mục `## graphify` trong `CLAUDE.md` cũng được cập nhật mục này khi update package. Các mục khác giữ nguyên.
+
+### Changed
+- Luật graphify đổi từ "luôn `graphify query` trước khi grep/đọc file" sang tra theo điều kiện: đã biết tên thì grep
+  thẳng, chưa biết class nào mới query. Hai hook `PreToolUse` nhắc query (`graphify hook-guard search` / `read`) được gỡ.
+- **Setup Graphify** ghi luật mới này thay cho mục mặc định của graphify.
+
 ## [1.17.0] - 2026-12-18
 
 ### Added
