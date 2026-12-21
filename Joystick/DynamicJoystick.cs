@@ -33,6 +33,13 @@ public class DynamicJoystick : Joystick
         base.OnPointerUp(eventData);
     }
 
+    // nhả cưỡng bức: ẩn vòng joystick như lúc nhấc tay
+    public override void Release()
+    {
+        background.gameObject.SetActive(false);
+        base.Release();
+    }
+
     // protected override void HandleInput(float magnitude, Vector2 normalised, Vector2 radius, Camera cam)
     // {
     //     if (magnitude > moveThreshold)

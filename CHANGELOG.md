@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.23.0] - 2026-12-21
+
+### Added
+- **Joystick**: hàm `Release()` nhả joystick dù ngón tay vẫn đang giữ (vd lúc mở popup): input về 0 ngay, bỏ qua mọi drag
+  của lần chạm hiện tại tới khi người chơi chạm lại. `DynamicJoystick` ẩn luôn vòng joystick.
+
 ## [1.22.0] - 2026-12-21
 
 ### Removed

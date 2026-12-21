@@ -63,6 +63,7 @@ public class Joystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoint
 
     private Vector2 input = Vector2.zero;
     public bool CanInput { get; set; } = true;
+    private bool released; // đã nhả cưỡng bức: bỏ qua drag của lần chạm hiện tại tới khi chạm mới
 
     protected virtual void Start()
     {
@@ -83,12 +84,13 @@ public class Joystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoint
 
     public virtual void OnPointerDown(PointerEventData eventData)
     {
+        released = false;
         OnDrag(eventData);
     }
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (!CanInput) return;
+        if (!CanInput || released) return;
         cam = null;
         if (canvas.renderMode == RenderMode.ScreenSpaceCamera)
             cam = canvas.worldCamera;
@@ -176,6 +178,12 @@ handle.anchoredPosition = input*handleRange;
     {
         input = Vector2.zero;
         handle.anchoredPosition = Vector2.zero;
+    }
+    // nhả joystick dù ngón tay vẫn đang giữ (vd mở popup): input về 0, bỏ qua drag tới lần chạm sau
+    public virtual void Release()
+    {
+        released = true;
+        ResetJoystick();
     }
     protected Vector2 ScreenPointToAnchoredPosition(Vector2 screenPosition)
     {

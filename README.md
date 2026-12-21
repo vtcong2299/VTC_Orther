@@ -113,6 +113,9 @@ Thêm kiểu rung mới: thêm giá trị vào enum `VibraType` trong package r�
 Canvas phải có `GraphicRaycaster` và scene phải có `EventSystem`. Class giữ nguyên tên và GUID như bản trong
 `_GameBase`, nên prefab và code game cũ không phải sửa.
 
+Mở popup lúc người chơi đang giữ joystick thì gọi `joystick.Release()`: input về 0 ngay (`DynamicJoystick` ẩn luôn vòng
+joystick), kéo tiếp không có tác dụng cho tới khi nhấc tay và chạm lại.
+
 ## NavMesh
 
 | Component | Việc |
