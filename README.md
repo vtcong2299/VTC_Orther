@@ -210,6 +210,11 @@ Menu **VTC > Build Check** bắt lỗi làm hỏng build trước khi bấm Buil
   `UNITY_IOS`... Chọn được platform khác mà không cần Switch Platform. Lần đầu mất khoảng một phút, các lần sau vài giây.
 - Bật **Tự kiểm tra nhanh mỗi lần bấm Build** (mặc định bật): mỗi lần build, phần kiểm tra nhanh chạy trước, có lỗi
   thì build dừng ngay.
+- **Ước lượng size**: cộng size sau import của asset mà scene đang bật và `Resources` dùng tới, thêm `StreamingAssets` và
+  thư viện native. Hiện tổng theo loại và 40 asset nặng nhất, kèm gợi ý (texture không nén, Max Size lớn, audio PCM,
+  mesh chưa nén, asset vào build chỉ vì nằm trong `Resources`). Có báo cáo lần build trước thì tổng gồm cả code, engine,
+  shader; chưa có thì chỉ gồm asset. Vượt ngưỡng tự đặt (mặc định 150 MB) thì cảnh báo, không chặn build. Chỉ đo
+  được platform đang active, chưa tính Addressables, size asset là trước khi nén vào APK/AAB.
 - **Build nhanh hơn**: liệt kê các setting làm build chậm (IL2CPP Code Generation, C++ Compiler Configuration, ARMv7,
   AAB) kèm nút đổi sang cấu hình build test. **Khôi phục cấu hình release** trả lại setting cũ. Có nút copy lệnh loại
   trừ project và `.gradle` khỏi Windows Defender.
@@ -515,6 +520,10 @@ Chỉ biên dịch khi có Unity MCP (`com.vtcong.mcp`). Thêm tool MCP `vtc-vfx
 | `list` | Liệt kê material uber, mesh hoặc tìm hiệu ứng pixelfx |
 
 Skill `vtc-vfx` (chép tự động vào `.claude/skills/`) ghi đủ key recipe và giới hạn.
+
+**Kho ảnh ref VFX**: bấm **VTC > VFX Ref Images (tải / cập nhật)** để tải khoảng 4000 ảnh tham khảo từ
+[VTC_Ref_VFXImage](https://github.com/vtcong2299/VTC_Ref_VFXImage) về `~/.vtc/VTC_Ref_VFXImage` (cần `git`). Mỗi máy tải
+một lần, mọi project dùng chung; bấm lại để cập nhật. Skill `vtc-vfx` tra kho này khi VFX chưa giống ref.
 
 ### Unity MCP
 

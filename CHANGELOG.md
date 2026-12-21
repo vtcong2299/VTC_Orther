@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.20.0] - 2026-12-21
+
+### Added
+- **Build Check**: mục **Ước lượng size** cộng size asset sẽ vào build (scene đang bật, `Resources`, `StreamingAssets`,
+  thư viện native) trước khi build, chia theo loại, liệt kê asset nặng nhất kèm gợi ý giảm size. Đã có lần build trước
+  thì tính tổng từ size thật lần đó cộng trừ phần asset đã đổi.
+- Ngưỡng cảnh báo size (mặc định 150 MB, lưu theo project). **Kiểm tra đầy đủ** báo khi vượt ngưỡng, không chặn build.
+- Menu **VTC > VFX Ref Images (tải / cập nhật)**: tải kho ảnh ref VFX về `~/.vtc/VTC_Ref_VFXImage`, mọi project trên máy
+  dùng chung một bản.
+
+### Changed
+- Kho ảnh ref VFX tách khỏi package sang repo `VTC_Ref_VFXImage`, package giảm từ khoảng 52 MB còn khoảng 1,3 MB.
+  Skill `vtc-vfx` tra kho ở thư mục dùng chung, máy chưa có kho thì bấm menu trên.
+
 ## [1.19.0] - 2026-12-21
 
 ### Added

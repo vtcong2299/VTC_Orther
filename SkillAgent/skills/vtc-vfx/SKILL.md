@@ -1,6 +1,6 @@
 ---
 name: vtc-vfx
-description: Khối dựng VFX thêm cho vfx-apply (VTC_Orther) - material uber 'VTC/VFX/Uber' (gradient map, mask, noise distort, dissolve có viền, fresnel, soft particle, chế độ pixel), mesh VFX sinh bằng code (cung chém, vòng sóng, đĩa, nón, trụ, vòm, cầu), bản pixel art của texture VFX, và nhập hiệu ứng pixelfx thành prefab ParticleSystem, kèm kho ảnh ref Vfx/RefImages~ (khoảng 4000 contact sheet VFX) để tham khảo khi làm chưa giống ref hoặc cần texture/hình đẹp hơn. Dùng cùng matrix-vfx khi làm hiệu ứng cần mesh hoặc shader đặc biệt - "vệt chém", "sóng xung kích", "dissolve", "lửa có gradient", "vfx pixel", "hiệu ứng 2D pixel", "nhập pixelfx", "mesh vfx", "chưa giống ref", "vfx chưa đẹp".
+description: Khối dựng VFX thêm cho vfx-apply (VTC_Orther) - material uber 'VTC/VFX/Uber' (gradient map, mask, noise distort, dissolve có viền, fresnel, soft particle, chế độ pixel), mesh VFX sinh bằng code (cung chém, vòng sóng, đĩa, nón, trụ, vòm, cầu), bản pixel art của texture VFX, và nhập hiệu ứng pixelfx thành prefab ParticleSystem, kèm kho ảnh ref dùng chung ~/.vtc/VTC_Ref_VFXImage (khoảng 4000 contact sheet VFX) để tham khảo khi làm chưa giống ref hoặc cần texture/hình đẹp hơn. Dùng cùng matrix-vfx khi làm hiệu ứng cần mesh hoặc shader đặc biệt - "vệt chém", "sóng xung kích", "dissolve", "lửa có gradient", "vfx pixel", "hiệu ứng 2D pixel", "nhập pixelfx", "mesh vfx", "chưa giống ref", "vfx chưa đẹp".
 ---
 
 # VTC VFX (tool `vtc-vfx`)
@@ -28,10 +28,11 @@ contact sheet 2x2 (512px, nền xám, đọc trái sang phải rồi xuống dư
 pack (Epic Toon FX, Polygon Arsenal, Voxel Arsenal, Hovl, game của studio...). Đường dẫn `<pack>/.../<TênPrefab>.jpg`
 cho biết loại hiệu ứng (Slash, Explosion, Projectile, Zone, Loot, Fire...).
 
-Kho nằm ở `Vfx/RefImages~/` trong package (thư mục đuôi `~` nên Unity không import, chỉ agent đọc). Gốc package là
-`Packages/VTC_Orther/` (bản nhúng) hoặc `Library/PackageCache/com.vtcong.orther@*/` (cài qua git). `index.txt` trong
+Kho nằm ở `~/.vtc/VTC_Ref_VFXImage/` (Windows: `%USERPROFILE%\.vtc\VTC_Ref_VFXImage\`), mọi project trên máy dùng
+chung, không nằm trong package. Chưa có thư mục này thì nhờ user bấm **VTC > VFX Ref Images (tải / cập nhật)**; user
+không tải thì làm tiếp không có kho và nói rõ. `index.txt` trong
 kho liệt kê mọi ảnh, mỗi dòng một đường dẫn tương đối. Tìm theo từ khoá tiếng Anh bằng `Grep` trên `index.txt`
-(`-i`, ví dụ `slash|sword`), rồi mở `Vfx/RefImages~/<dòng tìm được>` bằng `Read` để xem. Thử vài từ
+(`-i`, ví dụ `slash|sword`), rồi mở `<kho>/<dòng tìm được>` (đường dẫn tuyệt đối) bằng `Read` để xem. Thử vài từ
 khoá đồng nghĩa (`explosion|blast|nova`, `heal|regen`, `aura|buff`), xem 3-5 ảnh gần nhất rồi rút ra: hình khối
 (mesh hay billboard, mấy lớp), màu (lõi sáng, viền, màu tối dần), nhịp (khung nào bùng, khung nào tan), chi tiết phụ
 (tia lửa, vòng sóng, khói). Dựng lại bằng `vfx-apply` + `uber`/`mesh`/`vfx-texture` của mình, không chép asset của pack.
