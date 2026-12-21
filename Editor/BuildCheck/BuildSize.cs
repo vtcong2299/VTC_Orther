@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using UnityEditor;
-using UnityEditor.Build.Reporting;
 using UnityEditor.Experimental;
 using UnityEditor.U2D;
 using UnityEngine;
@@ -14,30 +13,37 @@ using UnityEngine.U2D;
 
 namespace Vtcong.Orther.Editor
 {
-    // Một asset sẽ vào build: size ước lượng và gợi ý giảm size
+    // Một asset sẽ vào build: size và gợi ý giảm size
+    [Serializable]
     internal class SizeItem
     {
-        public string Path, Category, Hint;
+        public string Path, Category, Hint, Hash;
         public long Size;
+        // size lấy từ báo cáo build thật, không phải ước lượng
+        [NonSerialized] public bool Real;
     }
 
-    // Kết quả ước lượng: tổng asset, và tổng cả bản build khi có báo cáo của lần build trước
+    // Kết quả kiểm tra: danh sách asset, và size file build khi đã có lần build làm chuẩn
     internal class SizeEstimate
     {
         public BuildTarget Target;
         public List<SizeItem> Items = new List<SizeItem>();
-        public long Assets, LastBuild, Delta;
-        public string LastBuildName;
+        public BuildBaseline Baseline;
+        // khoảng size đoán trước khi chưa có Baseline (chỉ Android)
+        public BuildGuess Guess;
+        public long Assets, Delta;
+        public int Changed;
 
-        public bool HasLastBuild => LastBuild > 0;
-        public long Total => HasLastBuild ? Math.Max(0, LastBuild + Delta) : Assets;
+        // Size file APK/AAB, chưa có lần build làm chuẩn thì chỉ là tổng asset
+        public long Total => Baseline != null ? Math.Max(0, Baseline.PackageSize + Delta) : Assets;
     }
 
     // Ước lượng size trước khi build: gom asset được scene, Resources, StreamingAssets dùng tới rồi cộng size sau import
     internal static class BuildSize
     {
+        public const string Streaming = "StreamingAssets", Native = "Thư viện native";
         private const string Texture = "Texture", Audio = "Audio", Model = "Model", Animation = "Animation", Font = "Font",
-            SceneCategory = "Scene, prefab", Streaming = "StreamingAssets", Native = "Thư viện native", Video = "Video", Other = "Khác";
+            SceneCategory = "Scene, prefab", Video = "Video", Other = "Khác";
         private const long HintMinSize = 200 * 1024;
         // file scene, .anim là YAML, dữ liệu nhị phân trong build nhỏ hơn nhiều lần
         private const int SceneYamlRatio = 4;
@@ -60,28 +66,58 @@ namespace Vtcong.Orther.Editor
             set => EditorPrefs.SetInt(LimitKey, Mathf.Max(1, value));
         }
 
-        // Ước lượng cho platform đang active, trả null nếu người dùng bấm huỷ
+        // Tính size cho platform đang active, trả null nếu người dùng bấm huỷ
         public static SizeEstimate Run()
         {
-            var estimate = new SizeEstimate { Target = EditorUserBuildSettings.activeBuildTarget };
+            var target = EditorUserBuildSettings.activeBuildTarget;
+            var items = Scan(target);
+            if (items == null) return null;
+            BuildBaseline.CaptureLastBuild(target, items);
+            var estimate = new SizeEstimate { Target = target, Items = items, Baseline = BuildBaseline.Load(target) };
+            if (estimate.Baseline != null) estimate.Baseline.Compare(estimate);
+            else estimate.Guess = BuildGuess.Make(target, items);
+            estimate.Items.Sort((a, b) => b.Size.CompareTo(a.Size));
+            estimate.Assets = estimate.Items.Sum(i => i.Size);
+            return estimate;
+        }
+
+        // Gom và đo mọi asset sẽ vào build, asset không đổi thì lấy lại số đã đo lần trước
+        public static List<SizeItem> Scan(BuildTarget target)
+        {
+            var items = new List<SizeItem>();
             var used = new HashSet<string>(AssetDatabase.GetDependencies(SceneRoots(), true));
             var all = new HashSet<string>(used);
             all.UnionWith(AssetDatabase.GetDependencies(ResourcesAssets(), true));
             all.RemoveWhere(p => !IsPacked(p));
 
+            var cachePath = $"{BuildBaseline.Folder}/{target}.cache.json";
+            var cache = new Dictionary<string, SizeItem>();
+            if (File.Exists(cachePath)) foreach (var c in JsonUtility.FromJson<SizeCache>(File.ReadAllText(cachePath)).Items) cache[c.Path] = c;
+            var measured = new SizeCache();
             try
             {
-                AddAtlases(estimate.Items, all);
+                AddAtlases(items, all);
                 var paths = all.ToArray();
-                for (int i = 0; i < paths.Length; i++)
+                for (int i = 0, loaded = 0; i < paths.Length; i++)
                 {
-                    if (i % 20 == 0 && EditorUtility.DisplayCancelableProgressBar("Ước lượng size", paths[i], (float)i / paths.Length)) return null;
-                    // tránh giữ hàng nghìn texture trong RAM
-                    if (i % 300 == 299) EditorUtility.UnloadUnusedAssetsImmediate();
-                    var item = Measure(paths[i], estimate.Target);
-                    if (item == null) continue;
-                    if (!used.Contains(item.Path)) item.Hint = Join(item.Hint, "Vào build chỉ vì Resources: nếu code không Resources.Load tới thì chuyển ra ngoài hoặc xoá");
-                    estimate.Items.Add(item);
+                    if (i % 20 == 0 && EditorUtility.DisplayCancelableProgressBar("Tính size build", paths[i], (float)i / paths.Length)) return null;
+                    var hash = AssetDatabase.GetAssetDependencyHash(paths[i]).ToString();
+                    if (!cache.TryGetValue(paths[i], out var item) || item.Hash != hash)
+                    {
+                        item = Measure(paths[i], target);
+                        if (item == null) continue;
+                        item.Hash = hash;
+                        // tránh giữ hàng nghìn texture trong RAM
+                        if (++loaded % 300 == 0) EditorUtility.UnloadUnusedAssetsImmediate();
+                    }
+                    measured.Items.Add(item);
+                    bool onlyResources = !used.Contains(item.Path);
+                    items.Add(new SizeItem
+                    {
+                        Path = item.Path, Category = item.Category, Size = item.Size, Hash = hash,
+                        // asset trong package không sửa được nên không gợi ý
+                        Hint = item.Path.StartsWith("Packages/") ? null : onlyResources ? Join(item.Hint, "Vào build chỉ vì Resources: nếu code không Resources.Load tới thì chuyển ra ngoài hoặc xoá") : item.Hint
+                    });
                 }
             }
             finally
@@ -90,25 +126,44 @@ namespace Vtcong.Orther.Editor
                 EditorUtility.UnloadUnusedAssetsImmediate();
             }
 
-            AddStreamingAssets(estimate.Items);
-            AddNativePlugins(estimate.Items, estimate.Target);
-            estimate.Items.Sort((a, b) => b.Size.CompareTo(a.Size));
-            estimate.Assets = estimate.Items.Sum(i => i.Size);
-            CompareLastBuild(estimate);
-            return estimate;
+            AddStreamingAssets(items);
+            AddNativePlugins(items, target);
+            // atlas và file không qua import: nhận biết thay đổi bằng size
+            foreach (var item in items) if (string.IsNullOrEmpty(item.Hash)) item.Hash = item.Size.ToString();
+            Directory.CreateDirectory(BuildBaseline.Folder);
+            File.WriteAllText(cachePath, JsonUtility.ToJson(measured));
+            return items;
+        }
+
+        [Serializable]
+        private class SizeCache
+        {
+            public List<SizeItem> Items = new List<SizeItem>();
         }
 
         // Đổi kết quả thành một dòng của Build Check, cảnh báo khi vượt ngưỡng
         public static CheckResult ToResult(SizeEstimate e)
         {
-            var title = $"Size ước lượng {Format(e.Total)} (ngưỡng {LimitMb} MB)";
-            if (e.Total <= LimitMb * 1024L * 1024L) return new CheckResult(CheckLevel.Ok, title);
+            var title = $"{(e.Baseline != null ? "Size " + e.Baseline.Kind : "Size riêng asset")} khoảng {Format(e.Total)} (ngưỡng {LimitMb} MB)";
+            long limit = LimitMb * 1024L * 1024L;
+            if (e.Guess != null)
+            {
+                var level = e.Guess.Low > limit ? CheckLevel.Warning : e.Guess.High > limit ? CheckLevel.Info : CheckLevel.Ok;
+                return new CheckResult(level, $"Size {BuildBaseline.KindOf(e.Target)} đoán trước {FormatRange(e.Guess.Low, e.Guess.High)} (ngưỡng {LimitMb} MB)", "Project chưa build lần nào nên chỉ có khoảng ước lượng. Bấm Build thử đo size thật để có số chính xác.");
+            }
+            bool over = e.Total > limit;
+            if (!over && e.Baseline == null) return new CheckResult(CheckLevel.Info, "Chưa biết size file build", title + ", chưa gồm code, engine, SDK. Bấm Build thử đo size thật một lần để có số cả file.");
+            if (!over) return new CheckResult(CheckLevel.Ok, title);
             return new CheckResult(CheckLevel.Warning, "Vượt ngưỡng: " + title, "Nặng nhất:\n" + string.Join("\n", e.Items.Take(5).Select(i => $"{Format(i.Size)}  {i.Path}")));
         }
 
         // Đổi byte ra KB/MB dễ đọc
         public static string Format(long bytes)
             => Math.Abs(bytes) >= 1024 * 1024 ? $"{bytes / 1048576f:0.0} MB" : $"{bytes / 1024f:0} KB";
+
+        // Đổi khoảng size ra dạng "35 - 50 MB"
+        public static string FormatRange(long low, long high)
+            => high < 1024 * 1024 ? $"dưới {Format(high)}" : $"{low / 1048576f:0.#} - {high / 1048576f:0.#} MB";
 
         #region Gom asset
 
@@ -270,9 +325,15 @@ namespace Vtcong.Orther.Editor
         // Size kết quả import trong Library, gần với dữ liệu nhị phân được đóng vào build
         private static long ArtifactSize(string path)
         {
+            var files = ArtifactFiles(path);
+            return files.Length > 0 ? files.Sum(f => new FileInfo(f).Length) : new FileInfo(Path.GetFullPath(path)).Length;
+        }
+
+        // Các file kết quả import của asset trong Library, rỗng nếu không có
+        public static string[] ArtifactFiles(string path)
+        {
             var id = AssetDatabaseExperimental.LookupArtifact(new ArtifactKey(new GUID(AssetDatabase.AssetPathToGUID(path))));
-            if (!id.isValid || !AssetDatabaseExperimental.GetArtifactPaths(id, out var files)) return new FileInfo(Path.GetFullPath(path)).Length;
-            return files.Where(File.Exists).Sum(f => new FileInfo(f).Length);
+            return id.isValid && AssetDatabaseExperimental.GetArtifactPaths(id, out var files) ? files.Where(File.Exists).ToArray() : Array.Empty<string>();
         }
 
         // Gợi ý cho texture: định dạng không nén, quá lớn, mipmap thừa
@@ -280,7 +341,7 @@ namespace Vtcong.Orther.Editor
         {
             string hint = null;
             if (!GraphicsFormatUtility.IsCompressedFormat(texture.graphicsFormat))
-                hint = $"Không nén ({texture.graphicsFormat}, {texture.width}x{texture.height}): chọn ASTC, hoặc cho cạnh chia hết cho 4 nếu dùng ETC2/DXT";
+                hint = $"Không nén ({(texture is Texture2D t ? t.format.ToString() : texture.graphicsFormat.ToString())}, {texture.width}x{texture.height}): chọn ASTC, hoặc cho cạnh chia hết cho 4 nếu dùng ETC2/DXT";
             if (Mathf.Max(texture.width, texture.height) >= 2048) hint = Join(hint, $"{texture.width}x{texture.height}: hiển thị nhỏ thì giảm Max Size (giảm một nửa cạnh còn khoảng 1/4 size)");
             if (importer && importer.textureType == TextureImporterType.Sprite && importer.mipmapEnabled) hint = Join(hint, "Sprite bật Mipmap: tắt nếu là UI, bớt khoảng 25%");
             return hint;
@@ -307,52 +368,6 @@ namespace Vtcong.Orther.Editor
 
         // Nối 2 gợi ý, mỗi gợi ý một dòng
         private static string Join(string a, string b) => string.IsNullOrEmpty(a) ? b : a + "\n" + b;
-
-        #endregion
-
-        #region So với lần build trước
-
-        // Lấy size thật của lần build trước (đã gồm code, engine, shader) rồi cộng trừ phần asset đã đổi từ đó
-        private static void CompareLastBuild(SizeEstimate e)
-        {
-            var report = BuildCheck.LoadLastReport();
-            if (report == null || report.summary.platform != e.Target || report.summary.result != BuildResult.Succeeded) return;
-            // build AssetBundle cũng ghi đè báo cáo này, chỉ nhận báo cáo của bản build game
-            if (!report.packedAssets.Any(p => p.shortPath.StartsWith("sharedassets") || p.shortPath.StartsWith("globalgamemanagers"))) return;
-
-            var packed = new Dictionary<string, long>();
-            foreach (var content in report.packedAssets.SelectMany(p => p.contents))
-            {
-                if (string.IsNullOrEmpty(content.sourceAssetPath)) continue;
-                packed.TryGetValue(content.sourceAssetPath, out var size);
-                packed[content.sourceAssetPath] = size + (long)content.packedSize;
-            }
-
-            var output = report.summary.outputPath;
-            bool isPackage = output.EndsWith(".apk") || output.EndsWith(".aab");
-            e.LastBuild = isPackage && File.Exists(output) ? new FileInfo(output).Length : (long)report.summary.totalSize;
-            e.LastBuildName = $"{Path.GetFileName(output)}, {report.summary.buildEndedAt.ToLocalTime():dd/MM HH:mm}";
-
-            // buildStartedAt đã là giờ UTC
-            var since = report.summary.buildStartedAt;
-            foreach (var item in e.Items)
-            {
-                bool known = packed.Remove(item.Path, out var last);
-                bool listed = item.Category != Streaming && item.Category != Native && !item.Path.Contains(".spriteatlas");
-                // không đổi từ lần build trước: size thật đã nằm trong LastBuild
-                if (ChangedSince(item.Path, since) || (listed && !known)) e.Delta += item.Size - last;
-            }
-            // còn lại là asset đã xoá hoặc không còn được dùng
-            foreach (var pair in packed)
-                if (IsPacked(pair.Key)) e.Delta -= pair.Value;
-        }
-
-        // File hoặc setting import (.meta) đã sửa sau thời điểm cho trước
-        private static bool ChangedSince(string path, DateTime utc)
-        {
-            var file = Path.GetFullPath(path);
-            return File.GetLastWriteTimeUtc(file) > utc || File.GetLastWriteTimeUtc(file + ".meta") > utc;
-        }
 
         #endregion
     }

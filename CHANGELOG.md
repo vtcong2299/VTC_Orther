@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.21.0] - 2026-12-21
+
+### Added
+- **Build Check**: nút **Check size APK/AAB** tính size file sắp build từ size thật của lần build gần nhất cộng trừ asset đã
+  đổi, hiện trong ô màu theo ngưỡng. Nút **Build thử đo size thật** build một bản vào thư mục tạm để lấy số chính xác.
+- Project Android chưa build lần nào: **Check size** đoán trước một khoảng size APK/AAB, kèm khoảng của từng phần.
+- Size từng phần trong APK/AAB: asset, code IL2CPP, engine, SDK.
+- Danh sách asset thu gọn theo loại (dùng khung Odin nếu có), lọc theo tên, size, gợi ý, và sắp xếp.
+- Build xong thì Console in size file thật.
+
+### Fixed
+- Size Android lấy từ `totalSize` của Unity sai nhiều lần, giờ đọc thẳng file APK/AAB.
+- Build lại mà không đổi asset, hoặc build AssetBundle, không còn làm mất số đo của lần build game trước.
+
 ## [1.20.0] - 2026-12-21
 
 ### Added

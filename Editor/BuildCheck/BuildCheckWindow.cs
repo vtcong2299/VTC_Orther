@@ -18,8 +18,7 @@ namespace Vtcong.Orther.Editor
         private List<CheckResult> results = new List<CheckResult>();
         private string summary;
         private Vector2 scroll;
-        private SizeEstimate size;
-        private bool onlyHints;
+        [SerializeField] private BuildSizeView sizeView = new BuildSizeView();
         private GUIContent iconError, iconWarn, iconInfo, iconOk;
         private UnityEditor.Build.Reporting.BuildReport lastReport;
 
@@ -47,7 +46,7 @@ namespace Vtcong.Orther.Editor
             scroll = EditorGUILayout.BeginScrollView(scroll);
             DrawCheck();
             EditorGUILayout.Space(10);
-            DrawSize();
+            sizeView.Draw(this, Target);
             EditorGUILayout.Space(10);
             DrawSpeed();
             EditorGUILayout.Space(10);
@@ -78,7 +77,7 @@ namespace Vtcong.Orther.Editor
                 };
             }
 
-            if (summary != null) EditorGUILayout.HelpBox(summary, results.Any(r => r.Level == CheckLevel.Error) ? MessageType.Error : MessageType.Info);
+            if (!string.IsNullOrEmpty(summary)) EditorGUILayout.HelpBox(summary, results.Any(r => r.Level == CheckLevel.Error) ? MessageType.Error : MessageType.Info);
             foreach (var r in results) DrawResult(r);
         }
 
@@ -114,7 +113,7 @@ namespace Vtcong.Orther.Editor
                 {
                     EditorUtility.DisplayProgressBar("Build Check", $"Compile script cho {Target} (như lúc build)...", 0.5f);
                     results.AddRange(BuildCheck.CompilePlayer(Target, development));
-                    if (Target == EditorUserBuildSettings.activeBuildTarget && EstimateSize()) results.Add(BuildSize.ToResult(size));
+                    if (Target == EditorUserBuildSettings.activeBuildTarget && sizeView.Check()) results.Add(BuildSize.ToResult(sizeView.Result));
                 }
             }
             finally { EditorUtility.ClearProgressBar(); }
@@ -126,70 +125,6 @@ namespace Vtcong.Orther.Editor
                       (compile ? "" : "\nKiểm tra nhanh không compile script, bấm 'Kiểm tra đầy đủ' để bắt lỗi code.");
             Repaint();
             return errors == 0;
-        }
-
-        #endregion
-
-        #region Ước lượng size
-
-        // Đo lại size, trả false nếu người dùng huỷ
-        private bool EstimateSize()
-        {
-            var estimate = BuildSize.Run();
-            if (estimate == null) return false;
-            size = estimate;
-            Repaint();
-            return true;
-        }
-
-        // Tổng size, phần chia theo loại và danh sách asset nặng nhất
-        private void DrawSize()
-        {
-            EditorGUILayout.LabelField("Ước lượng size trước khi build", EditorStyles.boldLabel);
-            BuildSize.LimitMb = EditorGUILayout.DelayedIntField("Cảnh báo khi vượt (MB)", BuildSize.LimitMb);
-            bool active = Target == EditorUserBuildSettings.activeBuildTarget;
-            using (new EditorGUI.DisabledScope(!active))
-            {
-                if (GUILayout.Button("Ước lượng size", GUILayout.Height(26))) EditorApplication.delayCall += () => EstimateSize();
-            }
-            if (!active)
-            {
-                EditorGUILayout.HelpBox($"Asset chỉ được import cho platform đang active ({EditorUserBuildSettings.activeBuildTarget}). Switch Platform sang {Target} để ước lượng.", MessageType.Info);
-                return;
-            }
-            if (size == null || size.Target != Target) return;
-
-            bool over = size.Total > BuildSize.LimitMb * 1024L * 1024L;
-            var text = size.HasLastBuild
-                ? $"Khoảng {BuildSize.Format(size.Total)}: lần build trước {BuildSize.Format(size.LastBuild)} ({size.LastBuildName}), asset đổi từ đó {(size.Delta >= 0 ? "+" : "")}{BuildSize.Format(size.Delta)}."
-                : $"Asset khoảng {BuildSize.Format(size.Total)}, chưa gồm code, engine và shader. Build một lần để có tổng sát hơn.";
-            EditorGUILayout.HelpBox(text + "\nSize asset tính trước khi nén vào APK/AAB, chưa gồm Addressables.", over ? MessageType.Warning : MessageType.Info);
-
-            foreach (var group in size.Items.GroupBy(i => i.Category).OrderByDescending(g => g.Sum(i => i.Size)))
-                EditorGUILayout.LabelField(group.Key, $"{BuildSize.Format(group.Sum(i => i.Size))}  ({group.Count()} file)");
-
-            EditorGUILayout.Space(4);
-            onlyHints = EditorGUILayout.ToggleLeft("Chỉ hiện asset có gợi ý tối ưu", onlyHints);
-            foreach (var item in size.Items.Where(i => !onlyHints || i.Hint != null).Take(40)) DrawSizeItem(item);
-        }
-
-        // Một asset nặng kèm gợi ý, bấm Chọn để mở trong Inspector
-        private static void DrawSizeItem(SizeItem item)
-        {
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
-            {
-                GUILayout.Label(BuildSize.Format(item.Size), GUILayout.Width(64));
-                using (new EditorGUILayout.VerticalScope())
-                {
-                    EditorGUILayout.LabelField(item.Path, EditorStyles.wordWrappedLabel);
-                    if (item.Hint != null) EditorGUILayout.LabelField(item.Hint, EditorStyles.wordWrappedMiniLabel);
-                }
-                if (!GUILayout.Button("Chọn", GUILayout.Width(48))) return;
-                var asset = AssetDatabase.LoadMainAssetAtPath(item.Path);
-                if (!asset) return;
-                Selection.activeObject = asset;
-                EditorGUIUtility.PingObject(asset);
-            }
         }
 
         #endregion

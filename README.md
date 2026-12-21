@@ -210,11 +210,18 @@ Menu **VTC > Build Check** bắt lỗi làm hỏng build trước khi bấm Buil
   `UNITY_IOS`... Chọn được platform khác mà không cần Switch Platform. Lần đầu mất khoảng một phút, các lần sau vài giây.
 - Bật **Tự kiểm tra nhanh mỗi lần bấm Build** (mặc định bật): mỗi lần build, phần kiểm tra nhanh chạy trước, có lỗi
   thì build dừng ngay.
-- **Ước lượng size**: cộng size sau import của asset mà scene đang bật và `Resources` dùng tới, thêm `StreamingAssets` và
-  thư viện native. Hiện tổng theo loại và 40 asset nặng nhất, kèm gợi ý (texture không nén, Max Size lớn, audio PCM,
-  mesh chưa nén, asset vào build chỉ vì nằm trong `Resources`). Có báo cáo lần build trước thì tổng gồm cả code, engine,
-  shader; chưa có thì chỉ gồm asset. Vượt ngưỡng tự đặt (mặc định 150 MB) thì cảnh báo, không chặn build. Chỉ đo
-  được platform đang active, chưa tính Addressables, size asset là trước khi nén vào APK/AAB.
+- **Check size APK/AAB**: hiện size file sắp build trong ô màu (xanh dưới 80% ngưỡng, cam gần ngưỡng, đỏ vượt ngưỡng; ngưỡng
+  mặc định 150 MB, lưu theo project). Cách tính: đọc size thật của file build gần nhất, rồi cộng trừ asset đã đổi từ đó.
+  Không chặn build khi vượt ngưỡng.
+  - Chưa build lần nào (Android) thì hiện một khoảng, ví dụ `APK khoảng 32 - 44 MB`: asset và engine đo được, code đoán theo
+    assembly, SDK đoán theo số thư viện Gradle và `.aar`. Platform khác chỉ có size riêng asset. Bấm **Build thử đo size thật** để build một bản vào thư mục tạm, đọc size
+    chính xác rồi xoá. Nút này cũng dùng khi cần số đúng sau khi sửa code hoặc thêm SDK, vì phần đó không tính trước được.
+  - **Trong APK/AAB**: size từng phần (asset, code IL2CPP, engine, SDK).
+  - Danh sách asset chia theo loại, thu gọn được (khung của Odin nếu project có Odin), lọc theo tên, theo size tối thiểu,
+    theo gợi ý tối ưu, và sắp xếp. Dấu `≈` là số ước lượng, không có dấu là số thật lấy từ báo cáo build.
+  - Build xong thì Console in size file thật, vượt ngưỡng thì in dạng cảnh báo.
+  - Chỉ tính cho platform đang active, chưa tính thay đổi của Addressables và shader. Size AAB là size file, không phải
+    size người chơi tải từ Google Play.
 - **Build nhanh hơn**: liệt kê các setting làm build chậm (IL2CPP Code Generation, C++ Compiler Configuration, ARMv7,
   AAB) kèm nút đổi sang cấu hình build test. **Khôi phục cấu hình release** trả lại setting cũ. Có nút copy lệnh loại
   trừ project và `.gradle` khỏi Windows Defender.
