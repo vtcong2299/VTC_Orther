@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.22.0] - 2026-12-21
+
+### Removed
+- **Build Check**: bỏ phần đo size APK/AAB (Check size, Build thử đo size thật, danh sách asset theo size, in size sau
+  khi build) vì số ước lượng không đủ tin cậy. Các phần kiểm tra lỗi, Build nhanh hơn và Lần build gần nhất giữ nguyên.
+
 ## [1.21.0] - 2026-12-21
 
 ### Added

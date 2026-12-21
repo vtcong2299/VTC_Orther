@@ -18,7 +18,6 @@ namespace Vtcong.Orther.Editor
         private List<CheckResult> results = new List<CheckResult>();
         private string summary;
         private Vector2 scroll;
-        [SerializeField] private BuildSizeView sizeView = new BuildSizeView();
         private GUIContent iconError, iconWarn, iconInfo, iconOk;
         private UnityEditor.Build.Reporting.BuildReport lastReport;
 
@@ -45,8 +44,6 @@ namespace Vtcong.Orther.Editor
         {
             scroll = EditorGUILayout.BeginScrollView(scroll);
             DrawCheck();
-            EditorGUILayout.Space(10);
-            sizeView.Draw(this, Target);
             EditorGUILayout.Space(10);
             DrawSpeed();
             EditorGUILayout.Space(10);
@@ -113,7 +110,6 @@ namespace Vtcong.Orther.Editor
                 {
                     EditorUtility.DisplayProgressBar("Build Check", $"Compile script cho {Target} (như lúc build)...", 0.5f);
                     results.AddRange(BuildCheck.CompilePlayer(Target, development));
-                    if (Target == EditorUserBuildSettings.activeBuildTarget && sizeView.Check()) results.Add(BuildSize.ToResult(sizeView.Result));
                 }
             }
             finally { EditorUtility.ClearProgressBar(); }
