@@ -378,6 +378,7 @@ in ra Console:
 | `.graphifyignore` | Tạo nếu chưa có, bỏ `Library/`, `Temp/`, `Logs/`, `.claude/`, `graphify-out/`, plugin bên thứ ba (`StompyRobot`, `BuildReport`, `NiceVibrations`, `Ultimate Joystick`)... File đã có thì được thêm plugin còn thiếu |
 | `CLAUDE.md` + hook | Thêm mục `## graphify` (luật tra theo điều kiện) vào `CLAUDE.md`, gỡ hook nhắc query trước khi grep |
 | Hook tự update | Thêm hook `PostToolUse` chạy `graphify update .` sau mỗi lần agent sửa file |
+| Gitignore global | Thêm `graphify-out/` vào gitignore global của máy (`core.excludesFile`, mặc định `~/.config/git/ignore`), mọi project tự bỏ qua. Project đã lỡ commit thì in cảnh báo kèm lệnh gỡ |
 | Dựng graph | `graphify extract . --code-only --no-gitignore`, chỉ phân tích AST, không gọi LLM |
 | Git hook | Graph tự cập nhật sau commit, pull, đổi nhánh (bỏ qua nếu project chưa có git) |
 

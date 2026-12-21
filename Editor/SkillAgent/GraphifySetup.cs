@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -69,10 +70,13 @@ Project có knowledge graph của code tại `graphify-out/`. Chọn cách tra t
 - Sửa `.cs` bằng Bash, PowerShell hoặc script: chạy `graphify update .` một lần khi sửa xong. Sửa bằng Edit/Write thì
   hook đã tự update.
 - Khi giao subagent khám phá code, đưa các luật này vào prompt của nó.
-- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.";
+- `graphify-out/` không đưa lên git (đã bỏ qua trong gitignore global của máy). Không `git add -f` thư mục này.";
 
         // Một mục hook nhắc chạy graphify query trước khi grep / đọc file (không khớp hook-guard compact)
         private const string NudgeHook = @"\{\s*""matcher""\s*:\s*""[^""]*""\s*,\s*""hooks""\s*:\s*\[\s*\{[^{}]*graphify[^{}]*hook-guard (search|read)\b[^{}]*\}\s*\]\s*\}";
+
+        // Thư mục graph được dựng lại liên tục, không đưa lên git
+        private const string GraphFolder = "graphify-out/";
 
         private static bool _running;
 
@@ -128,6 +132,7 @@ Project có knowledge graph của code tại `graphify-out/`. Chọn cách tra t
             var current = File.ReadAllText(claudeMd);
             var section = Regex.Match(current, @"^## graphify[ \t]*\r?\n.*?(?=^## |\z)", RegexOptions.Multiline | RegexOptions.Singleline);
             if (!section.Success) return 0;
+            IgnoreGraphInGit(root);
 
             var isLast = section.Index + section.Length == current.Length;
             var rules = Rules.Replace("\r\n", "\n") + (isLast ? "\n" : "\n\n");
@@ -142,6 +147,36 @@ Project có knowledge graph của code tại `graphify-out/`. Chọn cách tra t
             var cleaned = RemoveJsonItem(json, NudgeHook);
             if (cleaned != json) cleaned = RemoveJsonItem(cleaned, @"""PreToolUse""\s*:\s*\[\s*\]");
             return changed + WriteIfChanged(settings, json, cleaned, backup);
+        }
+
+        // Thêm graphify-out/ vào gitignore global của máy để mọi project tự bỏ qua, nhắc nếu project đã lỡ commit
+        private static void IgnoreGraphInGit(string root)
+        {
+            var (exit, configured) = VtcProcess.Run("git", "config --global --type=path --get core.excludesFile", root, 15000);
+            if (exit == -1) return;
+
+            var path = exit == 0 && configured != "" ? configured : DefaultGitIgnore();
+            var text = File.Exists(path) ? File.ReadAllText(path) : "";
+            if (!text.Split('\n').Any(l => l.Trim().Trim('/') == GraphFolder.TrimEnd('/')))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                File.AppendAllText(path, (text == "" || text.EndsWith("\n") ? "" : "\n") + GraphFolder + "\n");
+                Debug.Log($"{Tag}Đã thêm {GraphFolder} vào gitignore global: {path}");
+            }
+
+            var (listExit, tracked) = VtcProcess.Run("git", "ls-files " + GraphFolder, root, 15000);
+            if (listExit == 0 && tracked != "")
+                Debug.LogWarning($"{Tag}{GraphFolder} đã được commit từ trước nên git vẫn theo dõi. Gỡ bằng: git rm -r -q --cached graphify-out rồi commit.");
+        }
+
+        // Đường dẫn gitignore global git tự đọc khi chưa cấu hình core.excludesFile
+        private static string DefaultGitIgnore()
+        {
+            var config = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+            if (!string.IsNullOrEmpty(config)) return Path.Combine(config, "git", "ignore");
+            var home = Environment.GetEnvironmentVariable("HOME");
+            if (string.IsNullOrEmpty(home)) home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            return Path.Combine(home, ".config", "git", "ignore");
         }
 
         // Thêm các plugin còn thiếu vào cuối .graphifyignore đã có, giữ nguyên dòng cũ

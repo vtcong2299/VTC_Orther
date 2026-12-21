@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.19.0] - 2026-12-21
+
+### Added
+- **Setup Graphify** và update package (project đã setup graphify) tự thêm `graphify-out/` vào gitignore global của máy,
+  nên mọi project đều không đẩy graph lên git. Project đã lỡ commit thư mục này thì Console in cảnh báo kèm lệnh gỡ.
+
+### Changed
+- Luật graphify trong `CLAUDE.md`: bỏ dòng nói `graph.json` được commit, thay bằng `graphify-out/` không đưa lên git.
+
 ## [1.18.2] - 2026-12-18
 
 ### Changed
