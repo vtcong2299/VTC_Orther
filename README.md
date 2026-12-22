@@ -218,6 +218,18 @@ Menu **VTC > Build Check** bắt lỗi làm hỏng build trước khi bấm Buil
   trừ project và `.gradle` khỏi Windows Defender.
 - **Lần build gần nhất**: tổng thời gian và 8 bước lâu nhất, để biết build chậm ở đâu.
 
+### Build Target Version
+
+Menu **VTC > Build Target Version** mở bảng chọn phiên bản hệ điều hành cho bản build:
+
+- **Android**: Minimum API (mặc định 26) và Target API (mặc định 36). **iOS**: Minimum iOS (mặc định 15.0).
+- Đổi ô nào là lưu và gán vào Player Settings ngay. Lần đầu muốn dùng đúng giá trị mặc định thì bấm **Lưu và áp dụng**.
+  Project chưa lưu lần nào thì tool không đổi gì.
+- Lựa chọn nằm trong `ProjectSettings/VtcPlatformVersion.asset`, commit file này để cả team dùng chung.
+- Trước mỗi lần build Android/iOS, tool đặt lại Player Settings theo bảng nếu có ai đó sửa khác đi.
+- Build iOS có CocoaPods: pod nào khai báo iOS thấp hơn mức đã chọn thì được nâng lên, pod cần iOS cao hơn giữ nguyên.
+  Project đang có script `IOSPodsDeploymentTargetFix` riêng thì xoá script đó đi.
+
 ### Tạo KeyStore
 
 Menu **VTC > Create KeyStore** thay cho các bước Player Settings > Publishing Settings > Keystore Manager:

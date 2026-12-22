@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.24.0] - 2026-12-22
+
+### Added
+- **Build Target Version**: menu **VTC > Build Target Version** chọn Minimum API, Target API (Android) và Minimum iOS, mặc
+  định API 26 / API 36 / iOS 15. Lựa chọn lưu theo project ở `ProjectSettings/VtcPlatformVersion.asset`, áp dụng ngay vào
+  Player Settings và đặt lại trước mỗi lần build. Project chưa lưu lựa chọn thì không bị đổi gì.
+- Build iOS: các pod khai báo iOS thấp hơn mức đã chọn được nâng lên mức đó, tránh lỗi `IPHONEOS_DEPLOYMENT_TARGET` của Xcode.
+
 ## [1.23.0] - 2026-12-21
 
 ### Added
