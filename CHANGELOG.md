@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.25.0] - 2026-12-23
+
+### Added
+- **SafeAreaFitter** (`Core/SafeArea`): co panel vào vùng an toàn (tai thỏ, camera đục lỗ, thanh home), tự tính lại khi
+  xoay màn hình, lật máy 180 độ hoặc đổi kích thước. Chọn cạnh cần né riêng cho màn dọc và màn ngang, tuỳ chọn cân đều
+  hai lề khi màn ngang.
+- Menu **VTC > Safe Area: Only Notch Side** (mặc định tắt): màn ngang trên iPhone chỉ né bên có tai thỏ thay vì cả hai bên,
+  áp dụng cho mọi `SafeAreaFitter` trong project. Android không bị ảnh hưởng.
+- `SafeAreaFitter` cảnh báo trong Console khi gắn sai chỗ (chỉ trong Editor).
+
 ## [1.24.0] - 2026-12-22
 
 ### Added

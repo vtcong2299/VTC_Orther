@@ -75,12 +75,38 @@ highlightPanel.TargetLost += SkipStep;    // target bị huỷ hoặc bị tắt
 | Component | Việc |
 |---|---|
 | `CameraForward` (`Vtcong.Extensions`) | Xoay object luôn hướng về camera đang hiển thị; tuỳ chọn khoá trục Y, lật 180 độ |
+| `SafeAreaFitter` (`Vtcong.Extensions`) | Co panel vào vùng an toàn, tự cập nhật khi xoay màn hình |
 | `QuickOutline` | Viền quanh mesh; material nằm trong `QuickOutline/Resources/Materials` |
 | `Scroll_Texture` | Cuộn texture tại chỗ cho RawImage, Image, Renderer, TMP |
 | `ArrowToTarget`, `ScrollingArrow` | Mũi tên chỉ đường cho tutorial; prefab `ArrowRenderer` dùng sẵn |
 | `BigNumberExtension` | `ToReadableString` (K, M, B...), `ToShortString` |
 | `BotPoint` (`Common`) | Gizmo điểm đặt bot trong Scene view |
 | `SC_FPSCounter` | Hiện FPS trên màn hình |
+
+### Né tai thỏ và xoay màn hình (SafeAreaFitter)
+
+Tạo một object con phủ kín panel, gắn **VTC > Safe Area Fitter**, đặt nút và chữ vào trong. Nền để ngoài object này thì
+vẫn tràn hết màn hình.
+
+```
+Canvas
+ '- PanelInGame        phủ kín màn hình
+      |- ImgBackground
+      '- SafeArea      <- SafeAreaFitter
+           '- nút, chữ...
+```
+
+- `Portrait Edges`, `Landscape Edges`: các cạnh cần né khi màn dọc và màn ngang. Bỏ `Bottom` nếu muốn UI chạm đáy.
+- `Balance Landscape`: màn ngang hai lề trái phải bằng nhau, UI không nhảy khi lật máy 180 độ. Không ảnh hưởng lề dưới của
+  thanh home, lề đó do `Bottom` trong `Landscape Edges` quyết định.
+- iPhone có tai thỏ luôn báo hai lề trái phải bằng nhau khi màn ngang. Muốn chỉ né bên có tai thỏ thì bật menu
+  **VTC > Safe Area: Only Notch Side** (mặc định tắt). Menu áp dụng cho cả project bằng define `VTC_SAFEAREA_NOTCH_SIDE`
+  (Android, iOS, Standalone) nên Unity sẽ biên dịch lại. Object bật `Balance Landscape` vẫn giữ hai lề bằng nhau.
+- Object cha phải phủ kín màn hình. Component ghi đè anchor và offset của object nó gắn vào, nên không gắn chung với
+  tween vị trí, Layout Group hay Content Size Fitter.
+- Gắn sai chỗ (cha không phủ kín Canvas, chung với Layout Group hay Content Size Fitter) thì Console báo cảnh báo khi Play trong
+  Editor.
+- Chỉ chạy lúc Play. Xem thử bằng **Window > General > Device Simulator**, bấm nút xoay máy.
 
 ## Rung (Vibration)
 
