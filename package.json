@@ -1,6 +1,6 @@
 {
   "name": "com.vtcong.orther",
-  "version": "1.26.1",
+  "version": "1.27.0",
   "displayName": "VTC Orther",
   "description": "Cong cu le dung chung: UIAnim, EdgeSlide, Highlight (UI), QuickOutline, ArrowTutorial, CameraForward, SafeAreaFitter (Core), Joystick, NavMeshLinkParabola, Vibration (goi Nice Vibrations), cong cu Editor (Scene Loader, NavMesh Link Painter, Collider Setup, SDF Terrain Painter, KeyStore, Build Check, Build Target Version, Auto Reload, Check Package Update cho package VTC, PixelFX, Pixel Art, tool MCP vtc-vfx: shader VFX uber, mesh VFX, pixel VFX), skill Claude Code (SkillAgent), Setup Graphify (ban do code cho agent). Phan nao thieu package phu thuoc thi tu bo qua.",
   "unity": "2022.3",
@@ -13,6 +13,23 @@
     "url": "https://github.com/vtcong2299/VTC_Orther.git"
   },
   "keywords": ["tools", "ui", "joystick", "navmesh", "collider", "unity"],
+  "samples": [
+    {
+      "displayName": "Core",
+      "description": "SafeAreaFitter, CameraForward, QuickOutline, ArrowTutorial, BigNumberExtension... Nen dung menu VTC > Orther Parts > Import Core.",
+      "path": "Samples~/Core"
+    },
+    {
+      "displayName": "UI",
+      "description": "UIAnim, EdgeSlide, HighlightPanel... Can VTC UI hoac Naba UI va Odin. Nen dung menu VTC > Orther Parts > Import UI.",
+      "path": "Samples~/UI"
+    },
+    {
+      "displayName": "Joystick",
+      "description": "Joystick, DynamicJoystick, TouchField. Nen dung menu VTC > Orther Parts > Import Joystick.",
+      "path": "Samples~/Joystick"
+    }
+  ],
   "dependencies": {
     "com.unity.ugui": "1.0.0"
   }

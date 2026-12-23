@@ -13,11 +13,25 @@ https://github.com/vtcong2299/VTC_Orther.git
 Cập nhật: trong Package Manager chọn **VTC Orther > Update**, hoặc xoá dòng `com.vtcong.orther` trong
 `Packages/packages-lock.json` rồi quay lại Unity.
 
-Project từng import bản `.unitypackage` cũ (thư mục `Assets/VTC_Orther`) phải **xoá thư mục đó trước** khi cài bằng
+Project từng import bản `.unitypackage` cũ (thư mục `Assets/VTC_Orther`) phải **xoá thư mục đó trước** khi cài lần đầu bằng
 git: hai bản trùng GUID và trùng class. Project có bản Joystick cũ trong `Assets/_GameBase/Scripts/Input` cũng nên xoá
 bản đó, vì `Joystick`, `DynamicJoystick`, `TouchField` trong package giữ nguyên GUID, prefab cũ vẫn trỏ đúng.
 
-Package cài từ git là chỉ đọc: sửa code thì sửa ở repo rồi Update.
+Phần còn lại trong package cài từ git là chỉ đọc: sửa code thì sửa ở repo rồi Update.
+
+## Core, UI, Joystick: sửa được trong từng project
+
+Ba phần này không chạy từ package mà được chép vào `Assets/VTC_Orther` của project, nên sửa code, prefab thoải mái.
+
+- **Project cài mới**: bấm **VTC > Orther Parts > Import Core**, **Import UI** hoặc **Import Joystick**, cần phần nào chép phần đó.
+- **Project đang ở 1.26.x**: update là tự chép đủ 3 phần, reference giữ nguyên. Đợi biên dịch xong rồi commit
+  `Assets/VTC_Orther` vào git của game.
+- **Project ở bản cũ hơn 1.26.0**: update lên 1.26.1 trước, bằng cách thêm `#6a7289a` vào cuối URL trong `Packages/manifest.json`, đợi biên
+  dịch xong rồi bỏ đoạn đó để lên bản mới nhất.
+- **Console báo thiếu class và menu không chạy**: vào **Package Manager > VTC Orther > Samples** bấm Import từng phần. Trong lúc
+  còn Missing Script thì không lưu prefab, scene.
+- Chỉ import một lần. Bản mới của package không ghi đè phần đã chép; muốn lấy bản mới thì so với `Samples~` trong package rồi
+  chép tay, giữ nguyên file `.meta`.
 
 ## Cần có sẵn trong project
 
@@ -53,7 +67,7 @@ Giá trị số của `UIAnimType` được lưu trong prefab: chỉ thêm kiể
 
 ### Làm nổi một phần tử UI (HighlightPanel)
 
-Kéo `UI/Prefabs/HighlightPanel.prefab` vào dưới Canvas (panel có sorting order 500, mở đầu ở trạng thái ẩn), rồi gọi:
+Kéo `Assets/VTC_Orther/UI/Prefabs/HighlightPanel.prefab` vào dưới Canvas (panel có sorting order 500, mở đầu ở trạng thái ẩn), rồi gọi:
 
 ```csharp
 highlightPanel.SetTarget(btnPlayRect);    // mở và cho lỗ chạy tới nút; gọi tiếp với nút khác để chuyển bước

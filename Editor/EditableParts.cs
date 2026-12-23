@@ -14,6 +14,7 @@ namespace Vtcong.Orther.Editor
     {
         private const string PackageName = "com.vtcong.orther";
         private const string TargetRoot = "Assets/VTC_Orther";
+        private const string MenuRoot = "VTC/Orther Parts/";
         // SkillAgentInstaller ghi version đã cài vào file này
         private const string StampPath = "Library/VtcSkillAgent.version";
         // từ bản này Core, UI, Joystick nằm trong Samples~
@@ -37,6 +38,45 @@ namespace Vtcong.Orther.Editor
 
         // version cũ hơn bản tách
         private static bool IsBeforeSplit(string version) => Version.TryParse(version.Trim().Split('-')[0], out var v) && v < SplitVersion;
+
+        // chép Core vào Assets để sửa được
+        [MenuItem(MenuRoot + "Import Core", priority = 25)]
+        private static void ImportCore() => ImportFromMenu("Core");
+
+        // chép UI vào Assets để sửa được
+        [MenuItem(MenuRoot + "Import UI", priority = 26)]
+        private static void ImportUI() => ImportFromMenu("UI");
+
+        // chép Joystick vào Assets để sửa được
+        [MenuItem(MenuRoot + "Import Joystick", priority = 27)]
+        private static void ImportJoystick() => ImportFromMenu("Joystick");
+
+        // khoá menu khi project đã có phần đó
+        [MenuItem(MenuRoot + "Import Core", true)]
+        private static bool CanImportCore() => CanImport("Core");
+
+        // khoá menu khi project đã có phần đó
+        [MenuItem(MenuRoot + "Import UI", true)]
+        private static bool CanImportUI() => CanImport("UI");
+
+        // khoá menu khi project đã có phần đó
+        [MenuItem(MenuRoot + "Import Joystick", true)]
+        private static bool CanImportJoystick() => CanImport("Joystick");
+
+        // chép một phần theo lệnh của người dùng
+        private static void ImportFromMenu(string part)
+        {
+            if (!Import(part)) return;
+            AssetDatabase.Refresh();
+            Debug.Log($"[VTC] VTC Orther: đã chép {part} vào {TargetRoot}/{part}, sửa thoải mái ở đó.");
+        }
+
+        // còn nguồn trong Samples~ và project chưa có
+        private static bool CanImport(string part)
+        {
+            var source = SourceOf(part);
+            return !EditorApplication.isPlayingOrWillChangePlaymode && source != null && Directory.Exists(source) && !IsImported(part, source);
+        }
 
         // chép mọi phần còn thiếu; package chưa tách thì không làm gì
         private static void ImportAll()

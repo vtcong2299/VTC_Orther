@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.27.0] - 2026-12-23
+
+### Changed
+- **`Core`, `UI`, `Joystick` chuyển thành Samples** để từng project sửa được: code nằm trong `Assets/VTC_Orther` của project thay
+  vì trong package chỉ đọc. Tên class, namespace, assembly và GUID giữ nguyên nên prefab, scene, code không mất reference.
+- Project đang ở 1.26.0 hoặc 1.26.1: lúc update, 3 phần này tự được chép sang `Assets/VTC_Orther`. Console có thể báo lỗi thiếu class vài
+  giây trong lúc chép. Sau đó commit thư mục này vào git của game.
+- Project ở bản cũ hơn 1.26.0 nên update lên 1.26.1 trước (thêm `#6a7289a` vào cuối URL). Nhảy thẳng mà code game có gọi class
+  trong 3 phần này thì phải tự bấm Import trong **Package Manager > VTC Orther > Samples**.
+- Phần đã chép sang `Assets` không tự nhận bản mới khi update package.
+
+### Added
+- Menu **VTC > Orther Parts > Import Core / Import UI / Import Joystick** cho project cài mới. Phần đã có thì menu bị khoá,
+  không ghi đè code đã sửa.
+
 ## [1.26.1] - 2026-12-23
 
 ### Fixed
