@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.28.0] - 2026-12-23
+
+### Removed
+- **Build Check**: bỏ menu **VTC > Build Check** và bước tự kiểm tra mỗi lần bấm Build. Project đang để cấu hình build test
+  bằng tool này thì bấm **Khôi phục cấu hình release** trước khi update, hoặc chỉnh lại tay trong Player Settings.
+
 ## [1.27.0] - 2026-12-23
 
 ### Changed
