@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.26.0] - 2026-12-23
+
+### Added
+- Chuẩn bị cho bản 1.27.0, khi `Core`, `UI`, `Joystick` chuyển thành Samples để từng project sửa được. Bản này chưa chuyển
+  gì: chỉ thêm script tự chép 3 phần đó sang `Assets/VTC_Orther` lúc project update lên 1.27.0, giữ nguyên GUID nên
+  prefab, scene và code không mất reference. Phần nào project đã có thì không ghi đè.
+- Project có code gọi class trong 3 phần này nên update lên 1.26.0 và đợi biên dịch xong trước khi lên 1.27.0. Nhảy thẳng
+  từ bản cũ hơn thì phải tự bấm Import trong **Package Manager > VTC Orther > Samples**.
+
 ## [1.25.0] - 2026-12-23
 
 ### Added
