@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.26.1] - 2026-12-23
+
+### Fixed
+- **HighlightPanel**: project dùng NabaGame UI (`com.nabagame.ui`) đóng panel xong thì lớp tối trong suốt nhưng vẫn bật và chặn
+  mọi cú bấm. Panel giờ tự nghe `OnOutAnimationsFinish` để tắt lớp tối, không cần nối event trên prefab. Prefab đã nối tay
+  vẫn chạy đúng. Project dùng VTC UI không bị lỗi này.
+
 ## [1.26.0] - 2026-12-23
 
 ### Added

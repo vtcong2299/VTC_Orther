@@ -66,6 +66,17 @@ namespace Vtcong.Core
             if (!raycastHole && overlayBackgrounds) raycastHole = overlayBackgrounds.GetComponent<RaycastHole>();
         }
 
+#if !VTC_UI
+        // UIPanel của NabaGame không tự gọi OnOutAnimationFinish như VTC UI, phải tự nghe event
+        private void Awake() => uiPanel.OnOutAnimationsFinish.AddListener(OnOutAnimationFinish);
+
+        // gỡ listener đã gắn ở Awake
+        private void OnDestroy()
+        {
+            if (uiPanel) uiPanel.OnOutAnimationsFinish.RemoveListener(OnOutAnimationFinish);
+        }
+#endif
+
         // bám target sau khi mọi UI đã di chuyển
         private void LateUpdate()
         {
