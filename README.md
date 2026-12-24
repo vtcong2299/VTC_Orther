@@ -191,7 +191,6 @@ từng package, có ô tìm và nút cài.
 
 Menu **VTC > Add Package**:
 
-- **VTC Core (cài tất cả)**: cài cả 9 package VTC một lần.
 - Từng package riêng, đánh số theo thứ tự nên cài. Package có phụ thuộc (Custom Behaviour, UI) tự cài
   package nó cần.
 - **Multi-Leg Locomotion**: locomotion procedural cho sinh vật nhiều chân, tự cài Singleton và Custom
@@ -235,6 +234,8 @@ nhất trên GitHub (nhánh mặc định của repo):
 
 - Package cài từ git: **Cập nhật** (hoặc **Cập nhật tất cả**) để Package Manager lấy commit mới nhất.
 - Package nhúng trong `Packages/` là repo git (máy làm package): **Pull** chạy `git pull --ff-only`.
+- **Gỡ**: xoá package khỏi `manifest.json`, có hỏi lại và báo package VTC nào đang cần nó. Package nhúng trong `Packages/` thì nút bị
+  khoá. Gỡ VTC Core không gỡ 9 package nó đã cài.
 - **Tự kiểm tra khi mở Unity** (bật sẵn, nhớ theo máy): mỗi ngày kiểm tra một lần lúc mở Unity, có bản mới thì
   Console hiện cảnh báo màu cyan kèm danh sách.
 - GitHub lưu đệm file khoảng 5 phút, nên bản vừa push có thể chưa hiện ngay. Cần cài `git` (Package Manager cũng
@@ -390,7 +391,7 @@ GUID. Scene và prefab cũ vẫn trỏ đúng; code gọi thẳng `AntEvolution.
 
 ### Skill cho Claude Code
 
-Thư mục `SkillAgent` chứa 4 skill dùng chung cho game của studio:
+Thư mục `SkillAgent` chứa 6 skill dùng chung cho game của studio:
 
 | Skill | Nội dung |
 |---|---|
@@ -398,6 +399,8 @@ Thư mục `SkillAgent` chứa 4 skill dùng chung cho game của studio:
 | `game-coding` | Hiệu năng, an toàn, serialization, rendering/UI, build; dùng FastSaveData, EventManager, VtcFastPool, UniTask, CustomBehaviour |
 | `prefab-naming` | Folder, tên class/prefab/SO/scene/sprite, cách agent tự tạo prefab |
 | `ui-preview` | Chụp UI thật trong scene/prefab, dựng 1 file HTML chạy offline với 4 phương án hiệu ứng A/B/C/D trên chính ảnh đó để chọn, kèm công thức DOTween / VTC UI. Gọi bằng `/ui-preview` hoặc ghi "dùng ui-preview" trong prompt |
+| `pixel-art` | Vẽ nhân vật, trang bị, icon, tile pixel bằng lưới JSON rồi nhập qua **VTC > Pixel Art** |
+| `vtc-vfx` | Material uber, mesh, texture pixel, pixelfx cho VFX; kho ảnh ref; duyệt preview rồi mới tạo thật |
 
 Cài hoặc update pack xong, skill tự được chép vào `<project>/.claude/skills/`, ghi đè bản cũ (bản bị thay nằm trong
 `Library/SkillAgentBackup/`), mục `## graphify` trong `CLAUDE.md` nếu có cũng được cập nhật, và
@@ -412,11 +415,11 @@ in ra Console:
 
 | Bước | Việc làm |
 |---|---|
-| `.graphifyignore` | Tạo nếu chưa có, bỏ `Library/`, `Temp/`, `Logs/`, `.claude/`, `graphify-out/`, plugin bên thứ ba (`StompyRobot`, `BuildReport`, `NiceVibrations`, `Ultimate Joystick`)... File đã có thì được thêm plugin còn thiếu |
+| `.graphifyignore` | Tạo nếu chưa có: chỉ lấy `Assets/` và `Packages/` (kể cả package nằm trong `.gitignore`), bỏ file không phải code và plugin bên thứ ba. File đã có thì được thêm luật phạm vi vào đầu và plugin còn thiếu vào cuối |
 | `CLAUDE.md` + hook | Thêm mục `## graphify` (luật tra theo điều kiện) vào `CLAUDE.md`, gỡ hook nhắc query trước khi grep |
 | Hook tự update | Thêm hook `PostToolUse` chạy `graphify update .` sau mỗi lần agent sửa file |
 | Gitignore global | Thêm `graphify-out/` vào gitignore global của máy (`core.excludesFile`, mặc định `~/.config/git/ignore`), mọi project tự bỏ qua. Project đã lỡ commit thì in cảnh báo kèm lệnh gỡ |
-| Dựng graph | `graphify extract . --code-only --no-gitignore`, chỉ phân tích AST, không gọi LLM |
+| Dựng graph | `graphify extract . --code-only --force --allow-dedup-shrink`, chỉ phân tích AST, không gọi LLM |
 | Git hook | Graph tự cập nhật sau commit, pull, đổi nhánh (bỏ qua nếu project chưa có git) |
 
 Chạy lại menu bất cứ lúc nào để dựng lại graph; các bước đã làm không bị nhân đôi. Git hook nằm trong

@@ -1,23 +1,31 @@
 # <Tên game>
 
-Unity <phiên bản>, <URP/Built-in>, <mobile/PC>. Agent điều khiển Editor qua Feeder MCP (`.mcp.json`).
+Unity <phiên bản>, <URP/Built-in>, <mobile/PC>. Agent điều khiển Editor qua Unity MCP (`.mcp.json`).
 
-## Skill của project (ưu tiên hơn skill global)
+## Skill của project
 
-- `startclass-flow`: khởi tạo và luồng chạy (GameController, StartClass, SetInfo, Awake, OnValidate).
-- `game-coding`: code tối ưu, hệ thống có sẵn, kiểu viết.
-- `prefab-naming`: tên, folder, cách tạo prefab.
-- `ui-preview`: chụp UI thật, dựng 4 phương án hiệu ứng trong 1 file HTML để chọn trước khi code.
+| Việc | Mở skill |
+|---|---|
+| Viết, sửa, review C# | `game-coding`; thêm `startclass-flow` khi đụng khởi tạo, manager, panel, object spawn |
+| Tạo, đổi tên script, prefab, folder; dựng layout UI, UI từ ảnh | `prefab-naming` |
+| Animation UI chưa chốt kiểu, hoặc prompt có "ui-preview", "dùng preview", "preview trước" | `ui-preview`, chỉ code sau khi user chọn phương án |
+| Particle, VFX | `matrix-vfx` + `vtc-vfx`. Dựng nháp, user duyệt preview rồi mới tạo thật |
 
-Khi prompt có "ui-preview", "dùng preview" hoặc "preview trước", hoặc khi làm hiệu ứng/animation UI mà chưa chốt kiểu:
-gọi skill `ui-preview` trước, chỉ viết code Unity sau khi người dùng chọn phương án.
+Nếu máy còn bật plugin `unity-core`, `unity-ui`, `unity-vfx` thì không dùng các skill đó: phần có ích đã gộp vào skill trên.
 
-Các skill này **ghi đè** `unity-core:*` và `unity-ui:*` ở những điểm trùng:
+## Viết skill mới
 
-- Hàm khởi tạo là `StartClass()`, không phải `Initialize()`. Chuỗi khởi tạo bắt đầu từ
-  `GameController.Start()`.
-- `SetInfo(...)` là hàm set chính của object spawn lúc runtime, được phép dùng.
-- Phần nào các skill global nói mà skill project không nhắc tới thì vẫn áp dụng skill global.
+Không tự tạo, sửa hay xoá skill khi user chưa đồng ý. Thấy kiến thức riêng của project đáng thành skill (quy trình lặp lại, cùng
+một lỗi bị sửa nhiều lần) thì đề xuất 1 dòng ở cuối câu trả lời: tên skill, để làm gì; rồi chờ user trả lời.
+
+Khi user đồng ý:
+
+- Có skill gần giống thì cập nhật skill đó, không tạo trùng.
+- Không sửa skill do VTC_Orther cài (`startclass-flow`, `game-coding`, `prefab-naming`, `ui-preview`, `pixel-art`, `vtc-vfx`):
+  update package sẽ ghi đè. Luật riêng của project viết thành skill tên khác trong `.claude/skills`.
+- `description` nêu skill làm gì, dùng khi nào, kèm câu user hay gõ (dưới 500 ký tự). Thân thường dưới 100 dòng, luật quan
+  trọng ở đầu, chi tiết dài để trong `reference/`.
+- Không ghi mật khẩu, token, key vào skill.
 
 ## Cách trả lời
 

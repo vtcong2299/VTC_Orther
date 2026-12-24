@@ -1,6 +1,6 @@
 # Skill agent cho game Unity
 
-Bộ 4 skill Claude Code dùng chung cho các project Unity của studio.
+Bộ 6 skill Claude Code dùng chung cho các project Unity của studio.
 
 | Skill | Nội dung |
 |---|---|
@@ -8,6 +8,8 @@ Bộ 4 skill Claude Code dùng chung cho các project Unity của studio.
 | `game-coding` | Quy tắc hiệu năng, an toàn, serialization, rendering/UI, build; dùng FastSaveData, EventManager, VtcFastPool, UniTask, CustomBehaviour; check pause theo GameState; kiểu viết tiết kiệm dòng |
 | `prefab-naming` | Folder, tên class/prefab/SO/scene/sprite, cách agent tự tạo prefab |
 | `ui-preview` | Chụp UI thật trong scene/prefab, dựng 1 file HTML chạy offline với 4 phương án hiệu ứng A/B/C/D trên chính ảnh đó để chọn, kèm công thức DOTween / VTC UI. Gọi bằng `/ui-preview` hoặc ghi "dùng ui-preview" trong prompt |
+| `pixel-art` | Vẽ nhân vật, trang bị, icon, tile pixel bằng lưới JSON rồi nhập qua **VTC > Pixel Art** |
+| `vtc-vfx` | Material uber, mesh, texture pixel, pixelfx cho VFX; kho ảnh ref; duyệt preview rồi mới tạo thật |
 
 ## Cài vào project mới
 
@@ -18,7 +20,8 @@ Bộ 4 skill Claude Code dùng chung cho các project Unity của studio.
    `Library/SkillAgentBackup/`. Cài lại bằng tay: `VTC > Skill Agent > Install Skills (overwrite)`.
 3. Mở `CLAUDE.md`, điền tên game, folder, namespace, entry. Mục `Cách trả lời` trong đó bắt agent
    in đậm ý chính, đánh dấu `⚠️`/`✅`/`❌` và thêm mục `📌 Cần chú ý` cuối câu trả lời dài. Project đã có
-   `CLAUDE.md` từ trước thì installer tự chèn mục này vào cuối file (một lần, nếu chưa có).
+   `CLAUDE.md` từ trước thì installer tự chèn mục này và mục `Viết skill mới` vào cuối file (một lần, nếu chưa có).
+   Mục `Viết skill mới` bắt agent hỏi trước khi tạo, sửa hoặc xoá skill.
 4. Mở session Claude Code mới trong project để skill được nạp.
 5. Tuỳ chọn: `VTC > Skill Agent > Setup Graphify (bản đồ code)` dựng bản đồ code cho agent tra thay cho grep
    (cần `uv tool install graphifyy` một lần mỗi máy). Xem mục Skill Agent trong `README.md` của package.

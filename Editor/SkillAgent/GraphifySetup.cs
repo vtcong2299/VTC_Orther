@@ -28,19 +28,26 @@ namespace Vtcong.Orther.Editor
       }
     ],";
 
-        private const string Ignore = @"# Graphify: chỉ lập bản đồ code của project và các package VTC
-Library/
-Temp/
-Logs/
-obj/
-UserSettings/
-Build/
-Builds/
-.idea/
-.vs/
-.claude/
-.git/
-graphify-out/
+        // Phạm vi bản đồ: danh sách cho phép, nên folder lạ ở gốc project không lọt vào
+        private const string IgnoreScope = @"# Graphify: chỉ lập bản đồ code trong Assets và Packages.
+# Phạm vi đặt ở đây thay vì cờ --no-gitignore: cờ đó chỉ lưu trong graphify-out, mất thư mục là mất luôn Packages/VTC_*.
+/*
+!/Assets/
+!/Packages/
+!/Packages/*/
+
+# Không phải code
+*.json
+*.md
+*.yml
+*.yaml
+*.csproj
+*.sln
+**/.git/
+";
+
+        // Bỏ qua thêm: plugin bên thứ ba và package không cần tra code
+        private const string Ignore = IgnoreScope + @"
 Assets/Plugins/
 Assets/TextMesh Pro/
 Assets/StompyRobot/
@@ -48,9 +55,6 @@ Assets/BuildReport/
 Assets/NiceVibrations/
 Assets/Ultimate Joystick/
 Packages/VTC_MCP/
-**/.git/
-*.csproj
-*.sln
 ";
 
         // Plugin bên thứ ba thêm vào .graphifyignore của project đã setup từ bản cũ
@@ -59,18 +63,26 @@ Packages/VTC_MCP/
         // Luật tra code của studio, thay cho mục mặc định mà lệnh graphify claude install ghi ra
         private const string Rules = @"## graphify
 
-Project có knowledge graph của code tại `graphify-out/`. Chọn cách tra theo điều kiện:
+Bản đồ code của project nằm ở `graphify-out/`, chỉ chứa code. Mỗi câu hỏi dùng đúng một công cụ:
 
-- Đã biết tên class, hàm hoặc file: grep / đọc thẳng file, không cần graphify.
-- Chưa biết class nào, câu hỏi mô tả theo tính năng hoặc hành vi: chạy `graphify query ""<câu hỏi>""` trước, rồi đọc
-  file tìm được. Đặt câu hỏi bằng tiếng Anh, kèm từ khóa có thể có trong tên class.
-- Một class nối với gì: `graphify explain ""<Class>""`. Quan hệ giữa 2 class: `graphify path ""<A>"" ""<B>""`.
+| Cần biết / làm | Dùng |
+|---|---|
+| Đã biết tên class, hàm hoặc file | grep / đọc thẳng file |
+| Chưa biết class nào, chỉ có mô tả tính năng hoặc hành vi | `graphify query ""<câu hỏi>""` bằng tiếng Anh, kèm từ khóa có thể có trong tên class, rồi đọc file tìm được |
+| Class nối với gì, sửa nó ảnh hưởng file nào | `graphify explain ""X""`, `graphify affected ""X""`, `graphify path ""A"" ""B""` |
+| Scene, prefab, component, giá trị Inspector, `.asset`, GUID | Unity MCP `rql-query` (sửa bằng `rql-mutate`, đang tắt sẵn), không grep YAML |
+| Kiểm tra biên dịch sau khi sửa `.cs` | `assets-refresh`, rồi `console-get-logs` |
+| Chạy thử luồng game | `playtest`, đang tắt sẵn (flow trong `Docs/Playtest.md`, chưa có thì viết theo skill `matrix-playmode`) |
+
+- Tool Unity MCP đang tắt thì bật bằng `tool-set-enabled-state` trước khi gọi; tìm tên tool bằng `unity-tool-list`.
 - Trước khi refactor, đổi tên hoặc xóa: luôn grep lại, vì kết quả graphify có thể thiếu file.
-- Prefab, scene, `.asset` không có trong graph: tra qua Unity MCP.
-- Sửa `.cs` bằng Bash, PowerShell hoặc script: chạy `graphify update .` một lần khi sửa xong. Sửa bằng Edit/Write thì
-  hook đã tự update.
+- Sửa `.cs` bằng Edit/Write thì hook tự update graph. Sửa bằng Bash, PowerShell hoặc script: chạy `graphify update .` một lần
+  khi xong. Build lại toàn bộ: `graphify extract . --code-only --force --allow-dedup-shrink`; phạm vi chỉnh trong `.graphifyignore`.
+- Unity không biên dịch khi cửa sổ Editor mất focus: `isCompiling` treo thì nhờ user bấm vào Unity. Sửa code liên tục thì tắt
+  VTC > Auto Reload Domain, bấm Ctrl+R khi cần biên dịch.
+- Tra code thì chạy thẳng các lệnh trên, không mở skill `graphify` (rất dài, chỉ dùng khi user gõ `/graphify`).
 - Khi giao subagent khám phá code, đưa các luật này vào prompt của nó.
-- `graphify-out/` không đưa lên git (đã bỏ qua trong gitignore global của máy). Không `git add -f` thư mục này.";
+- Không `git add -f` thư mục `graphify-out/`.";
 
         // Một mục hook nhắc chạy graphify query trước khi grep / đọc file (không khớp hook-guard compact)
         private const string NudgeHook = @"\{\s*""matcher""\s*:\s*""[^""]*""\s*,\s*""hooks""\s*:\s*\[\s*\{[^{}]*graphify[^{}]*hook-guard (search|read)\b[^{}]*\}\s*\]\s*\}";
@@ -115,7 +127,7 @@ Project có knowledge graph của code tại `graphify-out/`. Chọn cách tra t
             log.AppendLine(AddUpdateHook(root));
             ApplyRules(root, null);
             log.AppendLine("✔ Luật graphify của studio trong CLAUDE.md, gỡ hook nhắc query");
-            if (!Step(log, "Dựng graph", "extract . --code-only --no-gitignore --allow-dedup-shrink", root, 900000)) return (false, log.ToString());
+            if (!Step(log, "Dựng graph", "extract . --code-only --force --allow-dedup-shrink", root, 900000)) return (false, log.ToString());
             if (!Step(log, "Báo cáo GRAPH_REPORT.md", "cluster-only . --no-label", root, 300000)) return (false, log.ToString());
 
             if (Directory.Exists(Path.Combine(root, ".git")) || File.Exists(Path.Combine(root, ".git")))
@@ -179,16 +191,19 @@ Project có knowledge graph của code tại `graphify-out/`. Chọn cách tra t
             return Path.Combine(home, ".config", "git", "ignore");
         }
 
-        // Thêm các plugin còn thiếu vào cuối .graphifyignore đã có, giữ nguyên dòng cũ
+        // Thêm luật phạm vi vào đầu và plugin còn thiếu vào cuối .graphifyignore đã có, giữ nguyên dòng cũ
         private static int AddIgnoredPlugins(string path, System.Action<string> backup)
         {
             if (!File.Exists(path)) return 0;
             var text = File.ReadAllText(path);
             var newLine = text.Contains("\r\n") ? "\r\n" : "\n";
             var lines = text.Split('\n').Select(l => l.Trim()).ToList();
+            var added = "";
+            // luật phạm vi phải đứng đầu file: dòng sau thắng dòng trước
+            if (!lines.Contains("/*")) added = IgnoreScope.Replace("\r\n", "\n").Replace("\n", newLine) + newLine;
             var missing = IgnoredPlugins.Where(p => !lines.Contains(p)).ToList();
-            if (missing.Count == 0) return 0;
-            return WriteIfChanged(path, text, text.TrimEnd() + newLine + string.Join(newLine, missing) + newLine, backup);
+            if (missing.Count == 0 && added == "") return 0;
+            return WriteIfChanged(path, text, added + text.TrimEnd() + newLine + string.Concat(missing.Select(m => m + newLine)), backup);
         }
 
         // Xóa các phần tử khớp pattern kèm đúng một dấu phẩy liền kề để JSON vẫn hợp lệ

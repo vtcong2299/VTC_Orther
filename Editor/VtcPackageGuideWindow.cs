@@ -33,7 +33,6 @@ namespace Vtcong.Orther.Editor
         // Menu phải trùng tên mục trong VtcPackageMenu vì nút Cài gọi đúng mục đó
         private static readonly Entry[] Entries =
         {
-            new Entry { Group = Code, Menu = "VTC Core (cài tất cả)", Packages = new[] { "com.vtcong.core" }, Use = "Cài một lần cả 9 package VTC bên dưới. Dùng khi bắt đầu project mới.", Note = "Cần import DOTween trước." },
             new Entry { Group = Code, Menu = "1. Singleton", Packages = new[] { "com.vtcong.singleton" }, Use = "Tạo class chỉ có một bản duy nhất, gọi được từ mọi nơi, ví dụ GameManager.Instance." },
             new Entry { Group = Code, Menu = "2. Extensions", Packages = new[] { "com.vtcong.extensions" }, Use = "Hàm viết tắt cho Transform, Vector, List, Color... và tiện ích mã hoá, thời gian, đổi số, rung máy." },
             new Entry { Group = Code, Menu = "3. Event", Packages = new[] { "com.vtcong.event" }, Use = "Gửi và nhận sự kiện giữa các class mà không cần tham chiếu nhau, ví dụ nhặt vàng thì UI tự cập nhật." },

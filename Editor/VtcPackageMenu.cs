@@ -13,9 +13,6 @@ namespace Vtcong.Orther.Editor
         private static AddRequest _request;
         private static string _adding;
 
-        [MenuItem(Root + "VTC Core (cài tất cả)", priority = 100)] private static void Core() => Add("com.vtcong.core");
-        [MenuItem(Root + "VTC Core (cài tất cả)", true)] private static bool CoreValidate() => Validate(Root + "VTC Core (cài tất cả)", "com.vtcong.core");
-
         [MenuItem(Root + "1. Singleton", priority = 200)] private static void Singleton() => Add("com.vtcong.singleton");
         [MenuItem(Root + "1. Singleton", true)] private static bool SingletonValidate() => Validate(Root + "1. Singleton", "com.vtcong.singleton");
 

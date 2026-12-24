@@ -34,7 +34,7 @@ breathing pulse 1↔1.04 (1.4s loop, `InOutCubic`) · shine sweep across the fac
 
 **Currency gain**
 coins fly from source to the pill on staggered arcs, each arrival bumps the pill scale 1.15 · rolling counter · +N label floats up and fades.
-The reference project pairs a spend with a rolling counter + red `-$N`; a gain effect must not fight it. This repo has no `CurrencySection` yet.
+If the project already animates a spend (rolling counter, red `-N`), the gain effect must not fight it.
 
 **Currency spend**
 counter rolls down · pill flashes red · shake on "not enough".

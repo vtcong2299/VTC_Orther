@@ -1,83 +1,35 @@
 ---
 name: game-coding
-description: Chuẩn viết C# tối ưu cho game Unity của studio - quy tắc hiệu năng mỗi frame (cache GetComponent, CompareTag, NonAlloc, TMP SetText, không LINQ/nối string), an toàn với object Unity (if (obj) thay cho ?./??), serialization, rendering/UI, build, dùng đúng hệ thống có sẵn (FastSaveData, EventManager, VtcFastPool, UniTask, CustomBehaviour), check pause theo GameState cho gameplay, kiểu viết tiết kiệm dòng, và comment 1 dòng mô tả mỗi hàm trong class chức năng. Dùng mỗi khi viết, sửa, refactor hoặc review bất kỳ file C# nào trong project Unity, kể cả sửa nhỏ. Đi kèm startclass-flow (khởi tạo) và prefab-naming (tạo prefab). Ghi đè unity-core:coding ở những điểm trùng.
+description: Chuẩn viết C# cho game Unity của studio - hệ thống có sẵn phải dùng (FastSaveData, EventManager, VtcFastPool, UniTask, CustomBehaviour), check pause theo GameState, hiệu năng mỗi frame, an toàn với object Unity, serialization, UI, build, kiểu viết gọn và comment 1 dòng trên mỗi hàm. Dùng mỗi khi viết, sửa, refactor hoặc review bất kỳ file C# nào trong project Unity, kể cả sửa nhỏ. Đi kèm startclass-flow (khởi tạo) và prefab-naming (tạo prefab).
 ---
 
 # Game coding
 
-Mỗi quy tắc dưới đây kèm lý do ngắn. Gặp tình huống không có trong danh sách thì suy ra từ lý do.
-Nguyên lý chung: mỗi lần gọi API Unity là một lần đi qua ranh giới C# sang C++, và mỗi lần `new`
-trong code chạy mỗi frame là rác cho GC dọn.
+Luôn áp dụng: viết ít code nhất đủ chạy, không thêm interface, event hay config cho tương lai. Tìm hàm, hệ thống có sẵn trước
+khi viết mới. Chỉ sửa phần liên quan tới việc được giao, không xoá comment có sẵn. Dữ liệu thiếu thì `LogWarning` rồi chạy tiếp; key hoặc
+enum lạ thì `LogError` kèm tên, không âm thầm dùng giá trị mặc định.
 
-## 1. Code chạy mỗi frame (Update, Tick, FixedUpdate, vòng lặp lớn)
+## 1. Dùng hệ thống có sẵn, không tự viết thêm
 
-| Nên | Tránh | Vì sao |
+| Việc | Dùng | Không dùng |
 |---|---|---|
-| Gán component vào field `[SerializeField]` trong `OnValidate` | `GetComponent` / `TryGetComponent` / `GetComponentInChildren` trong logic chạy (Awake, Update, hàm bấm nút, callback) | Mỗi lần gọi là một lần duyệt danh sách component |
-| `other.CompareTag("Enemy")` | `other.tag == "Enemy"` | `.tag` tạo string mới mỗi lần |
-| `var p = transform.position; p.x += 1; transform.position = p;` | Đọc `transform.position` nhiều lần trong một dòng | Mỗi lần đọc là một lần gọi engine |
-| `SetPositionAndRotation(pos, rot)` | Gán position rồi rotation riêng | Cập nhật cây transform 2 lần |
-| Vòng `for`, `foreach` trên `List<T>` cụ thể | LINQ, `foreach` trên `IEnumerable<T>`, lambda bắt biến ngoài | Tạo rác |
-| `_txt.SetText("{0}", gold)` và chỉ gán khi giá trị đổi | `"Gold: " + gold`, `$"..."`, `string.Format`, `.text =` mỗi frame | Nối string tạo rác, gán text làm Canvas rebuild |
-| `Physics.RaycastNonAlloc`, `OverlapSphereNonAlloc`, `GetComponents(list)` | `RaycastAll`, `OverlapSphere`, `GetComponents<T>()` | Bản không NonAlloc tạo mảng mới mỗi lần |
-| `static readonly WaitForSeconds Wait = new(0.5f);` khi lặp | `new WaitForSeconds` trong vòng lặp | Mỗi lần new là một object rác |
-| `string[]` tra cứu cho tên enum | `enum.ToString()` | Tạo string |
-| Xoá hết `Update`/`Start` rỗng | Để lại hàm rỗng Unity tạo sẵn | Hàm rỗng vẫn bị engine gọi mỗi frame |
+| Lưu dữ liệu | `FastSaveData.SetInt("coin", 1000)`, `GetInt`, `SetClass`, `GetClass<T>`; key là hằng số trong một file key chung | `PlayerPrefs`, tự ghi file |
+| Sự kiện | `EventManager.Instance.AddListener<GoldEvent>(OnGold)` / `RemoveListener` / `Raise(evt)`; event kế thừa `GameEvent`, cache instance event | Event tĩnh tự viết, `SendMessage` |
+| Pool | `VtcFastPool` (`using Vtcong.Pool;`) | `Instantiate`/`Destroy` lặp lại, pool tự viết, `FastPoolManager` của NabaGame |
+| Update mỗi frame | `CustomBehaviour` + `IUpdateBehaviour.OnBehaviourUpdate(float dt)` (`IFixedUpdateBehaviour`, `ILateUpdateBehaviour`) | `void Update()` riêng, `TickManager`, `InvokeRepeating` |
+| Async / chờ | `await UniTask.Delay(500, cancellationToken: destroyCancellationToken);` | `async void`, `Task.Delay` trần, `Invoke("TenHam")` |
 
-Không gọi `Find`, `FindAnyObjectByType`, `Camera.main` lặp lại trong Update. Phải tìm thì tìm 1 lần.
+Prefab gameplay theo loại (Enemy, Sword, Effect...) nằm tập trung trong `GameManager.Instance.objectPool`. Class gameplay
+chỉ gọi `pool.InstantiateXxx(type, ...)` / `pool.DestroyXxx(go)`, không gọi `VtcFastPool` trực tiếp và không giữ list
+prefab riêng. Khi viết code spawn/pool hoặc thêm loại prefab: đọc [reference/pool.md](reference/pool.md).
 
-## 2. An toàn
+## 2. Pause theo GameState
 
-- Kiểm tra object Unity còn sống bằng `if (obj)` hoặc `obj != null`. Không dùng `?.`, `??`, `??=`,
-  `is null` với `GameObject`, `Component`, `ScriptableObject`, `Material`... Các cú pháp này chỉ nhìn
-  vỏ C#, không biết object đã bị `Destroy` (fake null). Với class C# thường thì `?.` vẫn dùng bình thường.
-- Component có thể không có: `if (TryGetComponent(out Shield shield)) shield.Block();`. Chỉ dùng cho object chỉ biết lúc chạy
-  (va chạm, raycast). Component của chính nó hoặc prefab con thì gán trong `OnValidate`; object spawn từ pool
-  cần tra ngược (vd ô của LoopGridView ra IndexItem) thì cho class item kế thừa class item của thư viện
-  (`IndexItem : LoopGridViewItem`) để ép kiểu trực tiếp, không dùng `Awake`.
-- Đăng ký và huỷ event phải đúng cặp: `OnEnable` ↔ `OnDisable` (CustomBehaviour: `OnBehaviourEnable`
-  ↔ `OnBehaviourDisable`), hoặc `StartClass` ↔ `OnDestroy` cho object sống suốt game. Lệch cặp là
-  handler bị gọi nhiều lần.
-- Async luôn truyền token huỷ theo vòng đời object: `destroyCancellationToken`. Không dùng `async void`
-  (trừ handler sự kiện bắt buộc void, khi đó bọc try/catch). `async void` và `Task.Delay` trần vẫn chạy
-  sau khi object bị Destroy và sau khi thoát Play.
-- Coroutine thuộc về MonoBehaviour gọi `StartCoroutine`. Coroutine điều khiển object nào thì để chính
-  object đó chạy (A gọi `b.PlayScroll()`, không gọi `StartCoroutine(b.Scroll())`).
-- `Time.timeScale = 0` (quảng cáo hoặc popup có thể đặt): UI cần chạy lúc đó dùng `unscaledDeltaTime`,
-  `WaitForSecondsRealtime`, DOTween `.SetUpdate(true)`, Animator Update Mode = Unscaled Time.
-  Pause gameplay của game thì theo mục 3.
-- Input đọc trong Update, lực vật lý áp trong FixedUpdate.
-
-## 3. Pause theo GameState
-
-Game dừng bằng `GameController.Instance.ChangeGameState(GameState.Paused)`. Hàm này **không** đổi
-`Time.timeScale`: nó chỉ đổi `GameController.Instance.state` và dừng các tween có id `TweenId.GameState`. Mọi thứ
-khác vẫn chạy khi pause, trừ khi code tự kiểm tra.
-
-**Phải check pause ở dòng đầu hàm**: `if (GameController.Instance.state != GameState.Playing) return;`
-
-- `OnBehaviourUpdate` / `OnBehaviourFixedUpdate` / `OnBehaviourLateUpdate` của class gameplay: di
-  chuyển, AI, spawn, đếm giờ, hồi chiêu.
-- Hàm nhận input gameplay: joystick, chạm/kéo trên màn chơi, nút hành động trong màn chơi.
-- `OnTriggerEnter` / `OnCollisionEnter` gây hiệu ứng gameplay (vật lý vẫn chạy khi pause).
-- Vòng lặp async/coroutine gameplay: check trong mỗi vòng, hoặc chờ chạy lại bằng
-  `await UniTask.WaitUntil(() => GameController.Instance.state == GameState.Playing, cancellationToken: destroyCancellationToken);`
-
-Dùng `!= GameState.Playing`, không dùng `== GameState.Paused`: khi thêm state mới (GameOver, Win...)
-gameplay tự dừng theo mà không phải sửa lại từng hàm.
-
-**Không check pause**: UI, panel pause/setting, nút Resume, callback quảng cáo/IAP, save, SDK, tween UI.
-Những thứ này phải chạy được trong lúc pause.
-
-**Tween**: tween gameplay gắn `.SetId(TweenId.GameState)` để `ChangeGameState` dừng và chạy lại được; thiếu id thì
-tween vẫn chạy khi pause. Tween UI không gắn id `TweenId.GameState`.
-Game cũ chưa có class `TweenId` thì `ChangeGameState` gọi `DOTween.Pause("Playing")`: ở game đó dùng `.SetId("Playing")`.
-Luôn xem id trong `ChangeGameState` của project trước khi gắn.
-
-**Đếm giờ gameplay**: cộng `dt` trong `OnBehaviourUpdate` (đã check pause). Không dùng `UniTask.Delay`,
-`WaitForSeconds`, `Invoke` cho thời gian gameplay: chúng vẫn chạy khi pause vì timeScale không đổi.
+`GameController.Instance.ChangeGameState(GameState.Paused)` chỉ đổi `state` và dừng tween có id `TweenId.GameState`,
+**không** đổi `Time.timeScale`. Mọi thứ khác vẫn chạy trừ khi code tự kiểm tra.
 
 ```csharp
+// giảm hồi chiêu và bắn khi hết
 public void OnBehaviourUpdate(float dt)
 {
     if (GameController.Instance.state != GameState.Playing) return;
@@ -88,108 +40,88 @@ public void OnBehaviourUpdate(float dt)
 }
 ```
 
-**Chưa dừng được khi pause**: Animator, ParticleSystem, Rigidbody, AudioSource vẫn chạy vì
-`ChangeGameState` chỉ dừng tween. Tính năng nào có những thứ này cần dừng khi pause thì báo user,
-không tự thêm cơ chế pause riêng.
+- **Phải check ở dòng đầu**: update của class gameplay (di chuyển, AI, spawn, đếm giờ), hàm nhận input gameplay,
+  `OnTriggerEnter`/`OnCollisionEnter` gây hiệu ứng gameplay, mỗi vòng lặp async/coroutine gameplay (hoặc
+  `await UniTask.WaitUntil(() => GameController.Instance.state == GameState.Playing, cancellationToken: destroyCancellationToken);`).
+- Dùng `!= GameState.Playing`, không dùng `== GameState.Paused`, để state thêm sau (GameOver, Win...) cũng tự dừng.
+- **Không check**: UI, panel pause/setting, nút Resume, callback quảng cáo/IAP, save, SDK, tween UI.
+- **Tween gameplay** gắn `.SetId(TweenId.GameState)`; tween UI thì không. Xem id trong `ChangeGameState` của project
+  trước: game cũ chưa có `TweenId` dùng `.SetId("Playing")`.
+- **Đếm giờ gameplay** cộng `dt` như trên, không dùng `UniTask.Delay`, `WaitForSeconds`, `Invoke` vì chúng chạy cả khi pause.
+- Animator, ParticleSystem, Rigidbody, AudioSource chưa dừng khi pause. Tính năng cần dừng chúng thì báo user, không tự
+  thêm cơ chế pause riêng.
 
-## 4. Dữ liệu và serialization
+## 3. Inspector và dữ liệu
 
-- Field hiện trong Inspector: `[SerializeField] private`. Không để `public` chỉ để hiện Inspector.
-  Field chỉ dùng lúc chạy, không muốn lưu: `[NonSerialized]` (không phải `[HideInInspector]`).
+- `[SerializeField] private`, không `public` chỉ để hiện Inspector. Field runtime không lưu: `[NonSerialized]`.
+- Component của chính nó hoặc prefab con gán trong `OnValidate`, không `GetComponent` lúc chạy.
+- `Button.onClick` gắn trên prefab, không khai báo field `Button` rồi `AddListener`. Hàm xử lý để `public`
+  (`public void OnClickClose()`); tạo mới hoặc đổi tên hàm thì báo user gán lại `onClick`.
 - Đổi tên field đã serialize: thêm `[FormerlySerializedAs("tenCu")]`, nếu không giá trị trong prefab mất.
-- ScriptableObject là config chỉ đọc. Không sửa field của SO lúc chạy (trong Editor nó ghi thẳng vào
-  file asset). Cần giá trị thay đổi thì copy ra biến runtime.
-- Số cân bằng game nằm trong SO config hoặc prefab, không hardcode trong code.
-- Animator / shader dùng id cache: `static readonly int HashOpen = Animator.StringToHash("Open");`,
-  `Shader.PropertyToID("_Color")`. Không truyền tên dạng string mỗi lần.
-- `Button.onClick` gắn trên prefab/Inspector, không gắn bằng code: không khai báo field `Button` rồi
-  `onClick.AddListener(...)`. Hàm xử lý để `public` (vd `public void OnClickClose()`) cho user kéo vào
-  `onClick`. Đổi tên hàm này thì báo user gán lại, vì Inspector lưu tên hàm dạng string.
+- ScriptableObject là config chỉ đọc, cần đổi lúc chạy thì copy ra biến runtime. Số cân bằng game nằm trong SO hoặc
+  prefab, không hardcode.
 
-## 5. Rendering và UI
+## 4. An toàn
 
-- Đổi material cho cả nhóm: `sharedMaterial`. Cần material riêng cho một object: lấy `renderer.material`
-  1 lần, cache lại, `Destroy` nó trong `OnDestroy`. Mỗi lần gọi `.material` là nhân bản material.
-- Tương tự: `sharedMesh`, `sharedMaterials`, `fontSharedMaterial`. Đổi màu sprite/UI bằng
-  `SpriteRenderer.color` / `Graphic.color` (giữ được batching).
-- Tách Canvas tĩnh và Canvas động (phần thay đổi liên tục như timer, thanh máu).
-- Tắt `raycastTarget` trên mọi Image/Text không bấm được.
-- Popup bật/tắt thường xuyên: bật/tắt `Canvas.enabled`, không phải `SetActive`.
-- Danh sách dài: ScrollRect + pool item, không dùng LayoutGroup lồng nhau trên nội dung thay đổi liên tục.
-- Panel ẩn thì dừng tween/Animator của nó.
+- Object Unity (`GameObject`, `Component`, `ScriptableObject`, `Material`...) kiểm tra bằng `if (obj)`, không dùng
+  `?.`, `??`, `??=`, `is null` vì chúng không biết object đã `Destroy`. Class C# thường và delegate vẫn dùng `?.`.
+- `TryGetComponent` chỉ dùng cho object chỉ biết lúc chạy (va chạm, raycast). Item pool cần tra ngược từ thư viện thì kế
+  thừa class item của thư viện (`IndexItem : LoopGridViewItem`) để ép kiểu, không dùng `Awake`.
+- Đăng ký/huỷ event đúng cặp: `OnEnable` ↔ `OnDisable` (`CustomBehaviour`: `OnBehaviourEnable` ↔ `OnBehaviourDisable`),
+  hoặc `StartClass` ↔ `OnDestroy` cho object sống suốt game.
+- Async luôn truyền `destroyCancellationToken`. Handler bắt buộc `async void` thì bọc try/catch.
+- Coroutine do chính object bị điều khiển chạy: `b.PlayScroll()`, không `StartCoroutine(b.Scroll())` từ A.
+- UI phải chạy khi `Time.timeScale = 0` (quảng cáo, popup): `unscaledDeltaTime`, `WaitForSecondsRealtime`,
+  `.SetUpdate(true)`, Animator `Unscaled Time`.
+- Input đọc trong Update, lực vật lý áp trong FixedUpdate.
+- Chờ SDK (quảng cáo, IAP): có cờ đang bận và timeout, để SDK không trả lời thì nút vẫn bấm lại được. Không trao được thưởng
+  thì `LogError`.
+- Thời gian thực (hồi chiêu khi tắt game, reset theo ngày) đọc qua một class chung, không rải `DateTime.UtcNow` khắp nơi.
+- Bắt lúc app vào nền trên object có thể bị tắt: `Application.focusChanged`, không `OnApplicationPause`.
+- `switch` theo enum nội bộ: nhánh `default` ném `ArgumentOutOfRangeException`.
+- Tween giữ trong field, `Kill()` trước khi chạy lại, `.SetLink(gameObject)`.
+
+## 5. Hiệu năng
+
+Trong code chạy mỗi frame hoặc vòng lặp lớn:
+
+- Không tạo rác: không LINQ, nối string, `enum.ToString()` (dùng `string[]` tra cứu), `foreach` trên `IEnumerable<T>`,
+  lambda bắt biến ngoài, `new WaitForSeconds` trong vòng lặp (cache `static readonly`).
+- Text: `_txt.SetText("{0}", gold)` và chỉ gán khi giá trị đổi.
+- Không `Find`, `FindAnyObjectByType`, `Camera.main` lặp lại; tìm 1 lần rồi giữ.
+- `CompareTag`, `SetPositionAndRotation`, `RaycastNonAlloc`/`OverlapSphereNonAlloc`, `GetComponents(list)`. Đọc
+  `transform.position` 1 lần ra biến, sửa rồi gán lại.
+- Animator/shader dùng id cache `static readonly int` (`Animator.StringToHash`, `Shader.PropertyToID`).
+- Xoá `Start`/`Update` rỗng.
+
+Rendering và UI:
+
+- Đổi cho cả nhóm: `sharedMaterial`, `sharedMesh`, `fontSharedMaterial`. Cần riêng: lấy `.material` 1 lần, cache, `Destroy`
+  trong `OnDestroy`. Đổi màu bằng `SpriteRenderer.color` / `Graphic.color`.
+- Tách Canvas tĩnh và Canvas động. Tắt `raycastTarget` trên Image/Text không bấm được.
+- Popup bật/tắt thường xuyên dùng `Canvas.enabled`, không `SetActive`; panel ẩn thì dừng tween/Animator của nó.
+- Danh sách dài: ScrollRect + pool item, không lồng LayoutGroup trên nội dung thay đổi liên tục.
 
 ## 6. Build
 
-- API Editor (`UnityEditor`, `MenuItem`, `AssetDatabase`) chỉ nằm trong `#if UNITY_EDITOR` hoặc trong
-  folder `Editor`. Một dòng `using UnityEditor;` trần trong code runtime là build lỗi.
+- API Editor chỉ nằm trong `#if UNITY_EDITOR` hoặc folder `Editor`, kể cả dòng `using UnityEditor;`.
 - Không `Shader.Find`, không `Resources.Load` cho asset gameplay; kéo thả reference.
-- Class được tạo bằng JSON/reflection: thêm `[Preserve]` để IL2CPP không strip.
+- Class tạo bằng JSON/reflection: thêm `[Preserve]` để IL2CPP không strip.
 
-## 7. Dùng đúng hệ thống có sẵn, không tự viết thêm
+## 7. Kiểu viết
 
-| Việc | Dùng | Không dùng |
-|---|---|---|
-| Lưu dữ liệu | `FastSaveData.SetInt("coin", 1000)`, `GetInt`, `SetClass`, `GetClass<T>`; key là hằng số trong một file key chung | `PlayerPrefs`, tự ghi file |
-| Sự kiện | `EventManager.Instance.AddListener<GoldEvent>(OnGold)` / `RemoveListener` / `Raise(evt)`; event kế thừa `GameEvent`, cache instance event để `Raise` không tạo rác | Event tĩnh tự viết, `SendMessage` |
-| Pool | `VtcFastPool` (`using Vtcong.Pool;`): `GetPool<T>(prefab.gameObject, parent)` / `GetPool<T>(prefab.gameObject, pos, rot)`, `ReturnPool(obj)`; reset state trong `IPoolable.OnSpawn/OnReturn` | `Instantiate`/`Destroy` lặp lại, pool tự viết, `FastPoolManager` của NabaGame |
-| Update mỗi frame | Kế thừa `CustomBehaviour` + `IUpdateBehaviour.OnBehaviourUpdate(float dt)` (`IFixedUpdateBehaviour`, `ILateUpdateBehaviour`) | `void Update()` riêng, `TickManager`, `InvokeRepeating` |
-| Async / chờ | UniTask: `await UniTask.Delay(500, cancellationToken: destroyCancellationToken);` | `async void`, `Task.Delay` trần, `Invoke("TenHam")` |
-
-`VtcFastPool`:
-- Nhận `GameObject`, không nhận component: prefab khai báo kiểu component thì truyền `.gameObject`.
-- `GetPool` tự tạo pool khi chưa có. `CreatePool(prefab, prewarmCount)` chỉ dùng để tạo sẵn object.
-- `ReturnPool(obj)` không cần prefab hay type. Trả hết: `ReturnAll(prefab)`. Xóa: `ClearPool(prefab)`, `ClearPoolSlowly(prefab, 20)`.
-- Effect/SFX tự trả về: gắn `FastPoolDespawner` lên prefab (`lifetime`, `waitForParticles`, `waitForAudio`), không viết coroutine chờ rồi return.
-- Item UI: `CreatePool(prefab, prewarmCount, keepParentOnReturn: true)` để trả về không đổi parent, Canvas không rebuild.
-- Object lấy ra được set data bằng `SetInfo(...)` ngay sau `GetPool` (xem `startclass-flow`).
-
-**Pool gameplay được quản lý tập trung tại `ObjectPool`** (`_GameBase/Scripts/Configs/ObjectPool.cs`,
-asset `_GameBase/Datas/Object Pool.asset`, truy cập `GameManager.Instance.objectPool`):
-
-- Prefab theo loại (Sword, Helmet, Enemy, Boss, Effect...) nằm trong `ObjectPool` dạng
-  `Dictionary<XxxType, Xxx>` (hoặc list theo enum như `_Effects`). Không để list/field prefab riêng
-  ở manager hay class gameplay.
-- Class gameplay chỉ gọi `pool.InstantiateXxx(type, ...)` / `pool.DestroyXxx(go)`, **không gọi
-  `VtcFastPool` trực tiếp** cho các loại này.
-- Thêm loại mới thì làm theo mẫu có sẵn: một `#region Xxx` gồm dictionary + `InstantiateXxx` (trả null
-  nếu thiếu prefab) + `DestroyXxx`, và một nút trong `#region Tool` dùng `AddPrefabs(sources, dict)` để
-  nạp prefab theo enum từ folder.
+- Điều kiện ngắn trên một dòng: `if (isNoAds) return;`. Hàm một câu lệnh viết dạng `=>`.
+- Mỗi câu lệnh một dòng, kể cả trong lambda: lambda từ 2 câu lệnh trở lên viết thân `{ }` nhiều dòng.
+- Tham số viết liền một dòng, chỉ xuống dòng khi quá dài hoặc để tách nhóm khác nghĩa.
+- Dòng trống chỉ để tách khối logic.
+- **Mỗi hàm trong class chức năng có 1 dòng comment ngay phía trên** (trên cả attribute), nói hàm làm gì: `// mô tả`,
+  tiếng Việt, chữ thường, tối đa khoảng 10 từ, không lặp tên hàm. Đổi chức năng hàm thì sửa comment cùng lúc.
+  - Class chức năng: mọi class của game, gồm panel, VFX, manager tính năng (`MapManager`...), tool Editor.
+  - Áp dụng cả constructor, hàm Unity, override, hàm `=>`. Bỏ qua property, field, local function, lambda, interface.
+  - Không áp dụng cho `GameController`, `UIManager`, `GameManager` và code template trong `_GameBase`.
 
 ```csharp
-var pool = GameManager.Instance.objectPool;
-var enemy = pool.InstantiateEnemy(data.EnemyType, pos.position, pos.rotation);
-if (enemy) enemy.SetInfo(data.HpEnemy, damage);
-...
-pool.DestroyEnemy(enemy.gameObject);
-```
-
-## 8. Kiểu viết: tiết kiệm dòng nhưng mỗi ý một dòng
-
-- Câu điều kiện ngắn viết trên một dòng: `if (isNoAds) return;`. Không tách `return;` xuống dòng riêng.
-- Mỗi câu lệnh một dòng. Gán cho các field khác nhau thì mỗi field một dòng:
-  ```csharp
-  _config = config;
-  _onDone = onDone;
-  ```
-  Không viết `_config = config; _onDone = onDone;` trên cùng một dòng.
-- Quy tắc này áp dụng cả bên trong lambda: lambda có từ 2 câu lệnh trở lên (các câu cách nhau bằng `;`)
-  thì viết thân `{ }` nhiều dòng, mỗi câu một dòng, kể cả câu `if (...) return;` ở đầu:
-  ```csharp
-  AdMobMaxController.ShowRewarded(AdsPlacement, rewarded =>
-  {
-      if (!rewarded) return;
-      ResetInterEvent.Raise();
-      Finish(true);
-  });
-  ```
-  Không viết `rewarded => { if (!rewarded) return; ResetInterEvent.Raise(); Finish(true); }` trên một dòng.
-  Lambda chỉ có 1 câu lệnh thì vẫn viết dạng `=>` trên một dòng.
-- Tham số khai báo và truyền vào viết liền trên một dòng; chỉ xuống dòng khi dòng thực sự dài khó đọc,
-  hoặc khi muốn tách các nhóm tham số khác nghĩa. Không xuống dòng mỗi tham số một dòng cho đủ.
-- Hàm chỉ có một câu lệnh: viết dạng `=>`.
-- Dòng trống chỉ để tách các khối logic khác nhau, không chèn dòng trống giữa từng câu.
-
-```csharp
+// hiển thị ô theo data
 public void SetInfo(SlotData data, Action<SlotData> onClick)
 {
     if (data == null) return;
@@ -200,46 +132,38 @@ public void SetInfo(SlotData data, Action<SlotData> onClick)
     _txtLevel.SetText("{0}", data.Level);
 }
 
-void OnClickSlot() => _onClick?.Invoke(_data);
+// xem quảng cáo để nhận thưởng
+public void OnClickAds()
+{
+    AdMobMaxController.ShowRewarded(AdsPlacement, rewarded =>
+    {
+        if (!rewarded) return;
+        Finish(true);
+    });
+}
+
+// báo ô được chọn, gán vào onClick trên prefab
+public void OnClickSlot() => _onClick?.Invoke(_data);
 ```
 
-(`_onClick?.Invoke` hợp lệ vì `Action` là delegate C#, không phải object Unity.)
+## 8. Biên dịch và kiểm chứng
 
-### Comment trên mỗi hàm
-
-Mỗi hàm trong **class chức năng** có 1 dòng comment cực ngắn ngay phía trên, nói hàm làm gì. Mục đích:
-đọc lướt file biết ngay từng hàm để làm gì. Class chức năng là mọi class của game (gameplay, player, enemy,
-item, panel UI, VFX, các `XxxManager` của tính năng như `MapManager`/`OreManager`/`TranningManager`,
-`XxxProfile`, tool Editor...), trừ class quản lý chung nêu bên dưới.
-
-- Dạng `// mô tả`, tiếng Việt, chữ thường đầu câu, tối đa khoảng 10 từ, không lặp lại tên hàm.
-- Đặt trên dòng khai báo hàm, trên cả attribute (`[Button]`, `[ContextMenu]`...), cùng thụt lề với hàm.
-- Áp dụng cho method, constructor, hàm Unity (`OnValidate`, `OnTriggerEnter`...), override, hàm `=>`.
-  Không áp dụng cho property, field, local function, lambda, khai báo trong interface.
-- **Không áp dụng** cho class quản lý chung: `GameController`, `UIManager`, `GameManager` (và code
-  template trong `_GameBase`). Ở các class này giữ chính sách ít comment.
-- Thêm hàm mới, đổi chức năng hàm thì viết/sửa comment luôn trong cùng lần sửa.
-
-```csharp
-// bật/tắt khoá hướng nhìn theo camera
-public void ToggleLockCamera() => IsLockCamera = !IsLockCamera;
-```
-
-Quy tắc này ghi đè chính sách "gần như không comment" của `unity-core:coding` cho class chức năng.
+1. Sửa hết các file `.cs`, thoát Play mode, rồi `assets-refresh` một lần và `console-get-logs`. Chưa làm bước này thì Unity vẫn
+   chạy code cũ. `isCompiling` treo: nhờ user bấm vào cửa sổ Unity.
+2. Chạy thử trong Play mode theo skill `matrix-playmode`. Panel: mở/đóng 5 lần không nhân đôi item hay listener; thiếu một
+   reference thì không kẹt luồng.
+3. Tính năng khó tái hiện (hết giờ, trúng hiếm, thua) nên có hàm thử `[Button]` của Odin trong `#region Debug` cuối class.
+4. Chỉ báo xong khi có bằng chứng (log, ảnh chụp). Không chạy được thì nói rõ phần nào chưa kiểm chứng, không suy từ code.
 
 ## 9. Tự kiểm trước khi báo xong
 
 Tìm trong các file vừa sửa, mỗi mục phải ra 0 kết quả hoặc có lý do rõ:
 
-- `GetComponent` / `TryGetComponent` / `GetComponentInChildren` ngoài `OnValidate` (trừ object chỉ biết lúc chạy như va chạm).
-- `Find`, `.tag ==`, `new WaitForSeconds`, `System.Linq`, `+ "` trong Update/Tick.
-- `?.` / `??` đứng sau một biến kiểu Unity Object.
-- `void Update()` / `void FixedUpdate()` / `void LateUpdate()` ngoài `CustomBehaviour`.
+- `GetComponent`/`TryGetComponent` ngoài `OnValidate` (trừ object chỉ biết lúc chạy); `Button` + `AddListener`.
+- `Find`, `.tag ==`, `new WaitForSeconds`, `System.Linq`, `+ "` trong code mỗi frame.
+- `?.` / `??` sau biến kiểu Unity Object.
+- `void Update()` / `FixedUpdate()` / `LateUpdate()` ngoài `CustomBehaviour`; `Start()`/`Update()` rỗng.
 - `PlayerPrefs`, `async void`, `Instantiate(` của object có pool, `.material` không cache.
-- `using UnityEditor` không nằm trong `#if UNITY_EDITOR`.
-- `Start()`/`Update()` rỗng.
-- Hàm gameplay mỗi frame, input gameplay, va chạm gameplay, vòng lặp async gameplay thiếu dòng check
-  `GameController.Instance.state != GameState.Playing`.
-- Tween gameplay thiếu `.SetId(TweenId.GameState)`; timer gameplay dùng `UniTask.Delay` / `WaitForSeconds`.
-- Hàm trong class chức năng thiếu dòng comment mô tả phía trên (mục 8).
-- Nhiều câu lệnh nối bằng `;` trên cùng một dòng, kể cả trong thân lambda `{ ...; ...; }` (mục 8).
+- `using UnityEditor` ngoài `#if UNITY_EDITOR`.
+- Code gameplay thiếu check `GameState.Playing`, tween gameplay thiếu `SetId`, timer gameplay dùng `Delay`/`WaitForSeconds`.
+- Hàm thiếu comment; nhiều câu lệnh trên cùng một dòng.

@@ -71,7 +71,7 @@ namespace SkillAgent
                 File.Copy(template, claudeMd);
                 copied++;
             }
-            else if (File.Exists(claudeMd) && File.Exists(template) && AppendSection(claudeMd, template, AnswerSection)) copied++;
+            else if (File.Exists(claudeMd) && File.Exists(template)) copied += SharedSections.Count(s => AppendSection(claudeMd, template, s));
 
             if (overwrite) copied += GraphifySetup.ApplyRules(projectRoot, Backup);
             if (updated) File.WriteAllText(stamp, version);
@@ -83,7 +83,8 @@ namespace SkillAgent
         static bool SameContent(string a, string b)
             => File.ReadAllBytes(a).Where(x => x != '\r').SequenceEqual(File.ReadAllBytes(b).Where(x => x != '\r'));
 
-        const string AnswerSection = "## Cách trả lời";
+        // các mục của template tự chèn vào CLAUDE.md đã có
+        static readonly string[] SharedSections = { "## Viết skill mới", "## Cách trả lời" };
 
         // Chèn mục heading từ template vào cuối CLAUDE.md đã có nếu project chưa có mục đó
         static bool AppendSection(string claudeMd, string template, string heading)

@@ -58,12 +58,15 @@ namespace Vtcong.Orther.Editor
             public string RemoteHash;
             public string Error;
             public PackageSource Source;
+            public bool IsDirect;
             public State State;
 
             public bool IsGit => Source == PackageSource.Git;
             public bool IsLocalRepo => Source == PackageSource.Embedded && Directory.Exists(Path.Combine(Folder, ".git"));
             public bool HasUpdate => State == State.NewVersion || State == State.NewCommit;
             public bool CanUpdate => HasUpdate && (IsGit || IsLocalRepo);
+            // package nhúng nằm trong Packages/ nên không gỡ, tránh xoá mất code đang làm
+            public bool CanRemove => IsDirect && Source != PackageSource.Embedded;
             public string Page => Url?.Replace(".git", "");
         }
 
@@ -115,6 +118,7 @@ namespace Vtcong.Orther.Editor
                 Installed = p.version,
                 Folder = p.resolvedPath,
                 Source = p.source,
+                IsDirect = p.isDirectDependency,
                 LocalHash = p.git?.hash,
                 State = State.Checking,
             };
@@ -195,6 +199,27 @@ namespace Vtcong.Orther.Editor
             Debug.Log("<color=cyan>[VTC] Đang cập nhật:</color> " + string.Join(", ", urls));
         }
 
+        // các package khác đang khai báo cần package này trong package.json
+        public static List<Entry> Dependents(Entry e, IEnumerable<Entry> entries)
+        {
+            return entries.Where(o => o != e && File.ReadAllText(Path.Combine(o.Folder, "package.json")).Contains("\"" + e.Name + "\"")).ToList();
+        }
+
+        // gỡ package khỏi manifest.json, xong thì gọi done
+        public static void Remove(Entry e, Action done)
+        {
+            var request = Client.Remove(e.Name);
+            void Poll()
+            {
+                if (!request.IsCompleted) return;
+                EditorApplication.update -= Poll;
+                if (request.Status == StatusCode.Success) Debug.Log("<color=cyan>[VTC] Đã gỡ:</color> " + e.Name);
+                else Debug.LogError($"[VTC] Không gỡ được {e.Name}: {request.Error?.message}");
+                done();
+            }
+            EditorApplication.update += Poll;
+        }
+
         // git pull --ff-only cho package nhúng là repo git (máy làm package)
         public static string Pull(Entry e)
         {
@@ -208,6 +233,7 @@ namespace Vtcong.Orther.Editor
     {
         private List<VtcPackageUpdate.Entry> _entries = new List<VtcPackageUpdate.Entry>();
         private bool _checking;
+        private bool _removing;
         private Vector2 _scroll;
 
         [MenuItem(VtcPackageMenu.Root + "Check Package Update", priority = 95)]
@@ -216,7 +242,7 @@ namespace Vtcong.Orther.Editor
         private void OnEnable()
         {
             titleContent = new GUIContent("VTC Update");
-            minSize = new Vector2(560, 220);
+            minSize = new Vector2(610, 220);
             Check();
         }
 
@@ -246,7 +272,7 @@ namespace Vtcong.Orther.Editor
         {
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
-                using (new EditorGUI.DisabledScope(_checking))
+                using (new EditorGUI.DisabledScope(_checking || _removing))
                 {
                     if (GUILayout.Button(_checking ? "Đang kiểm tra..." : "Kiểm tra lại", EditorStyles.toolbarButton, GUILayout.Width(110))) Check();
                     var gitUpdates = _entries.Count(e => e.IsGit && e.HasUpdate);
@@ -273,6 +299,7 @@ namespace Vtcong.Orther.Editor
                 GUILayout.Label(new GUIContent(Status(e), e.Error), GUILayout.ExpandWidth(true));
                 GUI.contentColor = old;
                 DrawAction(e);
+                DrawRemove(e);
                 using (new EditorGUI.DisabledScope(string.IsNullOrEmpty(e.Page)))
                 {
                     if (GUILayout.Button("Trang", GUILayout.Width(50))) Application.OpenURL(e.Page);
@@ -283,7 +310,7 @@ namespace Vtcong.Orther.Editor
         // nút cập nhật theo nguồn cài
         private void DrawAction(VtcPackageUpdate.Entry e)
         {
-            using (new EditorGUI.DisabledScope(!e.CanUpdate || _checking))
+            using (new EditorGUI.DisabledScope(!e.CanUpdate || _checking || _removing))
             {
                 if (!GUILayout.Button(e.IsLocalRepo ? "Pull" : "Cập nhật", GUILayout.Width(70))) return;
                 if (e.IsGit)
@@ -294,6 +321,29 @@ namespace Vtcong.Orther.Editor
                 Debug.Log($"[VTC] git pull {e.Name}:\n{VtcPackageUpdate.Pull(e)}");
                 Check();
             }
+        }
+
+        // nút gỡ, hỏi lại và báo package nào đang cần nó
+        private void DrawRemove(VtcPackageUpdate.Entry e)
+        {
+            using (new EditorGUI.DisabledScope(!e.CanRemove || _checking || _removing))
+            {
+                var tip = e.CanRemove ? "Gỡ khỏi manifest.json" : "Package nhúng trong Packages/ hoặc do package khác kéo về, không gỡ ở đây";
+                if (!GUILayout.Button(new GUIContent("Gỡ", tip), GUILayout.Width(40))) return;
+            }
+            var message = $"Gỡ {e.Display} ({e.Name}) khỏi project? Code đang dùng package này sẽ báo lỗi.";
+            var dependents = VtcPackageUpdate.Dependents(e, _entries);
+            if (dependents.Count > 0) message += "\n\nĐang được cần bởi: " + string.Join(", ", dependents.Select(d => d.Display)) + ". Gỡ có thể gây lỗi hoặc bị tự cài lại.";
+            if (EditorUtility.DisplayDialog("Gỡ package", message, "Gỡ", "Huỷ"))
+            {
+                _removing = true;
+                VtcPackageUpdate.Remove(e, () =>
+                {
+                    _removing = false;
+                    if (this) Check();
+                });
+            }
+            GUIUtility.ExitGUI();
         }
 
         private static string Status(VtcPackageUpdate.Entry e)

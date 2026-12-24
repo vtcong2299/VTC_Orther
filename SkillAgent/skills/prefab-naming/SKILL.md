@@ -1,17 +1,16 @@
 ---
 name: prefab-naming
-description: Quy tắc đặt tên và đặt folder cho class, prefab, ScriptableObject, scene, sprite trong game Unity của studio, và cách agent tự tạo prefab (bằng C# chạy trong Editor qua Feeder MCP, gán reference rồi lưu prefab). Dùng mỗi khi tạo hoặc đổi tên script, prefab, panel, item, config, scene, folder, hoặc khi user nói "tạo prefab", "làm panel mới", "thêm item", "đặt tên", "để file ở đâu", "dọn folder". Đi kèm startclass-flow và game-coding.
+description: Quy tắc đặt tên và đặt folder cho class, prefab, ScriptableObject, scene, sprite trong game Unity của studio, cách agent tự tạo prefab bằng C# qua Unity MCP, và cách dựng layout UI (anchor, pivot, thứ tự Canvas, dựng UI từ ảnh mockup). Dùng mỗi khi tạo hoặc đổi tên script, prefab, panel, item, config, scene, folder, chỉnh layout UI, hoặc khi user nói "tạo prefab", "làm panel mới", "thêm item", "đặt tên", "để file ở đâu", "dọn folder", "dựng UI theo ảnh này", "UI lệch khi đổi màn hình". Đi kèm startclass-flow và game-coding.
 ---
 
 # Prefab, class và folder
 
-Mục tiêu: nhìn tên là biết loại, nhìn đường dẫn là biết thuộc tính năng nào, và tìm script từ prefab
-(hoặc ngược lại) không cần đoán.
+Nhìn tên là biết loại, nhìn đường dẫn là biết tính năng, từ prefab tìm ra script không cần đoán.
 
 ## 1. Folder
 
-Mọi thứ của game nằm trong một folder gốc `Assets/_<GameName>/` (tên cụ thể xem `CLAUDE.md` của
-project). Không đặt file game vào `_GameBase`, `VTC_Core` hay folder của package.
+Mọi thứ của game nằm trong `Assets/_<GameName>/` (tên cụ thể xem `CLAUDE.md`), không đặt vào `_GameBase`, `VTC_Core` hay
+folder của package.
 
 ```
 Assets/_<GameName>/
@@ -33,10 +32,8 @@ Assets/_<GameName>/
   Scenes/
 ```
 
-- Không đặt prefab trong `Scripts/`, không đặt script trong `Prefabs/`.
-- Tên folder là tiếng Anh, PascalCase, không dấu cách, không sai chính tả (`Others`, không `Orther`;
-  `Data`, không `Datas`).
-- Tính năng mới thì tạo cùng tên ở cả `Scripts/Gameplay/<Feature>/` và `Prefabs/Gameplay/<Feature>/`.
+- Tên folder tiếng Anh, PascalCase, không dấu cách, đúng chính tả (`Others`, không `Orther`; `Data`, không `Datas`).
+- Tính năng mới có cùng tên `<Feature>` ở cả `Scripts/Gameplay/` và `Prefabs/Gameplay/`.
 
 ## 2. Tên
 
@@ -48,8 +45,7 @@ Assets/_<GameName>/
 | Panel | `Panel<Ten>` | `PanelForge` |
 | Phần tử lặp lại | `<Cha>Item`, mỗi loại một prefab riêng | `ForgeSlotItem` |
 | Widget dùng chung | Tên theo chức năng, không tiền tố | `CurrencyBar` |
-| Prefab | Trùng tên script gốc trên root, không dấu cách, không `_` | `PanelForge.prefab` |
-| GameObject trong scene | Trùng tên prefab/script của nó | `PanelForge` |
+| Prefab, GameObject trong scene | Trùng tên script gốc trên root, không dấu cách, không `_` | `PanelForge.prefab` |
 | Con trong prefab | Tiền tố theo loại: `Btn`, `Txt`, `Img`, `Icon`, `Content` | `BtnClose`, `TxtGold` |
 | ScriptableObject | Class `<Ten>Config` (thông số) hoặc `<Ten>Data` (danh sách nội dung); asset trùng tên class | `ForgeConfig.asset` |
 | Event | `<Ten>Event : GameEvent` | `GoldChangedEvent` |
@@ -59,34 +55,29 @@ Assets/_<GameName>/
 | Property, hàm, field public | PascalCase | `SlotCount`, `SetInfo` |
 | Hằng số | PascalCase, `const` hoặc `static readonly` | `MaxSlot` |
 
-Tên con trong prefab cố định theo bảng trên vì `OnValidate` tìm reference theo tên này
-(`transform.Find("BtnClose")`, xem `startclass-flow`). Đổi tên con thì sửa luôn dòng `OnValidate`.
+`OnValidate` tìm con theo tên (`transform.Find("TxtGold")`, xem `startclass-flow`): đổi tên con thì sửa luôn dòng đó.
 
 ## 3. Agent tự tạo prefab
 
-1. Viết script trước, để Unity compile xong (kiểm tra Console không lỗi).
-2. Dựng prefab bằng C# chạy trong Editor (Feeder MCP `script-execute`), không viết tay file `.prefab`
-   YAML: tạo GameObject, thêm component, đặt tên con theo bảng trên, gán mọi `[SerializeField]` bằng
-   code, rồi `PrefabUtility.SaveAsPrefabAsset(root, path)` và huỷ object tạm.
-3. Lưu vào đúng folder ở mục 1. Folder chưa có thì tạo bằng `AssetDatabase.CreateFolder`.
-4. Mở lại prefab đã lưu, kiểm tra không còn reference nào null (OnValidate là lưới an toàn, không phải
-   cách gán chính khi dựng bằng script).
-5. Phần tử lặp lại (item trong list, slot, icon) là prefab riêng, panel giữ reference tới prefab đó và
-   lấy ra bằng `VtcFastPool`, không đặt sẵn nhiều bản copy trong panel.
-6. Panel mới: thêm field vào `UIManager` và dòng `StartClass()` tương ứng trong `UIManager.StartClass()`.
+1. Viết script trước, chờ Unity compile xong, Console không lỗi.
+2. Dựng bằng C# qua Unity MCP `script-execute`, không viết tay YAML: tạo GameObject, thêm component, đặt tên con theo bảng
+   trên, gán mọi `[SerializeField]` bằng code, `PrefabUtility.SaveAsPrefabAsset(root, path)`, huỷ object tạm.
+3. Lưu đúng folder ở mục 1; chưa có thì `AssetDatabase.CreateFolder`.
+4. Mở lại prefab, kiểm tra không còn reference null. `OnValidate` chỉ là lưới an toàn.
+5. Phần tử lặp lại là prefab riêng, panel giữ reference và lấy bằng `VtcFastPool`, không đặt sẵn nhiều bản copy.
+6. Panel mới: thêm field vào `UIManager` và dòng gọi trong `UIManager.StartClass()`.
+
+Panel, popup, HUD hoặc dựng UI từ ảnh: đọc [reference/ui-layout.md](reference/ui-layout.md) trước khi đặt vị trí.
 
 ## 4. Đổi tên, di chuyển
 
-- Di chuyển và đổi tên asset trong Unity (Project window hoặc `AssetDatabase.MoveAsset`), không làm
-  trong Explorer: file `.meta` giữ GUID, mất nó là mọi reference thành Missing.
-- Luôn commit file `.meta` đi kèm file của nó.
-- Đổi tên class MonoBehaviour thì đổi tên file theo, trong Unity.
-- Đổi tên field đã serialize thì thêm `[FormerlySerializedAs]` (xem `game-coding`).
+- Làm trong Unity (Project window hoặc `AssetDatabase.MoveAsset`), không làm trong Explorer: mất `.meta` là mất GUID, mọi
+  reference thành Missing. Luôn commit `.meta` kèm file.
+- Đổi tên class MonoBehaviour thì đổi tên file theo. Đổi tên field đã serialize thì thêm `[FormerlySerializedAs]`.
 
 ## 5. Tự kiểm trước khi báo xong
 
-1. Tên file = tên class = tên prefab = tên GameObject trong scene.
-2. Prefab nằm trong `Prefabs/...`, script trong `Scripts/...`, cùng tên `<Feature>`.
-3. Không có dấu cách hay ký tự có dấu trong tên file, folder, prefab.
-4. Mọi file mới đều có `.meta` (Unity tạo khi refresh).
-5. Prefab mở ra không có reference null, không có Missing Script.
+1. Tên file = tên class = tên prefab = tên GameObject trong scene; không dấu cách, không dấu tiếng Việt.
+2. Prefab trong `Prefabs/...`, script trong `Scripts/...`, cùng tên `<Feature>`.
+3. Mọi file mới có `.meta`.
+4. Prefab mở ra không có reference null, không có Missing Script.

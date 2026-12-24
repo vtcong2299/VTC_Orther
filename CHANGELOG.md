@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.29.0] - 2026-12-23
+
+### Added
+- **Skill Agent**: `CLAUDE.md` có thêm mục `Viết skill mới`: agent phải hỏi trước khi tạo, sửa hoặc xoá skill. Project đã có
+  `CLAUDE.md` được chèn mục này vào cuối file khi update.
+- **Check Package Update**: thêm nút **Gỡ** cho từng package, hỏi lại trước khi gỡ và báo package VTC nào đang cần nó.
+
+### Changed
+- Viết gọn 6 skill, giữ nguyên các luật. Chi tiết pool của `game-coding` và bảng đổi web sang Unity của `ui-preview` chuyển sang
+  `reference/`, chỉ đọc khi cần.
+- Mục `## graphify` trong `CLAUDE.md` gộp thêm bảng chọn công cụ giữa graphify và Unity MCP. Project đã có mục này được cập nhật
+  khi update.
+- `CLAUDE.template.md`: bảng chọn skill theo việc.
+- Gộp phần có ích của plugin `unity-core`, `unity-ui`, `unity-vfx` vào skill của studio, không cần cài các plugin đó nữa:
+  `game-coding` thêm mục biên dịch và kiểm chứng; `prefab-naming` thêm `reference/ui-layout.md`; `vtc-vfx` thêm luật cho VFX
+  combat, UI, môi trường.
+
+### Removed
+- **VTC > Add Package**: bỏ mục **VTC Core (cài tất cả)** khỏi menu và cửa sổ công dụng. Project đã cài `com.vtcong.core` vẫn dùng và
+  nhận cập nhật như cũ qua **Check Package Update**.
+
+### Fixed
+- Ví dụ trong `game-coding` và `startclass-flow` trái với luật của chính skill (hàm `onClick` để private, thiếu comment, khai báo
+  field `Button`).
+- **Graphify**: bản đồ code có thể mất toàn bộ package nằm trong `.gitignore` khi `graphify-out` bị xoá, và lẫn file không phải code ở
+  gốc project. Phạm vi giờ nằm trong `.graphifyignore`, chỉ lấy `Assets` và `Packages`. Project cũ được thêm luật này khi update.
+- `CLAUDE.md` không còn chỉ tới tool `script-update-or-create` đã bị gỡ khỏi MCP.
+
 ## [1.28.0] - 2026-12-23
 
 ### Removed
