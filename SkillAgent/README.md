@@ -30,6 +30,8 @@ Bộ 6 skill Claude Code dùng chung cho các project Unity của studio.
 
 - Dòng `description` ở đầu file quyết định khi nào Claude tự gọi skill: thêm câu user hay gõ vào đó
   nếu skill không được gọi đúng lúc.
+- Thân skill và `reference/` viết tiếng Anh. Câu gọi skill trong `description`, comment mẫu trong code và nhãn của tool giữ
+  tiếng Việt.
 - Sửa skill trong package `VTC_Orther`, không sửa trong `.claude/skills/` của project: lần update sau sẽ ghi đè.
 - Nội dung riêng của một game (tên folder, namespace, việc tồn) để trong `CLAUDE.md` của project,
   không viết vào skill.

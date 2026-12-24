@@ -1,83 +1,86 @@
 ---
 name: prefab-naming
-description: Quy tắc đặt tên và đặt folder cho class, prefab, ScriptableObject, scene, sprite trong game Unity của studio, cách agent tự tạo prefab bằng C# qua Unity MCP, và cách dựng layout UI (anchor, pivot, thứ tự Canvas, dựng UI từ ảnh mockup). Dùng mỗi khi tạo hoặc đổi tên script, prefab, panel, item, config, scene, folder, chỉnh layout UI, hoặc khi user nói "tạo prefab", "làm panel mới", "thêm item", "đặt tên", "để file ở đâu", "dọn folder", "dựng UI theo ảnh này", "UI lệch khi đổi màn hình". Đi kèm startclass-flow và game-coding.
+description: Names and folders for scripts, prefabs, configs, scenes, sprites; building prefabs through Unity MCP; UI layout (anchor, pivot, safe area, Canvas order, UI from a mockup). Use whenever creating or renaming a script, panel, item, prefab, config or folder, or fixing UI layout - "tạo prefab", "làm panel mới", "thêm item", "đặt tên", "để file ở đâu", "dọn folder", "dựng UI theo ảnh này", "UI lệch khi đổi màn hình", "nút/icon bị lệch, bị trôi". Pairs with startclass-flow and game-coding.
 ---
 
-# Prefab, class và folder
+# Prefabs, classes, folders and UI layout
 
-Nhìn tên là biết loại, nhìn đường dẫn là biết tính năng, từ prefab tìm ra script không cần đoán.
+**Language: write code comments and replies to the user in Vietnamese.** File, class and folder names are English.
 
-## 1. Folder
+**Panel, popup, HUD, an element that drifts or is cut off on another screen ratio, or UI built from an image: read
+[reference/ui-layout.md](reference/ui-layout.md) before setting or fixing positions.**
 
-Mọi thứ của game nằm trong `Assets/_<GameName>/` (tên cụ thể xem `CLAUDE.md`), không đặt vào `_GameBase`, `VTC_Core` hay
-folder của package.
+The name tells the type, the path tells the feature, and the script can be found from the prefab without guessing.
+
+## 1. Folders
+
+Everything in the game lives in `Assets/_<GameName>/` (see `CLAUDE.md` for the actual name), not in `_GameBase`, `VTC_Core` or package
+folders.
 
 ```
 Assets/_<GameName>/
   Scripts/
-    Core/                  GameController, các <Ten>Manager, profile, save key
-    Gameplay/<Feature>/    logic theo tính năng (Forge/, Loot/, Enemy/...)
+    Core/                  GameController, <Name>Manager classes, profile, save keys
+    Gameplay/<Feature>/    logic by feature (Forge/, Loot/, Enemy/...)
     UI/
       UIManager.cs
-      Panels/<PanelTen>/   PanelForge.cs và các item chỉ panel đó dùng
-      Elements/            widget dùng chung nhiều panel
-    Data/                  class ScriptableObject và class data thuần
-    Editor/                tool Editor của game
+      Panels/Panel<Name>/  PanelForge/: PanelForge.cs and items only that panel uses
+      Elements/            widgets shared by several panels
+    Data/                  ScriptableObject classes and plain data classes
+    Editor/                the game's Editor tools
   Prefabs/
     Gameplay/<Feature>/
     UI/Panels/
     UI/Elements/
-  Data/                    asset ScriptableObject (.asset)
-  Sprites/<Feature>/       UI/ cho sprite giao diện dùng chung
+  Data/                    ScriptableObject assets (.asset)
+  Sprites/<Feature>/       UI/ for shared interface sprites
   Scenes/
 ```
 
-- Tên folder tiếng Anh, PascalCase, không dấu cách, đúng chính tả (`Others`, không `Orther`; `Data`, không `Datas`).
-- Tính năng mới có cùng tên `<Feature>` ở cả `Scripts/Gameplay/` và `Prefabs/Gameplay/`.
+- Folder names are English, PascalCase, no spaces, spelled correctly (`Others`, not `Orther`; `Data`, not `Datas`).
+- A new feature uses the same `<Feature>` name in `Scripts/Gameplay/` and `Prefabs/Gameplay/`.
 
-## 2. Tên
+## 2. Names
 
-| Loại | Quy tắc | Ví dụ |
+| Kind | Rule | Example |
 |---|---|---|
-| Script | PascalCase, tên file trùng tên class, mỗi file một class MonoBehaviour | `ForgeManager.cs` |
-| Namespace | Tên game, PascalCase | `namespace LootToForge` |
-| Manager core | `<Ten>Manager`; chỉ `GameController` dùng hậu tố Controller | `LootManager` |
-| Panel | `Panel<Ten>` | `PanelForge` |
-| Phần tử lặp lại | `<Cha>Item`, mỗi loại một prefab riêng | `ForgeSlotItem` |
-| Widget dùng chung | Tên theo chức năng, không tiền tố | `CurrencyBar` |
-| Prefab, GameObject trong scene | Trùng tên script gốc trên root, không dấu cách, không `_` | `PanelForge.prefab` |
-| Con trong prefab | Tiền tố theo loại: `Btn`, `Txt`, `Img`, `Icon`, `Content` | `BtnClose`, `TxtGold` |
-| ScriptableObject | Class `<Ten>Config` (thông số) hoặc `<Ten>Data` (danh sách nội dung); asset trùng tên class | `ForgeConfig.asset` |
-| Event | `<Ten>Event : GameEvent` | `GoldChangedEvent` |
-| Scene | `Scn_<Ten>` | `Scn_Main` |
-| Sprite | `<feature>_<ten>` chữ thường | `forge_slot_bg` |
-| Field private | `_camelCase` | `_slotCount` |
-| Property, hàm, field public | PascalCase | `SlotCount`, `SetInfo` |
-| Hằng số | PascalCase, `const` hoặc `static readonly` | `MaxSlot` |
+| Script | PascalCase, file name equals class name, one MonoBehaviour class per file | `ForgeManager.cs` |
+| Namespace | Game name, PascalCase | `namespace LootToForge` |
+| Core manager | `<Name>Manager`; only `GameController` uses the Controller suffix | `LootManager` |
+| Panel | `Panel<Name>` | `PanelForge` |
+| Repeated element | `<Parent>Item`, one separate prefab per kind | `ForgeSlotItem` |
+| Shared widget | Named by function, no prefix | `CurrencyBar` |
+| Prefab, GameObject in a scene | Same as the main script on its root, no spaces, no `_` | `PanelForge.prefab` |
+| Child inside a prefab | Prefix by type: `Btn`, `Txt`, `Img`, `Icon`, `Content` | `BtnClose`, `TxtGold` |
+| ScriptableObject | Class `<Name>Config` (parameters) or `<Name>Data` (content list); asset named after the class | `ForgeConfig.asset` |
+| Event | `<Name>Event : GameEvent` | `GoldChangedEvent` |
+| Scene | `Scn_<Name>` | `Scn_Main` |
+| Sprite | `<feature>_<name>` lowercase | `forge_slot_bg` |
+| Private field | `_camelCase` | `_slotCount` |
+| Property, method, public field | PascalCase | `SlotCount`, `SetInfo` |
+| Constant | PascalCase, `const` or `static readonly` | `MaxSlot` |
 
-`OnValidate` tìm con theo tên (`transform.Find("TxtGold")`, xem `startclass-flow`): đổi tên con thì sửa luôn dòng đó.
+`OnValidate` finds children by name (`transform.Find("TxtGold")`, see `startclass-flow`): when renaming a child, update that line too.
 
-## 3. Agent tự tạo prefab
+## 3. Agent builds the prefab
 
-1. Viết script trước, chờ Unity compile xong, Console không lỗi.
-2. Dựng bằng C# qua Unity MCP `script-execute`, không viết tay YAML: tạo GameObject, thêm component, đặt tên con theo bảng
-   trên, gán mọi `[SerializeField]` bằng code, `PrefabUtility.SaveAsPrefabAsset(root, path)`, huỷ object tạm.
-3. Lưu đúng folder ở mục 1; chưa có thì `AssetDatabase.CreateFolder`.
-4. Mở lại prefab, kiểm tra không còn reference null. `OnValidate` chỉ là lưới an toàn.
-5. Phần tử lặp lại là prefab riêng, panel giữ reference và lấy bằng `VtcFastPool`, không đặt sẵn nhiều bản copy.
-6. Panel mới: thêm field vào `UIManager` và dòng gọi trong `UIManager.StartClass()`.
+1. Write the script first, wait for Unity to finish compiling, Console has no errors.
+2. Build it with C# through Unity MCP `script-execute`, never hand-write YAML: create GameObjects, add components, name children by the
+   table above, assign every `[SerializeField]` in code, `PrefabUtility.SaveAsPrefabAsset(root, path)`, destroy the temporary object.
+3. Save to the right folder from section 1; if missing, `AssetDatabase.CreateFolder`.
+4. Reopen the prefab and check that no reference is null. `OnValidate` is only a safety net.
+5. Repeated elements are separate prefabs; the panel holds a reference and gets them with `VtcFastPool`, not several pre-placed copies.
+6. New panel: add a field to `UIManager` and a call line in `UIManager.StartClass()`.
 
-Panel, popup, HUD hoặc dựng UI từ ảnh: đọc [reference/ui-layout.md](reference/ui-layout.md) trước khi đặt vị trí.
+## 4. Renaming, moving
 
-## 4. Đổi tên, di chuyển
+- Do it in Unity (Project window or `AssetDatabase.MoveAsset`), not in Explorer: losing the `.meta` loses the GUID and every reference
+  becomes Missing. Always commit the `.meta` with the file.
+- Renaming a MonoBehaviour class means renaming its file too. Renaming a serialized field needs `[FormerlySerializedAs]`.
 
-- Làm trong Unity (Project window hoặc `AssetDatabase.MoveAsset`), không làm trong Explorer: mất `.meta` là mất GUID, mọi
-  reference thành Missing. Luôn commit `.meta` kèm file.
-- Đổi tên class MonoBehaviour thì đổi tên file theo. Đổi tên field đã serialize thì thêm `[FormerlySerializedAs]`.
+## 5. Self-check before reporting done
 
-## 5. Tự kiểm trước khi báo xong
-
-1. Tên file = tên class = tên prefab = tên GameObject trong scene; không dấu cách, không dấu tiếng Việt.
-2. Prefab trong `Prefabs/...`, script trong `Scripts/...`, cùng tên `<Feature>`.
-3. Mọi file mới có `.meta`.
-4. Prefab mở ra không có reference null, không có Missing Script.
+1. File name = class name = prefab name = GameObject name in the scene; no spaces, no Vietnamese diacritics.
+2. Prefabs under `Prefabs/...`, scripts under `Scripts/...`, same `<Feature>` name.
+3. Every new file has a `.meta`.
+4. The opened prefab has no null references and no Missing Script.

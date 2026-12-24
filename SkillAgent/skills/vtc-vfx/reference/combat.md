@@ -1,48 +1,48 @@
-# VFX combat
+# Combat VFX
 
-Dùng cho chiêu, đòn đánh, đạn, vùng sát thương, buff. Thứ tự ưu tiên: đúng vùng sát thương, dễ đọc, rồi mới tới đẹp.
+For skills, attacks, projectiles, damage areas, buffs. Priority order: matches the damage area, then readable, and only then pretty.
 
-## Đọc code trước khi dựng
+## Read the code before building
 
-Tìm trong code chiêu: hình và kích thước vùng sát thương (`OverlapSphere`, `OverlapBox`, collider, `radius`, `range`, `angle`),
-frame gây sát thương (AnimationEvent), thời gian niệm và thời gian hiệu lực, số bản cùng lúc trên màn.
+In the skill's code find: shape and size of the damage area (`OverlapSphere`, `OverlapBox`, collider, `radius`, `range`, `angle`), the
+damage frame (AnimationEvent), cast time and active time, how many copies are on screen at once.
 
-## Hình vẽ = vùng sát thương
+## Drawn shape = damage area
 
-- Viền chính của hiệu ứng bằng 0.95 đến 1.1 kích thước vùng sát thương. Glow, tia lửa, khói được vượt ra.
-- Dựng ở kích thước đơn vị (bán kính 1), mọi system `scalingMode = Hierarchy`, lúc spawn scale root theo đúng giá trị config mà
-  code gây sát thương đọc. Không chỉnh scale prefab bằng tay cho vừa mắt.
-- Góc hình nón không scale được: tạo mesh `arc` đúng góc, `inner` 0.
-- Kiểm chứng: vẽ gizmo từ cùng config, chụp từ trên xuống ở bán kính nhỏ nhất và lớn nhất.
+- The effect's main edge is 0.95 to 1.1 of the damage area size. Glow, sparks and smoke may go beyond.
+- Build at unit size (radius 1), every system `scalingMode = Hierarchy`; at spawn scale the root by the same config value the damage code
+  reads. Do not hand-scale the prefab until it looks right.
+- A cone's angle cannot be scaled: create an `arc` mesh with the exact angle, `inner` 0.
+- Verify: draw a gizmo from the same config and capture top-down at the smallest and largest radius.
 
-## Thời điểm
+## Timing
 
-- Một sự kiện điều khiển một khoảnh khắc: AnimationEvent của frame đánh vừa gây sát thương, vừa spawn hiệu ứng trúng, vừa rung.
-  Không canh bằng `Invoke` hay delay riêng.
-- Hiệu ứng trúng đạt đỉnh trong 0.05 đến 0.1s sau frame đánh.
-- Hiệu ứng kết thúc theo gameplay: buff lặp và tắt khi hết buff, vùng báo dài đúng bằng thời gian niệm, hình đạn là con của viên
-  đạn. Sau đó phần đuôi dưới 0.5s.
-- Khựng khi trúng: dừng Animator 2-3 frame (nhẹ), 4-6 (vừa), 8-10 (nặng), không đổi `Time.timeScale`.
-- Hiệu ứng gameplay phải dừng khi pause thì xem mục Pause của `game-coding`.
+- One event drives one moment: the AnimationEvent on the hit frame deals damage, spawns the hit effect and shakes. Do not time it with
+  `Invoke` or a separate delay.
+- The hit effect peaks within 0.05 to 0.1s after the hit frame.
+- Effects end with gameplay: a buff loops and stops when the buff ends, a telegraph lasts exactly the cast time, projectile visuals are
+  children of the projectile. The tail after that is under 0.5s.
+- Hitstop: stop the Animator for 2-3 frames (light), 4-6 (medium), 8-10 (heavy); do not change `Time.timeScale`.
+- If a gameplay effect must stop on pause, see the Pause section of `game-coding`.
 
-## Dễ đọc
+## Readability
 
-- Độ sáng theo mức quan trọng: đòn thường mờ và nhỏ, chiêu cuối mới sáng.
-- Phân biệt địch và ta bằng cả màu lẫn hình (địch viền sắc, ta mềm), màu lấy từ một chỗ chung.
-- Hiệu ứng trang trí không che vùng báo nguy hiểm của địch.
-- Đạn: đầu sáng, đuôi mờ dần, ảnh tĩnh cũng thấy hướng bay.
-- Thử với số bản tối đa cùng lúc. Thành đốm trắng thì giảm lõi additive, thêm lớp thân tối.
-- Nháy tối đa 3 lần/giây. Nháy cả màn chỉ 1-2 frame, alpha tối đa 0.5.
+- Brightness follows importance: normal attacks are dim and small, only the ultimate is bright.
+- Tell enemy from ally by both colour and shape (enemy has sharp edges, ally soft); colours come from one shared place.
+- Decorative effects never cover an enemy danger telegraph.
+- Projectile: bright head, fading tail; the direction is readable even in a still image.
+- Test with the maximum number of simultaneous copies. If it becomes a white blob, reduce the additive core and add a darker body layer.
+- At most 3 flashes per second. A full-screen flash lasts only 1-2 frames, alpha at most 0.5.
 
-## Cách dựng
+## How to build
 
-| Phần tử | Dựng |
+| Element | Build |
 |---|---|
-| Vệt chém | mesh `arc` spawn đúng frame vung, góc = góc vung, bán kính = tầm vũ khí, trượt U + dissolve 0.15-0.3s; không dùng TrailRenderer |
-| Vùng báo dưới đất | mesh phẳng cao hơn đất 2-5cm, **tắt soft particle**; lớp viền đủ cỡ ngay từ đầu + lớp nền lan ra đầy đúng lúc gây sát thương |
-| Đạn | lõi glow Local + trail + bụi `rateOverDistance` World; chớp nòng 0.1-0.2s; hiệu ứng trúng xoay theo pháp tuyến |
-| Sóng xung kích | mesh `ring` nở ra ease-out, không dùng vòng khói |
-| Tia | trụ hoặc quad kéo từ nòng tới điểm trúng, cập nhật độ dài mỗi frame |
-| Nổ | chớp, cầu lửa, vòng sóng, khói, mảnh văng, vết cháy; thân = bán kính sát thương ở đỉnh |
+| Slash | `arc` mesh spawned on the swing frame, angle = swing angle, radius = weapon reach, U scroll + dissolve 0.15-0.3s; no TrailRenderer |
+| Ground telegraph | flat mesh 2-5cm above ground, **soft particles off**; an edge layer at full size from the start + a fill layer that is full exactly when damage lands |
+| Projectile | Local glow core + trail + World `rateOverDistance` dust; muzzle flash 0.1-0.2s; hit effect rotated to the surface normal |
+| Shockwave | `ring` mesh expanding ease-out, not a smoke ring |
+| Beam | cylinder or quad stretched from muzzle to hit point, length updated every frame |
+| Explosion | flash, fireball, shockwave, smoke, debris, scorch mark; body = damage radius at its peak |
 
-Hiệu năng: lấy từ pool và tạo sẵn lúc load; giới hạn số bản mỗi loại (vd 8), vượt thì thu bản cũ nhất.
+Performance: pooled and prewarmed at load; cap copies per type (e.g. 8), and beyond that recycle the oldest.

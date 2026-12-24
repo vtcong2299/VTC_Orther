@@ -1,74 +1,79 @@
 ---
 name: pixel-art
-description: Vẽ pixel art cho Unity (nhân vật có animation, trang bị theo slot paper doll, icon, prop, tile, background) từ ảnh tham khảo hoặc mô tả, rồi đưa vào project bằng tool VTC > Pixel Art của VTC_Orther (Sprite Library + SpriteResolver + AnimationClip). Dùng khi user nói "vẽ pixel", "pixel art", "vẽ nhân vật/trang bị/icon/background pixel", "sprite pixel từ ảnh này", "thêm vũ khí cho nhân vật pixel", "đổi đồ pixel".
+description: Draw pixel art for Unity (animated characters, paper-doll equipment by slot, icons, props, tiles, backgrounds) from a reference image or description, then import it with VTC_Orther's VTC > Pixel Art tool (Sprite Library + SpriteResolver + AnimationClip). Use when the user says "vẽ pixel", "pixel art", "vẽ nhân vật/trang bị/icon/background pixel", "sprite pixel từ ảnh này", "thêm vũ khí cho nhân vật pixel", "đổi đồ pixel".
 ---
 
 # Pixel art (VTC > Pixel Art)
 
-Tool nằm trong `VTC_Orther/Editor/PixelArt`, chỉ biên dịch khi project có Odin Inspector, `com.unity.2d.sprite` và
+**Language: write code comments and replies to the user in Vietnamese.**
+
+The tool is in `VTC_Orther/Editor/PixelArt` and only compiles when the project has Odin Inspector, `com.unity.2d.sprite` and
 `com.unity.2d.animation`.
 
-## Đọc cài đặt trước khi vẽ
+## Read the settings before drawing
 
-Kích thước, palette, phong cách, slot, animation lấy từ `ProjectSettings/VtcPixelArt.asset` (VTC > Pixel Art > Settings),
-không tự đặt số khác.
+Size, palette, style, slots and animations come from `ProjectSettings/VtcPixelArt.asset` (VTC > Pixel Art > Settings); do not invent
+other numbers.
 
 ```csharp
 var s = Vtcong.Orther.Editor.PixelArtSettings.instance;
-// s.kinds: name, width, height, scale, pivot, animated, notes. Lưới phải gõ = kind.Lw x kind.Lh (= khung / scale)
-// s.slots: slot[0] là thân gốc. s.animations: name, frames, fps, holds, loop, notes
+// s.kinds: name, width, height, scale, pivot, animated, notes. Grid to type = kind.Lw x kind.Lh (= frame size / scale)
+// s.slots: slot[0] is the base body. s.animations: name, frames, fps, holds, loop, notes
 // s.palette, s.lockPalette, s.style, s.outputFolder
 var ctx = Vtcong.Orther.Editor.PixelArtImporter.Context(kind, asset, slot, variant);
 var prompt = Vtcong.Orther.Editor.PixelArtSheet.BuildPrompt(kind, subject, slot, variant, refPath, null, null, true, ctx);
 ```
 
-`prompt` chứa mọi yêu cầu chuẩn (lưới, mặt đất, thời lượng từng frame, kịch bản dáng, quy tắc chuyển động, palette): tự vẽ
-trong session thì làm đúng theo chuỗi đó. Frame gốc là frame 0 của `s.animations[0]`.
+`prompt` holds every standard requirement (grid, ground line, duration of each frame, pose script, motion rules, palette): when drawing
+in this session, follow that string exactly. The base frame is frame 0 of `s.animations[0]`.
 
-## Định dạng lưới JSON
+## JSON grid format
 
 ```json
 {"scale":4,"anims":[{"name":"Idle","frames":[
- {"rows":["<Lw ký tự>","...đủ Lh chuỗi..."]},
+ {"rows":["<Lw characters>","...exactly Lh strings..."]},
  {"from":"Idle:0","move":[{"x":0,"y":0,"w":32,"h":23,"dx":0,"dy":1}],"put":[{"x":12,"y":10,"rows":["1ff1","...."]}]}
 ]}]}
 ```
 
-Toạ độ tính theo ô: `x` là cột từ trái, `y` là hàng từ trên. Trong một frame: `rows` hoặc `from`, rồi mọi `move`, rồi mọi `put`.
+Coordinates are in cells: `x` is the column from the left, `y` is the row from the top. Within a frame: `rows` or `from`, then all
+`move`, then all `put`.
 
-- `scale`: số pixel thật cho một ô lưới, lấy đúng `kind.Scale`.
-- `rows`: đúng `Lh` chuỗi, mỗi chuỗi đúng `Lw` ký tự. `.` là trong suốt; `0`-`9`, `a`-`z`, `A`-`Z` (phân biệt hoa thường) là chỉ
-  số trong palette. Bỏ `palette` thì dùng `s.palette`; `lockPalette` bật thì mọi pixel bị ép về palette đó.
-- `from`: chép một frame trước khi sửa: `"Idle:0"`, hoặc `"1"` cho frame 1 của chính animation đó. Tìm trong file trước, rồi
-  tới frame đã nhập vào project.
-- `move`: cắt khối góc trên-trái (`x`, `y`), rộng `w`, cao `h`, dán lệch `dx` cột (dương sang phải), `dy` hàng (dương xuống).
-  Bỏ `w`/`h` là lấy tới mép. Ô trong suốt của khối không đè lên chỗ mới.
-- `put`: thay vùng tại (`x`, `y`) bằng `rows` nhỏ; `.` xoá ô cũ; bỏ `x` là 0.
-- Loại tĩnh: một anim tên `Default` có 1 frame `rows`.
+- `scale`: real pixels per grid cell, exactly `kind.Scale`.
+- `rows`: exactly `Lh` strings of exactly `Lw` characters. `.` is transparent; `0`-`9`, `a`-`z`, `A`-`Z` (case-sensitive) are palette
+  indexes. Omit `palette` to use `s.palette`; with `lockPalette` on, every pixel is forced to that palette.
+- `from`: copies a frame before editing: `"Idle:0"`, or `"1"` for frame 1 of the same animation. Looks in the file first, then in frames
+  already imported into the project.
+- `move`: cuts the block with top-left corner (`x`, `y`), width `w`, height `h`, and pastes it shifted by `dx` columns (positive = right)
+  and `dy` rows (positive = down). Omitting `w`/`h` means up to the edge. Transparent cells of the block do not overwrite the destination.
+- `put`: replaces the area at (`x`, `y`) with small `rows`; `.` erases the old cell; omitted `x` is 0.
+- Static kinds: one anim named `Default` with 1 `rows` frame.
 
-## Cách vẽ
+## How to draw
 
-1. **Frame gốc trước.** File đầu chỉ có `s.animations[0]` với 1 frame `rows`. Nhập, mở PNG xem, sửa tới khi đẹp.
-2. **Mỗi animation một file, mọi frame là `from` + `move` + `put`.** Không gõ lại đầu, mặt, thân, để nét không lệch giữa các
-   frame. `ImportGridFile` chỉ thay animation có trong file (khớp theo tên), animation khác được giữ.
-   `BuildPrompt` chỉ mô tả animation đang bật `Vẽ`; animation chưa bật thì đọc `frames`, `fps`, `holds`, `notes` trong
-   `s.animations`. Không tự đổi `generate` của người dùng.
-3. **Khối đầu và thân dời cùng nhau.** Frame gốc là dáng đứng cao nhất: khối chỉ dời xuống hoặc ngang; dời lên thì `put` vá
-   hàng hở. Bàn chân trụ luôn chạm hàng cuối; trong animation đầu tiên hai hàng bàn chân giữ nguyên từng ô.
-4. **Thời lượng nằm ở cột `Giữ`** (`holds`, số nhịp 1/fps cho từng frame), không vẽ 2 frame giống nhau để giữ lâu. Animation
-   lặp: frame cuối là frame đứng ngay trước frame đầu.
-5. **Pivot do tool đo** khi `pivot.y = 0`: hàng có hình thấp nhất và tâm bề ngang bàn chân. Tâm hai bàn chân ở giữa khung, bề
-   ngang chạm đất là số chẵn, không vẽ bóng đổ.
-6. **Trang bị** (slot khác `s.slots[0]`): chỉ cần frame gốc của lớp, thường là một `put` nhỏ trên ô trống, canh theo thân
-   (`PixelArtSheet.ToRows(ctx.Body["Idle:0"], kind)`). Tool tự dời lớp theo thân; chỉ viết thêm frame mà trang bị đổi hình
-   hoặc đổi chỗ so với thân (vũ khí lúc tấn công). Vũ khí, khiên, mũ không vẽ vào thân.
+1. **Base frame first.** The first file has only `s.animations[0]` with 1 `rows` frame. Import, open the PNG, fix until it looks good.
+2. **One file per animation, every frame is `from` + `move` + `put`.** Do not retype the head, face or body, so lines stay consistent
+   between frames. `ImportGridFile` only replaces animations present in the file (matched by name); others are kept.
+   `BuildPrompt` only describes animations with `Vẽ` turned on; for the others read `frames`, `fps`, `holds`, `notes` in
+   `s.animations`. Do not change the user's `generate` setting.
+3. **Head and body blocks move together.** The base frame is the tallest standing pose: blocks only move down or sideways; if moved up,
+   `put` patches the gap row. The supporting foot always touches the last row; in the first animation the two foot rows stay identical
+   cell by cell.
+4. **Duration lives in the `Giữ` column** (`holds`, number of 1/fps beats per frame); do not draw 2 identical frames to hold longer.
+   Looping animation: the last frame is the one just before the first frame.
+5. **The tool measures the pivot** when `pivot.y = 0`: the lowest row with pixels and the horizontal centre of the feet. The centre of
+   both feet is at the middle of the frame, the ground contact width is an even number, no drop shadow.
+6. **Equipment** (slot other than `s.slots[0]`): only the base frame of the layer is needed, usually one small `put` on an empty grid,
+   aligned to the body (`PixelArtSheet.ToRows(ctx.Body["Idle:0"], kind)`). The tool moves the layer with the body; add frames only where
+   the equipment changes shape or moves relative to the body (a weapon while attacking). Weapons, shields and hats are not drawn into
+   the body.
 
-Ít màu, silhouette rõ, viền tối, sáng từ trên-trái, mỗi vật liệu 3 sắc độ liền nhau. Không khử răng cưa, không gradient mượt.
-Không vẽ lại nhân vật, logo hay sprite của game có thật.
+Few colours, clear silhouette, dark outline, light from the top-left, 3 adjacent shades per material. No anti-aliasing, no smooth
+gradients. Do not redraw characters, logos or sprites from real games.
 
-## Đưa vào project
+## Import into the project
 
-Ghi JSON vào `Temp/PixelArt/<tên>.json`, rồi gọi qua Unity MCP `script-execute`:
+Write the JSON to `Temp/PixelArt/<name>.json`, then call through Unity MCP `script-execute`:
 
 ```csharp
 Vtcong.Orther.Editor.PixelArtImporter.ImportGridFile("Temp/PixelArt/hero_walk.json", "Character", "Hero");
@@ -76,16 +81,17 @@ Vtcong.Orther.Editor.PixelArtImporter.ImportGridFile("Temp/PixelArt/sword.json",
 Vtcong.Orther.Editor.PixelArtImporter.ImportGridFile("Temp/PixelArt/potion.json", "Icon", "Potion");
 ```
 
-Sau mỗi lần nhập đọc Console: `[PixelArt] N cảnh báo` liệt kê lỗi soát được (sai số hàng, chân hở đất, đỉnh đầu nhảy, frame
-trùng...). Sửa rồi nhập lại, cùng tên thì ghi đè. Mở PNG xem ở zoom lớn, làm ít nhất 2 vòng trước khi báo xong.
+After each import read the Console: `[PixelArt] N cảnh báo` lists the problems it found (wrong row count, foot off the ground, head top
+jumping, duplicate frames...). Fix and import again; the same name overwrites. Look at the PNG at high zoom and do at least 2 rounds
+before reporting done.
 
-Kết quả với loại có animation, nằm trong `<outputFolder>/<Kind>/<Nhân vật>/`:
+Output for animated kinds, in `<outputFolder>/<Kind>/<Character>/`:
 
-- `<Slot>/<Biến thể>.png` + `.spriteLib`: mỗi hàng một animation, mỗi cột một frame. Category là animation, Label là số frame.
-  Mọi slot dùng chung pivot của thân.
-- `<Nhân vật>.prefab`: mỗi slot là một con có `SpriteRenderer` + `SpriteLibrary` + `SpriteResolver`, `sortingOrder` theo thứ tự
-  slot; gốc có `SortingGroup` và `Animator` dùng `<Nhân vật>.controller` (state theo tên animation: `animator.Play("Walk")`).
-- `<Nhân vật>_<Anim>.anim`: key `SpriteResolver` của mọi slot theo nhịp `Giữ`, nên đổi đồ không phải làm lại clip.
+- `<Slot>/<Variant>.png` + `.spriteLib`: one row per animation, one column per frame. Category is the animation, Label is the frame
+  number. All slots share the body's pivot.
+- `<Character>.prefab`: each slot is a child with `SpriteRenderer` + `SpriteLibrary` + `SpriteResolver`, `sortingOrder` by slot order;
+  the root has `SortingGroup` and an `Animator` using `<Character>.controller` (states named after animations: `animator.Play("Walk")`).
+- `<Character>_<Anim>.anim`: keys the `SpriteResolver` of every slot on the `Giữ` beats, so changing equipment never needs new clips.
 
-Lúc chạy, giữ sẵn reference `SpriteLibrary` của slot: đổi trang bị bằng `slotLibrary.spriteLibraryAsset = otherVariant;`, tháo
-bằng `slotLibrary.gameObject.SetActive(false);`.
+At runtime keep a reference to the slot's `SpriteLibrary`: change equipment with `slotLibrary.spriteLibraryAsset = otherVariant;`, remove
+it with `slotLibrary.gameObject.SetActive(false);`.

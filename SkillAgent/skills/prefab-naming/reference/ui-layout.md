@@ -1,25 +1,26 @@
-# Layout UI và dựng UI từ ảnh
+# UI layout and building UI from an image
 
-Mục lục: anchor, pivot, thứ tự lớp, chỗ đặt panel, dựng từ ảnh mockup, tự kiểm.
+Contents: anchors, pivot, layer order, panel placement, building from a mockup image, self-check.
 
-## Anchor: neo vào chỗ phần tử đang bám
+## Anchor: pin to where the element clings
 
-Anchor mặc định ở giữa giữ khoảng cách tới tâm canvas, nên đổi tỉ lệ màn hình là phần tử sát mép bị trôi.
+The default centre anchor keeps the distance to the canvas centre, so elements near an edge drift when the screen ratio changes.
 
-| Phần tử nằm ở | Anchor |
+| Element sits at | Anchor |
 |---|---|
-| Góc trên: nút đóng, badge | top / right hoặc top / left |
-| Nhóm tiêu đề: icon + chữ | top / left, cả nhóm cùng anchor |
-| Mép trên hoặc mép dưới, canh giữa | top / center, bottom / center |
-| Cột nút bên hông | middle / left hoặc middle / right |
-| Bảng, vòng quay, nội dung popup | middle / center |
-| Nền mờ, vùng chạm, thanh kéo hết chiều | stretch theo chiều đó |
+| Top corner: close button, badge | top / right or top / left |
+| Title group: icon + text | top / left, whole group with the same anchor |
+| Top or bottom edge, centred | top / center, bottom / center |
+| Button column on the side | middle / left or middle / right |
+| Board, wheel, popup content | middle / center |
+| Dim background, touch area, full-length bar | stretch along that direction |
 
-- Chỉ áp dụng cho con của rect co giãn theo màn hình (gốc panel, nhóm stretch). Con của khung kích thước cố định giữ anchor
-  giữa, không sửa.
-- Phần tử bám vào bảng thì là con của bảng và neo vào góc của bảng, không đặt ở gốc panel rồi canh bằng mắt.
-- Màn hình tai thỏ: dùng `SafeAreaFitter` của VTC_Orther nếu project đã có.
-- **Đổi anchor không được làm phần tử dịch chuyển.** Trong Editor chọn preset không giữ Alt. Bằng script:
+- Only applies to children of a rect that stretches with the screen (panel root, stretch groups). Children of a fixed-size frame keep
+  the centre anchor; leave them alone.
+- An element that clings to a board is a child of the board and anchors to the board's corner; do not put it at the panel root and
+  align by eye.
+- Notched screens: use VTC_Orther's `SafeAreaFitter` if the project already has it.
+- **Changing an anchor must not move the element.** In the Editor, pick the preset without holding Alt. By script:
 
 ```csharp
 // đổi anchor, giữ nguyên vị trí và kích thước
@@ -35,43 +36,44 @@ static void SetAnchor(RectTransform rt, Vector2 newMin, Vector2 newMax)
 }
 ```
 
-- `PrefabUtility.LoadPrefabContents` không có Canvas nên `rect.size` của gốc panel là 0: làm trong prefab stage, hoặc tự tính
-  kích thước từ độ phân giải chuẩn.
-- Panel là prefab lồng trong prefab UI hoặc scene: instance có thể giữ `anchoredPosition` riêng. Sửa anchor trên prefab xong
-  phải kiểm tra lại instance trong Play mode.
+- `PrefabUtility.LoadPrefabContents` has no Canvas, so the panel root's `rect.size` is 0: work in the prefab stage, or compute the size
+  from the reference resolution.
+- A panel may be a prefab nested in a UI prefab or scene: the instance can keep its own `anchoredPosition`. After fixing the anchor on
+  the prefab, check the instance again in Play mode.
 
 ## Pivot
 
-Rect kích thước cố định để pivot `(0.5, 0.5)`. Chỉ dời pivot về mép khi phần tử lớn lên từ mép đó: chữ tự giãn, thanh fill, scale
-bung ra từ góc.
+Fixed-size rects keep pivot `(0.5, 0.5)`. Move the pivot to an edge only when the element grows from that edge: auto-sizing text, fill
+bars, scaling out from a corner.
 
-## Thứ tự lớp
+## Layer order
 
-- Mỗi panel có `Canvas` riêng, bật `overrideSorting` và đặt `sortingOrder`; không dựa vào thứ tự anh em trong Hierarchy.
-- Giữ dải số của project. Chưa có thì dùng: HUD 50, popup 200, toast 210, hiệu ứng nhận thưởng 290, chuyển màn và mất mạng 300,
-  tutorial 500. Lớp nền mờ thấp hơn panel của nó 1.
+- Each panel has its own `Canvas` with `overrideSorting` on and a `sortingOrder`; do not rely on sibling order in the Hierarchy.
+- Keep the project's number bands. If there are none: HUD 50, popup 200, toast 210, reward effects 290, scene transition and lost
+  connection 300, tutorial 500. A dim background is 1 below its panel.
 
-## Chỗ đặt panel trong Editor
+## Panel placement in the Editor
 
-- Các panel không đè lên nhau trong Editor: mỗi panel một ô riêng quanh tâm, bước đều và lớn hơn canvas.
-- Khi đó prefab phải tự về giữa lúc chạy: bật `useCustomStartAnchoredPosition`, `customStartAnchoredPosition = (0, 0, 0)` trên
-  `UIElement`.
-- HUD luôn hiện thì đặt ở `(0, 0)` và không tính là popup đang mở, để không khoá các nút chờ popup đóng.
+- Panels do not overlap in the Editor: each has its own cell around the centre, with an even step larger than the canvas.
+- The prefab must then return to the centre at runtime: turn on `useCustomStartAnchoredPosition` with
+  `customStartAnchoredPosition = (0, 0, 0)` on `UIElement`.
+- An always-visible HUD sits at `(0, 0)` and does not count as an open popup, so it does not block buttons waiting for popups to close.
 
-## Dựng UI từ ảnh mockup
+## Building UI from a mockup image
 
-1. **Đọc ảnh thành danh sách**: vùng nào, phần nào lặp lại (mỗi loại một prefab item), phần nào bỏ qua (khung máy, banner quảng
-   cáo). Hỏi user một lần duy nhất cho các điểm ảnh không nói rõ.
-2. **Tìm đúng sprite theo tỉ lệ rộng/cao**, không theo màu: liệt kê `tên, rộng x cao, tỉ lệ, border` bằng một lần
-   `script-execute`. Tìm trong folder của màn hình đó trước, rồi folder dùng chung. Sprite đúng thì đặt `Simple` ở kích thước gốc
-   là khớp; phải kéo méo hoặc nhuộm màu mới vừa nghĩa là lấy nhầm sprite.
-3. **Mockup cùng độ phân giải chuẩn thì 1 pixel = 1 đơn vị canvas.** Gốc giữa: `x = px - rộng/2`, `y = cao/2 - py`.
-4. Viết script, biên dịch, dựng prefab theo mục "Agent tự tạo prefab".
-5. **Canh bằng ảnh chồng**: Play mode, Game View đúng tỉ lệ chuẩn, phủ mockup alpha 0.5 lên trên cùng (`RawImage`, tắt
-   `raycastTarget`), chụp màn hình. Viền đôi là lệch vị trí, viền dày một bên là sai kích thước. Sửa tới khi hết, rồi bỏ lớp phủ.
+1. **Turn the image into a list**: which regions, which parts repeat (one item prefab per kind), which parts to skip (phone frame,
+   banner ad). Ask the user once, and only once, about anything the image does not make clear.
+2. **Find the right sprite by width/height ratio**, not by colour: list `name, width x height, ratio, border` with one
+   `script-execute`. Search that screen's folder first, then the shared folder. The right sprite fits as `Simple` at native size; if it
+   only fits after being distorted or tinted, it is the wrong sprite.
+3. **A mockup at the reference resolution means 1 pixel = 1 canvas unit.** Centre origin: `x = px - width/2`, `y = height/2 - py`.
+4. Write the scripts, compile, build the prefab following "Agent builds the prefab" in the main skill.
+5. **Align with an overlay**: Play mode, Game View at the exact reference ratio, mockup at alpha 0.5 on top (`RawImage`,
+   `raycastTarget` off), take a screenshot. A double edge means wrong position; an edge thick on one side means wrong size. Fix until
+   gone, then remove the overlay.
 
-## Tự kiểm
+## Self-check
 
-1. Phần tử sát mép có anchor ở mép đó; con của khung cố định không bị sửa.
-2. Chụp ở tỉ lệ hẹp nhất và rộng nhất game hỗ trợ, không phần tử nào trôi hay bị cắt.
-3. Phần tử lặp lại là instance của prefab riêng.
+1. Elements near an edge are anchored to that edge; children of fixed frames were not changed.
+2. Screenshots at the narrowest and widest ratios the game supports: nothing drifts or is cut off.
+3. Repeated elements are instances of a separate prefab.

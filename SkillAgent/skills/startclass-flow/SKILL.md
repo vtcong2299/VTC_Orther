@@ -1,44 +1,47 @@
 ---
 name: startclass-flow
-description: Quy tắc khởi tạo và luồng chạy cho mọi class trong game Unity của studio - GameController giữ Start duy nhất, StartClass() gọi đúng 1 lần cho object có sẵn, SetInfo(data) cho object spawn lúc runtime (VtcFastPool), hạn chế Awake, tham chiếu gán bằng OnValidate. Dùng mỗi khi viết hoặc sửa class MonoBehaviour, manager, panel, item, object spawn từ pool, hoặc khi user hỏi "khởi tạo ở đâu", "Start/Awake", "thứ tự chạy", "luồng game", "null reference lúc mở game".
+description: Init order and run flow for every class in the studio's Unity games - GameController owns the only Start, StartClass() runs exactly once for pre-placed objects, SetInfo(data) for runtime-spawned objects (VtcFastPool), avoid Awake, references assigned in OnValidate. Use when writing or editing a MonoBehaviour, manager, panel, item or pooled object, or when the user says "khởi tạo ở đâu", "Start/Awake", "thứ tự chạy", "luồng game", "null reference lúc mở game".
 ---
 
 # StartClass flow
 
-Unity không đảm bảo thứ tự `Awake`/`Start` giữa các script, nên thứ tự khởi tạo do một chuỗi gọi rõ ràng quyết định.
+**Language: write code comments and replies to the user in Vietnamese.**
 
-## 1. Hai loại object, hai hàm
+Unity does not guarantee `Awake`/`Start` order between scripts, so init order is decided by one explicit call chain.
 
-| Loại | Hàm chính | Số lần gọi | Ai gọi |
+## 1. Two kinds of object, two methods
+
+| Kind | Main method | Times called | Called by |
 |---|---|---|---|
-| Có sẵn trong scene hoặc prefab cha (manager, panel, widget cố định) | `StartClass()` | Đúng 1 lần | Class cha quản lý nó |
-| Spawn lúc runtime (`VtcFastPool.GetPool`, `Instantiate`) | `SetInfo(...)` | Nhiều lần | Chỗ spawn ra nó |
+| Already in the scene or parent prefab (manager, panel, fixed widget) | `StartClass()` | Exactly once | The parent class that manages it |
+| Spawned at runtime (`VtcFastPool.GetPool`, `Instantiate`) | `SetInfo(...)` | Many times | Whatever spawned it |
 
-- `StartClass()` chuẩn bị bản thân trước, rồi gọi `StartClass()` của các con. Không gọi lại để làm mới dữ liệu.
-- `SetInfo(...)` nhận data và hiển thị. Phải đúng khi gọi lại trên cùng object: không cộng dồn listener, không giả định
-  state cũ trống.
-- Object spawn không có `StartClass`, không cần `Awake`: state reset trong `SetInfo`.
-- Object có sẵn vẫn được có thêm `SetInfo` nếu cần đổi data nhiều lần.
+- `StartClass()` prepares itself first, then calls `StartClass()` on its children. Never call it again to refresh data.
+- `SetInfo(...)` receives data and displays it. It must be correct when called again on the same object: no accumulating listeners, no
+  assumption that old state is empty.
+- Spawned objects have no `StartClass` and need no `Awake`: state is reset in `SetInfo`.
+- Pre-placed objects may also have a `SetInfo` if their data changes several times.
 
 ```csharp
 var item = VtcFastPool.GetPool<ForgeSlotItem>(_itemPrefab.gameObject, _content);
 item.SetInfo(slotData, OnSlotClicked);
 ```
 
-## 2. Cây quản lý
+## 2. Management tree
 
 ```
-GameController.Start()                    <- Start duy nhất của cây
+GameController.Start()                    <- the only Start in the tree
  |- <Core>Manager.StartClass()             data, gameplay, ads, sound...
  '- UIManager.StartClass()
-      '- Panel<Ten>.StartClass()           UIManager gọi mọi panel
-           '- widget có sẵn .StartClass()  panel gọi phần tử cố định của nó
+      '- Panel<Name>.StartClass()          UIManager calls every panel
+           '- fixed widget .StartClass()   a panel calls its own fixed elements
 ```
 
-- **Bắt buộc**: class core, `UIManager` và mọi panel không có `Start()`.
-- Thứ tự trong `GameController.Start()` theo phụ thuộc: data/profile, gameplay, UI cuối.
-- Con là field `[SerializeField] private`, không dùng `Find` hay `Instance` của con để gọi `StartClass`.
-- Class ngoài cây (effect tự chạy, object độc lập) được dùng `Start()`; có cha quản lý thì nên để cha gọi `StartClass()`.
+- **Mandatory**: core classes, `UIManager` and every panel have no `Start()`.
+- Order inside `GameController.Start()` follows dependencies: data/profile, gameplay, UI last.
+- Children are `[SerializeField] private` fields; do not use `Find` or the child's `Instance` to call `StartClass`.
+- Classes outside the tree (self-running effects, standalone objects) may use `Start()`; if a parent manages it, the parent should
+  call `StartClass()`.
 
 ```csharp
 public class GameController : MonoBehaviour
@@ -54,13 +57,13 @@ public class GameController : MonoBehaviour
 }
 ```
 
-## 3. Hạn chế Awake
+## 3. Avoid Awake
 
-Không viết `Awake` mới, trừ khi không còn cách khác (vd singleton gán `Instance`). Khi đó chỉ chạm chính object đó: không
-đọc/ghi class khác, không gọi `Instance` của manager khác, `Raise` event, đọc save hay gọi `StartClass`, vì object khác có
-thể chưa `Awake`.
+Do not write a new `Awake` unless there is no other way (e.g. a singleton assigning `Instance`). Then touch only that object itself:
+do not read/write other classes, call another manager's `Instance`, `Raise` events, read saves or call `StartClass`, because other
+objects may not have run `Awake` yet.
 
-## 4. Tham chiếu: SerializeField + OnValidate
+## 4. References: SerializeField + OnValidate
 
 ```csharp
 [SerializeField] private TMP_Text _txtGold;
@@ -76,24 +79,25 @@ void OnValidate()
 #endif
 ```
 
-- Chỉ gán khi đang null, không ghi đè thứ đã gán tay. Kéo thả tay là phương án dự phòng.
-- Chỉ tìm trong chính object và con của nó. Object khác trong scene thì kéo thả, hoặc cha truyền qua `StartClass`/`SetInfo`.
-- Nút bấm không cần field: `onClick` gán trên prefab (xem `game-coding`).
+- Assign only when null; never overwrite something assigned by hand. Dragging by hand is the fallback.
+- Search only the object itself and its children. Other scene objects are dragged in, or passed by the parent through
+  `StartClass`/`SetInfo`.
+- Buttons need no field: `onClick` is assigned on the prefab (see `game-coding`).
 
-## 5. Kết hợp với CustomBehaviour
+## 5. With CustomBehaviour
 
-Class cần Update/FixedUpdate/LateUpdate kế thừa `CustomBehaviour`:
+Classes that need Update/FixedUpdate/LateUpdate inherit `CustomBehaviour`:
 
-- Không khai báo `Start`, `OnEnable`, `OnDisable`: package đã dùng, Editor báo lỗi CS0108.
-- Khởi tạo vẫn qua `StartClass()` do cha gọi, hoặc `SetInfo()` nếu là object spawn. Class ngoài cây quản lý dùng
-  `OnBehaviourStart`.
-- Đăng ký/huỷ event theo cặp dùng `OnBehaviourEnable` / `OnBehaviourDisable`.
+- Do not declare `Start`, `OnEnable`, `OnDisable`: the package already uses them and the Editor reports CS0108.
+- Init still goes through `StartClass()` called by the parent, or `SetInfo()` for spawned objects. Classes outside the management tree
+  use `OnBehaviourStart`.
+- Paired event subscribe/unsubscribe uses `OnBehaviourEnable` / `OnBehaviourDisable`.
 
-## 6. Tự kiểm trước khi báo xong
+## 6. Self-check before reporting done
 
-1. Trong class core, UIManager, panel: `void Start(` chỉ có ở `GameController`.
-2. Mỗi `StartClass()` mới có đúng một chỗ gọi, nằm trong `StartClass()` của cha hoặc `GameController.Start`.
-3. Object lấy từ pool được gọi `SetInfo` ngay, không có `StartClass`.
-4. `SetInfo` gọi 2 lần không nhân đôi listener hay phần tử.
-5. Không có `Awake` mới (trừ singleton gán `Instance`).
-6. Mọi `[SerializeField]` tham chiếu nội bộ có dòng gán trong `OnValidate`.
+1. Among core classes, UIManager and panels, `void Start(` exists only in `GameController`.
+2. Each new `StartClass()` has exactly one call site, inside the parent's `StartClass()` or `GameController.Start`.
+3. Objects taken from a pool get `SetInfo` immediately and have no `StartClass`.
+4. Calling `SetInfo` twice does not duplicate listeners or elements.
+5. No new `Awake` (except a singleton assigning `Instance`).
+6. Every `[SerializeField]` internal reference has an assignment line in `OnValidate`.

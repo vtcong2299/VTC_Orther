@@ -1,79 +1,84 @@
 ---
 name: ui-preview
-description: Xem trước hiệu ứng/animation UI trên trình duyệt trước khi code Unity - chụp UI thật trong scene/prefab, dựng một file HTML chạy offline với 4 phương án (A/B/C/D) để người dùng chọn, mỗi phương án kèm công thức DOTween / VTC UI. BẮT BUỘC dùng khi prompt có "ui-preview", "ui_preview", "dùng preview", "preview trước", "cho xem trước rồi làm". Cũng dùng trước khi làm animation UI chưa chốt kiểu cho panel, popup, nút, số tiền tăng, nhận thưởng, mở khoá, chuyển màn - "làm hiệu ứng cho X", "gợi ý animation", "cho vài option hiệu ứng", "panel này mở kiểu gì cho đẹp", "brainstorm effect".
+description: Preview UI animation in a browser before coding Unity - captures the real UI, builds one offline HTML with 4 options (A/B/C/D), each with a DOTween / VTC UI recipe. MANDATORY when the prompt has "ui-preview", "ui_preview", "dùng preview", "preview trước", "cho xem trước rồi làm". Also before any UI animation whose style is undecided (panel, popup, button, reward, unlock) - "làm hiệu ứng cho X", "gợi ý animation", "cho vài option hiệu ứng", "panel này mở kiểu gì cho đẹp", "brainstorm effect".
 ---
 
 # UI Preview
 
-Kết quả của skill là **một file HTML và lựa chọn của người dùng**. Chưa viết code Unity trước khi người dùng chọn.
+**Language: replies to the user, `desc` text and notes on the option cards, and code comments are in Vietnamese.** Common effect names
+(Slide Up, Pop...) may stay English.
 
-## Bắt buộc
+The output of this skill is **one HTML file and the user's choice**. Write no Unity code before the user has chosen.
 
-1. **Một file, chạy khi tắt mạng.** Không CDN, `import`, font hay ảnh ngoài.
-2. **Chỉ animate `transform` / `opacity` / `filter`.** Không `width`, `height`, `top`, `left`, `margin`,
+## Mandatory
+
+1. **One file, works offline.** No CDN, `import`, external fonts or images.
+2. **Animate only `transform` / `opacity` / `filter`.** Not `width`, `height`, `top`, `left`, `margin`,
    `background-position`.
-3. **Phương án nào cũng làm được trong Unity** bằng DOTween, In/Out animation của VTC UI (`UIElement`) hoặc `UIAnim` của
-   VTC_Orther. Cần particle mà project chưa có `Coffee.UIExtensions.UIParticle` thì ghi `⚠ cần UIParticle` trên thẻ và hỏi
-   lại. Blur thật, méo theo pixel, shader riêng: bỏ, hoặc ghi `⚠ cần shader`.
-4. **4 phương án khác hẳn nhau**, không hai cái nào chung động tác chính. Bốn kiểu scale khác ease là hỏng.
-5. **Dùng ảnh chụp UI thật** bằng `UiCapture`. Chỉ dùng khối giả `H.panel/H.button/...` khi UI chưa dựng trong Unity, hoặc
-   không có VTC_Orther / Unity MCP, và phải nói rõ với người dùng.
-6. **Nhịp 0.15s đến 0.6s.** Phản hồi bấm tối đa 0.3s. Chuỗi nhận thưởng tối đa khoảng 1.2s và bỏ qua được. Ghi số giây lên thẻ.
+3. **Every option must be doable in Unity** with DOTween, the In/Out animation of VTC UI (`UIElement`) or VTC_Orther's `UIAnim`. If it
+   needs particles and the project has no `Coffee.UIExtensions.UIParticle`, write `⚠ cần UIParticle` on the card and ask. Real blur,
+   per-pixel distortion, custom shaders: drop them, or write `⚠ cần shader`.
+4. **4 truly different options**; no two share the same main motion. Four scales with different easing is a failure.
+5. **Use a capture of the real UI** through `UiCapture`. Use the placeholder blocks `H.panel/H.button/...` only when the UI does not
+   exist in Unity yet, or VTC_Orther / Unity MCP is missing, and tell the user so.
+6. **Beats of 0.15s to 0.6s.** Press feedback at most 0.3s. A reward sequence at most about 1.2s and skippable. Write the seconds on the
+   card.
 
-## Các bước
+## Steps
 
-### 1. Chốt khoảnh khắc
+### 1. Pin down the moment
 
-Cần biết **phần tử nào** và **lúc nào** (mở / đóng / bấm / nhận / mở khoá / đứng yên / chuyển màn). Suy ra từ yêu cầu; thật
-sự mơ hồ mới hỏi **một** câu gộp cả hai. Không hỏi người dùng thích phong cách nào.
+You need **which element** and **when** (open / close / press / receive / unlock / idle / screen transition). Infer them from the
+request; only if truly ambiguous ask **one** question covering both. Do not ask which style the user likes.
 
-### 2. Tìm UI và animation đang có (tối đa 3 lệnh)
+### 2. Find the existing UI and animation (3 commands at most)
 
-- Phần tử: Unity MCP `rql-query`, vd `find("Canvas") | descendants | select $path, activeSelf` hoặc
-  `assets("t:Prefab ShopPanel") | select $path`. Không grep YAML.
-- Animation: `grep -n "DOScale\|DOFade\|DOAnchorPos\|Sequence\|SetEase\|UIAnim" <PanelScript>.cs`. Panel dùng VTC UI
-  (`UIPanel`/`UIElement`) thì đọc In/Out animation trên Inspector bằng `rql-query`.
+- Element: Unity MCP `rql-query`, e.g. `find("Canvas") | descendants | select $path, activeSelf` or
+  `assets("t:Prefab ShopPanel") | select $path`. Do not grep YAML.
+- Animation: `grep -n "DOScale\|DOFade\|DOAnchorPos\|Sequence\|SetEase\|UIAnim" <PanelScript>.cs`. If the panel uses VTC UI
+  (`UIPanel`/`UIElement`), read the In/Out animation from the Inspector with `rql-query`.
 
-Mục đích là dùng lại animation đang có và biết transform nào đã bị điều khiển.
+The aim is to reuse existing animation and know which transforms are already driven.
 
-### 3. Chụp UI thật
+### 3. Capture the real UI
 
-1. Chép `assets/template.html` vào scratchpad (hoặc thư mục tạm, không để trong `Assets/`), đặt tên
-   `fx-<chủ-đề>-<khoảnh-khắc>.html`.
-2. Gọi Unity MCP `script-execute` (body mode):
+1. Copy `assets/template.html` to the scratchpad (or a temp folder, never inside `Assets/`), named `fx-<subject>-<moment>.html`.
+2. Call Unity MCP `script-execute` (body mode):
 
    ```csharp
-   return Vtcong.UiPreview.UiCapture.Run("<target>", "<đường dẫn tuyệt đối tới file html>", splitChildren: true);
+   return Vtcong.UiPreview.UiCapture.Run("<target>", "<absolute path to the html file>", splitChildren: true);
    ```
 
-   - `target`: đường dẫn Hierarchy trong scene đang mở (`Canvas/ShopPanel/Board`) hoặc `Assets/.../ShopPanel.prefab::Board`.
-     Chọn đúng phần tử sẽ chuyển động, không chọn cả Canvas.
-   - `splitChildren: true` khi muốn từng con hiện lần lượt. `imageScale` mặc định 0.5, cần nét hơn thì 1.
-3. **Mở ảnh `<tên>-full.png` bằng Read** để nhìn UI thật trước khi nghĩ phương án.
+   - `target`: Hierarchy path in the open scene (`Canvas/ShopPanel/Board`) or `Assets/.../ShopPanel.prefab::Board`. Pick exactly the
+     element that will move, not the whole Canvas.
+   - `splitChildren: true` when children should appear one by one. `imageScale` defaults to 0.5; use 1 for a sharper image.
+3. **Open `<name>-full.png` with Read** to see the real UI before thinking of options.
 
-`UiCapture` làm trên bản sao, không sửa scene hay prefab gốc; panel đang ẩn vẫn chụp được. Lớp có sẵn trong `render`:
+`UiCapture` works on a copy and does not modify the scene or the original prefab; hidden panels can be captured too. Layers available
+in `render`:
 
-| Lớp | Nội dung |
+| Layer | Content |
 |---|---|
-| `bg` | Mọi thứ của Canvas trừ target, full màn hình |
-| `target` | Target và con của nó, cắt sát |
-| `self` | Chỉ Graphic của target (khi `splitChildren`) |
-| `<TênCon>` | Từng con trực tiếp (khi `splitChildren`), ký tự lạ đổi thành `_` |
+| `bg` | Everything in the Canvas except the target, full screen |
+| `target` | The target and its children, cropped tight |
+| `self` | Only the target's own Graphic (with `splitChildren`) |
+| `<ChildName>` | Each direct child (with `splitChildren`), unusual characters become `_` |
 
-Lưu ý khi chụp:
-- Canvas khác, UI world space, particle và model 3D không vào ảnh: hiệu ứng dựa vào chúng thì ghi chú trên thẻ.
-- Chữ trống nghĩa là project thiếu TMP Essentials: báo người dùng, không vẽ chữ giả.
-- File đã chụp không chụp lại được: chép template mới, chụp, rồi dán lại mảng `EFFECTS` cũ.
+Capture notes:
+- Other Canvases, world-space UI, particles and 3D models are not in the image: if an effect relies on them, note it on the card.
+- Blank text means the project lacks TMP Essentials: tell the user, do not draw fake text.
+- A captured file cannot be captured again: copy a fresh template, capture, then paste the old `EFFECTS` array back.
 
-### 4. Chọn 4 phương án
+### 4. Choose 4 options
 
-Đọc [reference/fx-vocabulary.md](reference/fx-vocabulary.md), chọn một trục, mỗi phương án ở một nấc. Ghi trước tên, một dòng
-mô tả và công thức Unity cho từng phương án (cách đổi web sang Unity: [reference/web-to-unity.md](reference/web-to-unity.md)).
+Read [reference/fx-vocabulary.md](reference/fx-vocabulary.md), pick one axis, put each option at one stop. First write the name, a
+one-line description and the Unity recipe for each option (web to Unity conversion:
+[reference/web-to-unity.md](reference/web-to-unity.md)).
 
-### 5. Viết hiệu ứng
+### 5. Write the effects
 
-Chỉ thay `SUBJECT` và mảng `EFFECTS`, giữ nguyên khung. Dòng `const SHOT = {...}` rất dài: không đọc cả file, sửa bằng script
-hoặc thay đúng đoạn `const EFFECTS = [` ... `];`.
+Replace only `SUBJECT` and the `EFFECTS` array; keep the frame as is. The `const SHOT = {...}` line is very long: do not read the whole
+file, edit by script or replace exactly the `const EFFECTS = [` ... `];` block.
 
 ```js
 {
@@ -91,24 +96,24 @@ hoặc thay đúng đoạn `const EFFECTS = [` ... `];`.
 }
 ```
 
-- `H.layer(stage, tên)` đặt lớp đúng chỗ với pivot thật. Lớp không gọi thì không hiện, nên gọi `bg` trước. Lớp ảnh không
-  cần `translate(-50%,-50%)` như khối giả `.m`.
-- Khoảng cách theo đơn vị Unity, đổi bằng `H.u(stage, v)`.
-- Luôn dùng `H.anim` và `H.EASE.*`. Nối tiếp bằng `delay`, **không `setTimeout`** (không ăn thanh tốc độ).
-- Ô `unity` ưu tiên: In/Out của `UIElement`; `UIAnim` cho hiệu ứng lặp của nút/icon; còn lại DOTween `Sequence`.
-- Hiệu ứng cần tiếng thì ghi trên thẻ (`sfx: va khi chạm`).
+- `H.layer(stage, name)` places a layer at its true position with its real pivot. A layer that is not called does not show, so call
+  `bg` first. Image layers do not need `translate(-50%,-50%)` the way `.m` placeholder blocks do.
+- Distances are in Unity units, converted with `H.u(stage, v)`.
+- Always use `H.anim` and `H.EASE.*`. Chain with `delay`, **never `setTimeout`** (it ignores the speed slider).
+- Priority for the `unity` field: In/Out of `UIElement`; `UIAnim` for looping button/icon effects; otherwise a DOTween `Sequence`.
+- If an effect needs sound, write it on the card (`sfx: va khi chạm`).
 
-### 6. Mở cho người dùng xem
+### 6. Open it for the user
 
-`Invoke-Item "<đường dẫn đầy đủ>"` (Windows) hoặc `open "<đường dẫn>"` (macOS). Không publish Artifact trừ khi người dùng cần
-link. Trong chat liệt kê 4 phương án, mỗi cái một dòng tiếng Việt, không dán code, kết thúc bằng câu hỏi chọn A / B / C / D
-(được trộn, vd "A nhưng chậm hơn").
+`Invoke-Item "<full path>"` (Windows) or `open "<path>"` (macOS). Do not publish an Artifact unless the user needs a link. In chat list
+the 4 options, one Vietnamese line each, no code, ending with the question to choose A / B / C / D (mixing is allowed, e.g. "A nhưng
+chậm hơn").
 
-### 7. Sửa tiếp hoặc làm thật
+### 7. Iterate or build it for real
 
-- **Muốn chỉnh**: sửa chính file đó rồi mở lại, không tạo file thứ hai.
-- **Đã chọn**: làm trong Unity theo `game-coding` (và `prefab-naming` nếu tạo prefab), giữ đúng thời gian và ease trong ô
-  `unity`, giữ file HTML làm bản mô tả.
-  - `UIElement` đã bật In/Out animation thì thay hẳn thiết lập đó hoặc nối vào `OnInAnimationsFinish`, không chồng thêm
-    tween lên cùng RectTransform.
-  - Tween lặp phải bị kill khi panel ẩn.
+- **Wants changes**: edit that same file and reopen it; do not create a second file.
+- **Chosen**: build it in Unity following `game-coding` (and `prefab-naming` when creating prefabs), keep the exact durations and easing
+  in the `unity` field, and keep the HTML file as the spec.
+  - If the `UIElement` already has In/Out animation on, replace that setup entirely or hook into `OnInAnimationsFinish`; do not stack
+    another tween on the same RectTransform.
+  - Looping tweens must be killed when the panel hides.

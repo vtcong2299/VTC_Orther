@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.29.1] - 2026-12-24
+
+### Changed
+- 6 skill chuyển thân bài và `reference/` sang tiếng Anh để tốn ít token hơn, giữ nguyên các luật. Comment code và câu trả lời
+  vẫn dùng tiếng Việt, câu gọi skill trong `description` giữ tiếng Việt.
+- `game-coding`: tạo file mới thì mở `prefab-naming` trước để lấy tên và folder.
+- `prefab-naming`: luật đọc `reference/ui-layout.md` đưa lên đầu, thêm câu gọi "nút/icon bị lệch, bị trôi".
+- `CLAUDE.template.md`: layout UI thành dòng riêng trong bảng chọn skill, để câu hỏi về nút, icon bị lệch cũng mở `prefab-naming`.
+
 ## [1.29.0] - 2026-12-23
 
 ### Added

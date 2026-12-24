@@ -2,21 +2,21 @@
 
 ## VtcFastPool
 
-- `GetPool<T>(prefab.gameObject, parent)` hoặc `GetPool<T>(prefab.gameObject, pos, rot)`: nhận `GameObject`, nên prefab
-  khai báo kiểu component thì truyền `.gameObject`. Tự tạo pool khi chưa có.
-- Set data bằng `SetInfo(...)` ngay sau `GetPool` (xem skill `startclass-flow`).
-- `ReturnPool(obj)` không cần prefab hay type. Trả hết: `ReturnAll(prefab)`. Xoá: `ClearPool(prefab)`,
+- `GetPool<T>(prefab.gameObject, parent)` or `GetPool<T>(prefab.gameObject, pos, rot)`: takes a `GameObject`, so a prefab declared as
+  a component type is passed as `.gameObject`. Creates the pool if there is none yet.
+- Set data with `SetInfo(...)` right after `GetPool` (see the `startclass-flow` skill).
+- `ReturnPool(obj)` needs no prefab or type. Return all: `ReturnAll(prefab)`. Delete: `ClearPool(prefab)`,
   `ClearPoolSlowly(prefab, 20)`.
-- Reset state trong `IPoolable.OnSpawn` / `OnReturn`.
-- `CreatePool(prefab, prewarmCount)` chỉ để tạo sẵn object. Item UI thêm `keepParentOnReturn: true` để trả về không đổi
-  parent, Canvas không rebuild.
-- Effect/SFX tự trả về: gắn `FastPoolDespawner` lên prefab (`lifetime`, `waitForParticles`, `waitForAudio`), không viết
-  coroutine chờ rồi return.
+- Reset state in `IPoolable.OnSpawn` / `OnReturn`.
+- `CreatePool(prefab, prewarmCount)` is only for prewarming. UI items add `keepParentOnReturn: true` so returning does not change the
+  parent and the Canvas does not rebuild.
+- Effects/SFX that return themselves: put `FastPoolDespawner` on the prefab (`lifetime`, `waitForParticles`, `waitForAudio`); do not
+  write a wait-then-return coroutine.
 
-## ObjectPool (prefab gameplay)
+## ObjectPool (gameplay prefabs)
 
-`_GameBase/Scripts/Configs/ObjectPool.cs`, asset `_GameBase/Datas/Object Pool.asset`, truy cập
-`GameManager.Instance.objectPool`. Prefab theo loại nằm trong `Dictionary<XxxType, Xxx>` (hoặc list theo enum như `_Effects`).
+`_GameBase/Scripts/Configs/ObjectPool.cs`, asset `_GameBase/Datas/Object Pool.asset`, accessed through
+`GameManager.Instance.objectPool`. Prefabs by type are in a `Dictionary<XxxType, Xxx>` (or a list indexed by enum, like `_Effects`).
 
 ```csharp
 var pool = GameManager.Instance.objectPool;
@@ -26,7 +26,7 @@ if (enemy) enemy.SetInfo(data.HpEnemy, damage);
 pool.DestroyEnemy(enemy.gameObject);
 ```
 
-Thêm loại mới theo mẫu có sẵn trong file:
+Add a new type following the pattern already in the file:
 
-1. `#region Xxx`: dictionary + `InstantiateXxx` (trả null nếu thiếu prefab) + `DestroyXxx`.
-2. Nút trong `#region Tool` dùng `AddPrefabs(sources, dict)` để nạp prefab theo enum từ folder.
+1. `#region Xxx`: dictionary + `InstantiateXxx` (returns null if the prefab is missing) + `DestroyXxx`.
+2. A button in `#region Tool` that uses `AddPrefabs(sources, dict)` to load prefabs by enum from a folder.

@@ -1,49 +1,50 @@
-# VFX trong UI
+# UI VFX
 
-Dùng cho particle và shader nằm trong Canvas: nhận thưởng, coin bay, glow độ hiếm, vệt sáng quét, mở khoá. Chưa chốt kiểu thì làm
-`ui-preview` trước.
+For particles and shaders inside a Canvas: rewards, flying coins, rarity glow, shine sweeps, unlocks. If the style is not decided, do
+`ui-preview` first.
 
-## Chọn cách hiển thị
+## Choose how it renders
 
-Xem `Packages/manifest.json` và Render Mode của Canvas trước khi hứa có particle:
+Check `Packages/manifest.json` and the Canvas Render Mode before promising particles:
 
-| Cách | Khi nào | Làm |
+| Way | When | Do |
 |---|---|---|
-| UIParticle (`com.coffee.ui-particle`) | đã cài, hoặc user đồng ý cài | ParticleSystem là con của `UIParticle`; `UIParticleAttractor` hút hạt về đích |
-| Xen giữa Canvas | Canvas là Screen Space - Camera | tách Canvas có `overrideSorting`, đặt sorting của particle vào giữa |
-| Chỉ tween | Canvas Overlay, hiệu ứng đơn giản | Image lấy từ pool, chạy bằng DOTween; đủ cho coin bay, lấp lánh, tia sáng |
+| UIParticle (`com.coffee.ui-particle`) | installed, or the user agrees to install it | ParticleSystem is a child of `UIParticle`; `UIParticleAttractor` pulls particles to the target |
+| Between Canvases | Canvas is Screen Space - Camera | split off a Canvas with `overrideSorting`, put the particle sorting in between |
+| Tween only | Overlay Canvas, simple effect | pooled Images driven by DOTween; enough for flying coins, sparkles, rays |
 
-Không đổi Render Mode của Canvas chỉ để vừa hiệu ứng khi chưa hỏi user.
+Do not change the Canvas Render Mode just to fit an effect without asking the user.
 
-## Material và mask
+## Material and mask
 
-- Trong Canvas dùng shader UI có stencil và clip rect. `VTC/VFX/Uber` là shader world, không dùng cho Graphic.
-- Quét sáng, dissolve, viền trên Image: dùng `com.coffee.ui-effect` nếu đã cài; thêm package thì hỏi trước.
-- Scroll view dùng `RectMask2D`; `Mask` chỉ khi hình không phải chữ nhật.
-- Mỗi kiểu một material dùng chung, không gọi `.material` từ code.
+- Inside a Canvas use a UI shader with stencil and clip rect. `VTC/VFX/Uber` is a world shader; do not use it on a Graphic.
+- Shine sweep, dissolve, outline on an Image: use `com.coffee.ui-effect` if installed; ask before adding a package.
+- Scroll views use `RectMask2D`; `Mask` only for non-rectangular shapes.
+- One shared material per style; do not call `.material` from code.
 
-## Thời gian và kích thước
+## Time and size
 
-- Phải chạy khi `Time.timeScale = 0`: `main.useUnscaledTime`, `.SetUpdate(true)`, Animator `Unscaled Time`.
-- Kích thước theo đơn vị canvas ở độ phân giải chuẩn. Gốc hiệu ứng là con của phần tử nó trang trí, không neo vào góc màn hình.
+- Must run at `Time.timeScale = 0`: `main.useUnscaledTime`, `.SetUpdate(true)`, Animator `Unscaled Time`.
+- Size in canvas units at the reference resolution. The effect root is a child of the element it decorates, not anchored to a screen
+  corner.
 
-## Số liệu
+## Numbers
 
-| Khoảnh khắc | Dựng | Thời gian |
+| Moment | Build | Duration |
 |---|---|---|
-| Bấm nút | thu 0.92-0.95 rồi bật lại, thêm 4-6 tia nếu cần | dưới 0.2s, không chặn input |
-| Coin bay | 8-15 icon từ pool, lệch 0.02-0.05s, bay cong về ô tiền, mỗi lần chạm ô nảy 1.15 | 0.6-1.2s |
-| Mở thưởng | chớp, lật hoặc phóng, tia theo màu độ hiếm, icon đứng yên | 0.6-1.2s, bỏ qua được |
-| Mở khoá | khoá rung, vỡ, xám sang màu | 0.5-0.8s |
-| Lên cấp | chớp cả panel alpha tối đa 0.5, tia, số nảy, confetti | bỏ qua được |
+| Button press | shrink to 0.92-0.95 then spring back, plus 4-6 rays if needed | under 0.2s, never blocks input |
+| Flying coins | 8-15 pooled icons, offset 0.02-0.05s, curve to the currency box, box bounces 1.15 on each arrival | 0.6-1.2s |
+| Reward open | flash, flip or zoom, rays in the rarity colour, icon holds still | 0.6-1.2s, skippable |
+| Unlock | lock shakes, breaks, grey to colour | 0.5-0.8s |
+| Level up | whole-panel flash alpha at most 0.5, rays, bouncing number, confetti | skippable |
 
-Độ hiếm khi đứng yên: thường không có gì; hiếm quét sáng mỗi 3s; sử thi thêm nhịp phồng nhẹ; huyền thoại thêm hạt và tia xoay.
-Lệch nhịp giữa các thẻ để cả lưới không chớp cùng lúc.
+Idle rarity: common has nothing; rare a shine sweep every 3s; epic adds a gentle swell; legendary adds particles and rotating rays.
+Offset the cards so the whole grid does not flash at once.
 
-## Hiệu năng
+## Performance
 
-- Hiệu ứng chạy liên tục nằm trong Canvas con riêng, để panel tĩnh không rebuild.
-- Glow vừa cỡ phần tử, không phủ thêm lớp lớn lên nền mờ cả màn.
-- Thẻ ngoài vùng nhìn của scroll view thì tắt hiệu ứng.
+- Continuously running effects sit in their own child Canvas so the static panel does not rebuild.
+- Glow is sized to the element; do not add another large layer over a full-screen dim background.
+- Cards outside the scroll view's visible area turn their effects off.
 
-Tự kiểm: chạy ở `timeScale = 0`, tỉ lệ màn hình hẹp nhất và rộng nhất, trong scroll view khi cuộn nửa chừng.
+Self-check: run at `timeScale = 0`, at the narrowest and widest screen ratios, and in a scroll view scrolled halfway.

@@ -1,34 +1,35 @@
-# VFX môi trường
+# Environment VFX
 
-Dùng cho hiệu ứng lặp mãi, đặt nhiều chỗ trong màn: bụi, lá rơi, đom đóm, mưa, tuyết, thác, lửa đuốc, sương, tia nắng. Chi phí
-tính cho cả màn, không tính từng cái.
+For effects that loop forever and are placed many times in a level: dust, falling leaves, fireflies, rain, snow, waterfalls, torches, fog,
+god rays. Cost is counted for the whole level, not per effect.
 
-## Lặp không lộ mối nối
+## Loop without a visible seam
 
-- `loop`, phát bằng `rateOverTime` (không burst), lifetime không dài hơn duration, `prewarm` bật.
-- Các bản đứng cạnh nhau lệch nhịp: seed hoặc start delay ngẫu nhiên.
-- Bật muộn thì `Simulate(t, true, true)` rồi `Play()` để hiện ra giữa chu kỳ.
+- `loop`, emit with `rateOverTime` (no bursts), lifetime no longer than duration, `prewarm` on.
+- Copies standing next to each other are out of phase: random seed or start delay.
+- When turned on late, `Simulate(t, true, true)` then `Play()` so it appears mid-cycle.
 
-## Ngoài màn hình và ở xa
+## Off-screen and far away
 
-- Unity tự bỏ qua system ngoài màn hình khi `ps.proceduralSimulationSupported`. World space, noise, collision, trails,
-  sub-emitter làm mất tính năng này: khi đó đặt `main.cullingMode = Pause`.
-- Nhiều bản trong màn: một `CullingGroup` chia dải khoảng cách (đầy đủ, bản nhẹ, tắt), không để từng hiệu ứng tự tính trong update.
+- Unity skips off-screen systems by itself when `ps.proceduralSimulationSupported`. World space, noise, collision, trails and sub-emitters
+  disable that: then set `main.cullingMode = Pause`.
+- Many copies in a level: one `CullingGroup` with distance bands (full, light version, off); do not let each effect compute it in its own
+  update.
 
-## Cách dựng
+## How to build
 
-| Phần tử | Dựng |
+| Element | Build |
 |---|---|
-| Cỏ, cờ, bướm, cánh hoa gần đường đi | mesh với vertex animation, không dùng particle |
-| Nước | mesh cuộn UV, hai texture lệch tốc độ; bọt chỉ ở chỗ va chạm |
-| Thác | mesh dải cong, sương ở chân, ít hạt bắn nhưng to |
-| Lửa đuốc | 6-12 ngọn lửa, 1 glow, 10-30 tàn lửa, 2-4 khói; không dùng module `lights` |
-| Mưa, tuyết | emitter đi theo camera nhưng mô phỏng World space; mưa Stretch, tuyết chậm hơn và có noise |
-| Chớp | 2-3 nhịp đèn trong 0.2-0.4s, tia 0.05-0.1s, tối đa 3 lần/giây |
-| Sương, tia nắng | ít tấm quad, mờ dần khi gần camera và khi nhìn nghiêng; mobile tránh soft particle |
+| Grass, flags, butterflies, petals near the path | mesh with vertex animation, not particles |
+| Water | UV-scrolling mesh, two textures at different speeds; foam only where it collides |
+| Waterfall | curved strip mesh, mist at the base, few but large splash particles |
+| Torch fire | 6-12 flames, 1 glow, 10-30 embers, 2-4 smoke; no `lights` module |
+| Rain, snow | emitter follows the camera but simulates in World space; rain Stretch, snow slower with noise |
+| Lightning | 2-3 light beats within 0.2-0.4s, bolt 0.05-0.1s, at most 3 per second |
+| Fog, god rays | few quads, fading near the camera and at grazing angles; avoid soft particles on mobile |
 
-Gió, giờ trong ngày, cường độ thời tiết lấy từ một nguồn chung (`Shader.SetGlobal*` hoặc một manager), không đặt riêng trong từng
-hiệu ứng.
+Wind, time of day and weather intensity come from one shared source (`Shader.SetGlobal*` or one manager), not set separately in each
+effect.
 
-Tự kiểm: xem tại `t` và `t + duration` không giật; quay camera đi rồi quay lại không thấy phát lại từ đầu; đo ở góc nhìn đông
-hiệu ứng nhất.
+Self-check: no jump between `t` and `t + duration`; turn the camera away and back without seeing it restart; measure at the view with the
+most effects.

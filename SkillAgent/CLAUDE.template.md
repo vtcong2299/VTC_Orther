@@ -7,7 +7,8 @@ Unity <phiên bản>, <URP/Built-in>, <mobile/PC>. Agent điều khiển Editor 
 | Việc | Mở skill |
 |---|---|
 | Viết, sửa, review C# | `game-coding`; thêm `startclass-flow` khi đụng khởi tạo, manager, panel, object spawn |
-| Tạo, đổi tên script, prefab, folder; dựng layout UI, UI từ ảnh | `prefab-naming` |
+| Tạo, đổi tên script, prefab, folder | `prefab-naming` |
+| Dựng hoặc sửa layout UI: nút/icon bị lệch, trôi, bị cắt khi đổi màn hình, anchor, safe area, tai thỏ, UI từ ảnh. Kể cả khi chỉ hỏi cách sửa | `prefab-naming`, đọc `reference/ui-layout.md` |
 | Animation UI chưa chốt kiểu, hoặc prompt có "ui-preview", "dùng preview", "preview trước" | `ui-preview`, chỉ code sau khi user chọn phương án |
 | Particle, VFX | `matrix-vfx` + `vtc-vfx`. Dựng nháp, user duyệt preview rồi mới tạo thật |
 

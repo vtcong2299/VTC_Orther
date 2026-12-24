@@ -1,21 +1,21 @@
-# Web sang Unity
+# Web to Unity
 
-Thời gian: ms của CSS chia 1000 = giây của DOTween. Giữ y nhau để preview chính là bản mô tả.
+Time: CSS ms divided by 1000 = DOTween seconds. Keep them identical so the preview is the spec.
 
 | Preview | Unity |
 |---|---|
-| `transform: scale()` | `rect.DOScale(v, d)`, hoặc Scale trong In/Out animation của `UIElement` |
-| `translate()` (px) | `rect.DOAnchorPos(v, d)` / Move của `UIElement`. px khớp 1:1 ở độ phân giải chuẩn của `CanvasScaler` |
-| `rotate()` | `rect.DOLocalRotate(new Vector3(0,0,z), d)` / Rotate của `UIElement` |
-| `opacity` | `canvasGroup.DOFade(v, d)` / Fade của `UIElement`: một CanvasGroup, không fade từng Image |
-| hiệu ứng lặp của nút/icon | `UIAnim` (Pulse, Breathing, Heartbeat, Float, Shake, Wobble, Tada...) |
-| nút/icon dạt ra mép khi panel ẩn | `EdgeSlide` |
-| chuỗi `delay:` | `DOTween.Sequence()` + `Insert/Append/AppendInterval` |
-| hạt bắn ra | ⚠ cần UIParticle nếu chưa cài; thay bằng sprite bay bằng DOTween (lấy từ `VtcFastPool`) |
-| `filter: brightness()` | `image.DOColor()` hoặc một Image trắng chớp lên |
-| `filter: blur()` | ⚠ không có cách rẻ, tránh |
+| `transform: scale()` | `rect.DOScale(v, d)`, or Scale in the In/Out animation of `UIElement` |
+| `translate()` (px) | `rect.DOAnchorPos(v, d)` / Move of `UIElement`. px match 1:1 at the `CanvasScaler` reference resolution |
+| `rotate()` | `rect.DOLocalRotate(new Vector3(0,0,z), d)` / Rotate of `UIElement` |
+| `opacity` | `canvasGroup.DOFade(v, d)` / Fade of `UIElement`: one CanvasGroup, do not fade each Image |
+| looping button/icon effect | `UIAnim` (Pulse, Breathing, Heartbeat, Float, Shake, Wobble, Tada...) |
+| buttons/icons sliding off to the edge when the panel hides | `EdgeSlide` |
+| `delay:` chain | `DOTween.Sequence()` + `Insert/Append/AppendInterval` |
+| particle burst | ⚠ needs UIParticle if not installed; replace with sprites flown by DOTween (from `VtcFastPool`) |
+| `filter: brightness()` | `image.DOColor()` or a white Image flashing on top |
+| `filter: blur()` | ⚠ no cheap way, avoid |
 
-Easing (`H.EASE` đã có sẵn):
+Easing (`H.EASE` already has these):
 
 | DOTween | cubic-bezier |
 |---|---|
@@ -26,4 +26,4 @@ Easing (`H.EASE` đã có sẵn):
 | `InOutCubic` | `0.65, 0, 0.35, 1` |
 | `OutBack` (overshoot 1.7) | `0.34, 1.56, 0.64, 1` |
 | `InBack` | `0.36, 0, 0.66, -0.56` |
-| `OutElastic` / `OutBounce` | không viết được bằng bezier: dùng keyframe `H.EASE.elasticOut` / `bounceOut` |
+| `OutElastic` / `OutBounce` | cannot be written as a bezier: use the keyframes `H.EASE.elasticOut` / `bounceOut` |

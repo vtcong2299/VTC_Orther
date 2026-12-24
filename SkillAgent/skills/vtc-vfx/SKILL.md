@@ -1,112 +1,115 @@
 ---
 name: vtc-vfx
-description: Tạo material, mesh và texture cho VFX Unity bằng tool vtc-vfx của VTC_Orther - material uber 'VTC/VFX/Uber' (gradient, mask, distort, dissolve có viền, fresnel, chế độ pixel), mesh cung chém, vòng sóng, nón, trụ, vòm, texture pixel art, và nhập hiệu ứng pixelfx thành prefab ParticleSystem; kèm kho khoảng 4000 ảnh VFX tham khảo. Dùng cùng matrix-vfx khi hiệu ứng cần mesh hoặc shader đặc biệt - "vệt chém", "sóng xung kích", "dissolve", "lửa có gradient", "vfx pixel", "hiệu ứng 2D pixel", "nhập pixelfx", "mesh vfx", cho VFX combat ("vfx chiêu", "vùng sát thương", "đạn", "nổ", "buff"), VFX trong UI ("coin bay", "glow item hiếm", "hiệu ứng mở rương"), VFX môi trường ("mưa", "lửa đuốc", "sương mù"), hoặc khi user nói "chưa giống ref", "vfx chưa đẹp".
+description: Uber material, meshes, pixel textures, pixelfx import and a reference image library for Unity VFX. Use together with matrix-vfx for "vệt chém", "sóng xung kích", "dissolve", "lửa có gradient", "vfx pixel", "hiệu ứng 2D pixel", "nhập pixelfx", "mesh vfx"; combat "vfx chiêu", "vùng sát thương", "đạn", "nổ", "buff"; UI "coin bay", "glow item hiếm", "hiệu ứng mở rương"; environment "mưa", "lửa đuốc", "sương mù"; or "chưa giống ref", "vfx chưa đẹp".
 ---
 
 # VTC VFX (tool `vtc-vfx`)
 
-Tool chỉ biên dịch khi project có `com.vtcong.mcp`; action `pixelfx` cần thêm `com.unity.2d.sprite` và pixelfx đã cài
-(VTC > Add Package > PixelFX). Tool tắt sẵn: bật bằng `tool-set-enabled-state` `vtc-vfx` = true. Luồng làm VFX vẫn là skill
-`matrix-vfx` (spec JSON, preview, history); asset tool này sinh ra được dùng trong `vfx-apply` bằng đường dẫn.
+**Language: write code comments and replies to the user in Vietnamese.**
 
-## Quy trình: user duyệt preview rồi mới tạo thật
+The tool only compiles when the project has `com.vtcong.mcp`; action `pixelfx` also needs `com.unity.2d.sprite` and pixelfx installed
+(VTC > Add Package > PixelFX). It is off by default: enable with `tool-set-enabled-state` `vtc-vfx` = true. The VFX workflow is still the
+`matrix-vfx` skill (JSON spec, preview, history); assets made by this tool are used in `vfx-apply` by path.
 
-1. Dựng bản nháp trong `Assets/_MxVfxDraft/`: prefab, và material/mesh/texture tên có tiền tố `_draft_`.
-2. `vfx-preview` bản nháp (thêm `bg` sáng nếu có blend alpha). Gửi ảnh kèm 1-2 dòng mô tả, rồi dừng lại chờ.
-3. User muốn sửa thì sửa bản nháp và preview lại. User duyệt thì tạo bản thật ở đường dẫn đích (`Assets/VFX/...` hoặc đường
-   dẫn user đã nói) bằng cùng spec và recipe, rồi chuyển bản nháp vào thùng rác.
+## Workflow: the user approves a preview before anything real is created
 
-## Luật theo loại hiệu ứng
+1. Build a draft in `Assets/_MxVfxDraft/`: the prefab, plus materials/meshes/textures prefixed `_draft_`.
+2. `vfx-preview` the draft (add a light `bg` if there is alpha blending). Send the image with a 1-2 line description, then stop and wait.
+3. If the user wants changes, edit the draft and preview again. Once approved, create the real one at the target path (`Assets/VFX/...`
+   or the path the user gave) with the same spec and recipes, then move the draft to the trash.
 
-Đọc thêm đúng một file khi hiệu ứng thuộc loại đó:
+## Rules by effect type
 
-- Chiêu, đòn đánh, đạn, vùng sát thương, buff: [reference/combat.md](reference/combat.md)
-- Nằm trong Canvas, nhận thưởng, độ hiếm: [reference/ui.md](reference/ui.md)
-- Lặp mãi trong màn, thời tiết, nước, lửa, sương: [reference/environment.md](reference/environment.md)
+Read exactly one more file when the effect is of that type:
 
-Áp dụng cho mọi loại:
+- Skills, attacks, projectiles, damage areas, buffs: [reference/combat.md](reference/combat.md)
+- Inside a Canvas, rewards, rarity: [reference/ui.md](reference/ui.md)
+- Looping forever in a level, weather, water, fire, fog: [reference/environment.md](reference/environment.md)
 
-- Mobile: xương sống là mesh đơn giản có texture chạy trên đó, particle chỉ là phần phụ. Giới hạn nằm ở diện tích phủ chồng nhau,
-  không phải số hạt: một vòng sóng bằng mesh nhẹ hơn nhiều so với cùng vòng đó bằng khói.
-- Mỗi lớp trong suốt chồng nhau có `sortingOrder` riêng, lớp sáng nhất trên cùng, để không nhấp nháy khi camera di chuyển.
-- Texture dữ liệu (noise, mask, flow) tắt sRGB; ramp không nén, Clamp, không mipmap.
-- Lấy từ pool, tạo sẵn lúc load, `Clear` rồi `Play` khi dùng lại, seed ngẫu nhiên mỗi lần spawn.
-- Hiệu ứng không tự gây sát thương hay quyết định thời điểm: gameplay gọi nó.
+For every type:
 
-## Kho ảnh ref
+- Mobile: the backbone is a simple mesh with a texture moving on it; particles are only secondary. The limit is overlapping covered area,
+  not particle count: a mesh shockwave is far lighter than the same ring made of smoke.
+- Each overlapping transparent layer has its own `sortingOrder`, brightest on top, so nothing flickers when the camera moves.
+- Data textures (noise, mask, flow) have sRGB off; ramps are uncompressed, Clamp, no mipmaps.
+- Take from a pool, prewarm at load, `Clear` then `Play` on reuse, random seed on every spawn.
+- An effect never deals damage or decides timing: gameplay calls it.
 
-Tra kho trước khi đoán tiếp khi: bản nháp chưa giống ref, user không có ref, hoặc cần ý tưởng texture/hình khối đẹp hơn.
+## Reference image library
 
-- Vị trí: `~/.vtc/VTC_Ref_VFXImage/` (Windows: `%USERPROFILE%\.vtc\VTC_Ref_VFXImage\`), dùng chung mọi project. Chưa có thì
-  nhờ user bấm **VTC > VFX Ref Images (tải / cập nhật)**; user không tải thì làm tiếp và nói rõ là không có kho.
-- Mỗi ảnh là contact sheet 2x2 của một prefab thật, đọc trái sang phải rồi xuống dưới theo thời gian. Đường dẫn
-  `<pack>/.../<TênPrefab>.jpg` cho biết loại hiệu ứng.
-- Tìm: `Grep -i` trên `index.txt` bằng từ khoá tiếng Anh và từ đồng nghĩa (`slash|sword`, `explosion|blast|nova`,
-  `aura|buff`), rồi mở 3-5 ảnh gần nhất bằng `Read` (đường dẫn tuyệt đối).
-- Rút ra: hình khối (mesh hay billboard, mấy lớp), màu (lõi, viền, màu tối dần), nhịp (khung bùng, khung tan), chi tiết phụ.
-  Dựng lại bằng tool của mình, không chép asset của pack. Gửi preview thì nói tên file ref đã tham khảo.
+Look here before guessing further when: the draft does not match the ref, the user has no ref, or better texture/shape ideas are needed.
 
-## Khi nào dùng gì
+- Location: `~/.vtc/VTC_Ref_VFXImage/` (Windows: `%USERPROFILE%\.vtc\VTC_Ref_VFXImage\`), shared by all projects. If missing, ask the
+  user to click **VTC > VFX Ref Images (tải / cập nhật)**; if they do not download it, continue and say the library was not available.
+- About 4000 images. Each is a 2x2 contact sheet of a real prefab, read left to right then down in time order. The path
+  `<pack>/.../<PrefabName>.jpg` tells the effect type.
+- Search: `Grep -i` on `index.txt` with English keywords and synonyms (`slash|sword`, `explosion|blast|nova`, `aura|buff`), then open the
+  3-5 closest images with `Read` (absolute paths).
+- Extract: shapes (mesh or billboard, how many layers), colour (core, edge, falloff to dark), rhythm (burst frame, fade frame), secondary
+  detail. Rebuild with our own tools; do not copy the pack's assets. When sending the preview, name the ref files used.
 
-| Cần | Action |
+## When to use what
+
+| Need | Action |
 |---|---|
-| Vệt chém, sóng xung kích, khiên, cột sáng, vòm (mesh-first, ít overdraw) | `mesh` rồi renderer `{"renderMode":"Mesh","mesh":"<path>"}` |
-| Màu lửa/điện theo gradient, tan biến có viền, méo noise, viền sáng mesh | `uber` rồi `"material":"<path>"` |
-| Dissolve hoặc trượt U theo vòng đời từng particle | `uber` với `custom:true`, sau `vfx-apply` chạy `streams` |
-| Game pixel 2D: texture VFX thành pixel art | `pixel`, rồi `uber` với `pixel:true` |
-| Game pixel 2D: hiệu ứng có sẵn (lửa, nổ, phép...) | `list` từ khoá, rồi `pixelfx` |
+| Slash, shockwave, shield, light pillar, dome (mesh-first, low overdraw) | `mesh`, then renderer `{"renderMode":"Mesh","mesh":"<path>"}` |
+| Fire/electric colour by gradient, dissolve with edge, noise distortion, mesh rim light | `uber`, then `"material":"<path>"` |
+| Dissolve or U scroll over each particle's lifetime | `uber` with `custom:true`, then run `streams` after `vfx-apply` |
+| 2D pixel game: turn a VFX texture into pixel art | `pixel`, then `uber` with `pixel:true` |
+| 2D pixel game: ready-made effects (fire, explosion, magic...) | `list` with a keyword, then `pixelfx` |
 
 ## uber
 
-`recipe` chỉ cần key muốn đổi. Ra `Assets/VFX/_Materials/Uber/<name>.mat`; tạo lại cùng tên giữ GUID.
+`recipe` only needs the keys being changed. Outputs `Assets/VFX/_Materials/Uber/<name>.mat`; recreating with the same name keeps the GUID.
 
-| Key | Giá trị |
+| Key | Value |
 |---|---|
-| `texture` | tên trong `Assets/VFX/_Textures` hoặc đường dẫn `Assets/...` (mặc định `vfx_glow`) |
-| `blend` | `add` (phát sáng) `alpha` (khói, bụi) `premul` `mul` |
-| `color`, `intensity` | `"#ff8020*3"` (HDR), số nhân |
-| `tiling`, `scroll` | `[u,v]`; `scroll` báo lỗi nếu texture wrap Clamp |
-| `polar` | `true`: uv cực, cho vòng sóng/xoáy |
-| `ramp` | `"#200,#c20,#f80,#ffd"` tối đến sáng: độ sáng texture tra màu theo ramp |
-| `mask`, `maskTiling` | texture nhân alpha |
-| `noise`, `noiseTiling`, `noiseScroll` | noise cho distort và dissolve (mặc định `vfx_noise` tự sinh) |
-| `distort` | 0..1 méo uv theo noise, không khúc xạ màn hình |
-| `dissolve` | số 0..1 hoặc `{amount, soft, edge, edgeColor}` |
-| `fresnel` | số mũ; chỉ có tác dụng trên mesh |
-| `soft` | khoảng mềm khi chạm mặt đất; cần Depth Texture, không có ở 2D/ortho |
-| `pixel` | `true` hoặc `{grid, steps}`: bám lưới texel, lượng tử alpha |
-| `custom` | `true`: đọc Custom1.xy của particle (x cộng vào dissolve, y lệch U) |
+| `texture` | name in `Assets/VFX/_Textures` or an `Assets/...` path (default `vfx_glow`) |
+| `blend` | `add` (glowing) `alpha` (smoke, dust) `premul` `mul` |
+| `color`, `intensity` | `"#ff8020*3"` (HDR), multiplier |
+| `tiling`, `scroll` | `[u,v]`; `scroll` errors if the texture wraps Clamp |
+| `polar` | `true`: polar uv, for shockwaves/swirls |
+| `ramp` | `"#200,#c20,#f80,#ffd"` dark to light: texture brightness looks up colour in the ramp |
+| `mask`, `maskTiling` | texture multiplied into alpha |
+| `noise`, `noiseTiling`, `noiseScroll` | noise for distort and dissolve (default `vfx_noise`, auto-generated) |
+| `distort` | 0..1 uv distortion by noise, no screen refraction |
+| `dissolve` | number 0..1 or `{amount, soft, edge, edgeColor}` |
+| `fresnel` | exponent; only works on meshes |
+| `soft` | soft range where it meets the ground; needs Depth Texture, not available in 2D/ortho |
+| `pixel` | `true` or `{grid, steps}`: snaps to the texel grid, quantizes alpha |
+| `custom` | `true`: reads the particle's Custom1.xy (x added to dissolve, y offsets U) |
 | `cull`, `ztest`, `zwrite` | `off|back|front`, ... |
 
-Shader unlit, không nhận Light2D.
+The shader is unlit and does not receive Light2D.
 
 ## streams
 
-`path` = prefab đã `vfx-apply`. Gán vertex stream `Position, Normal, Color, UV, Custom1.xy` cho mọi emitter dùng uber, bật
-`custom` trên material. `recipe` tuỳ chọn `{"dissolve":"0:0,0.6:0.1,1:1","offset":0}`: curve theo vòng đời, cú pháp giống
-`vfx-apply` (`vfx-apply` chưa tự đặt được curve của module `customData`). `offset` khác 0 trên texture Clamp đẩy hình ra ngoài.
+`path` = a prefab already through `vfx-apply`. Assigns vertex streams `Position, Normal, Color, UV, Custom1.xy` to every emitter using
+uber and turns on `custom` on the material. Optional `recipe` `{"dissolve":"0:0,0.6:0.1,1:1","offset":0}`: curves over lifetime, same
+syntax as `vfx-apply` (`vfx-apply` cannot set the `customData` module's curves itself yet). A non-zero `offset` on a Clamp texture pushes
+the image out of view.
 
 ## mesh
 
-Ra `Assets/VFX/_Meshes/<name>.asset`. `uv.x` chạy dọc cung/vòng, `uv.y` từ trong ra ngoài hoặc dưới lên trên.
+Outputs `Assets/VFX/_Meshes/<name>.asset`. `uv.x` runs along the arc/ring, `uv.y` from inside to outside or bottom to top.
 
-| Shape | Key chính (mặc định) |
+| Shape | Main keys (default) |
 |---|---|
 | `arc` | `angle` 160, `radius` 1, `inner` 0.6, `taper` 0.7, `fade` 0.15, `plane` xy\|xz |
 | `ring` / `disc` | `inner` 0.8 / 0, `segments` 48 |
-| `cone` / `cylinder` | `height`, `top` (tỉ lệ bán kính đỉnh so với `radius`: cylinder 1, cone 0), `axis` x\|y\|z, `twist` (độ) |
+| `cone` / `cylinder` | `height`, `top` (top radius relative to `radius`: cylinder 1, cone 0), `axis` x\|y\|z, `twist` (degrees) |
 | `dome` / `sphere` | `rings` 8 / 12 |
 
-Mesh particle thêm `"alignment":"Local"`. Preview đóng khung theo size particle, không theo mesh: hình bị cắt hoặc trống thì
-truyền `frame` (`"1.6@0,0,0.9"`).
+Mesh particles also need `"alignment":"Local"`. Preview frames by particle size, not by mesh: if the image is cut off or empty, pass
+`frame` (`"1.6@0,0,0.9"`).
 
 ## pixel
 
-`path` = texture nguồn; `recipe {name, pixels (mỗi frame, 32), steps (4), dither, palette, cutoff}`. Ra PNG Point filter cạnh
-texture nguồn, giữ thông tin flipbook.
+`path` = source texture; `recipe {name, pixels (per frame, 32), steps (4), dither, palette, cutoff}`.
+Outputs a Point-filter PNG next to the source texture and keeps the flipbook info.
 
 ## pixelfx
 
-`name` = id (`fire/torch`), `palette` tối đến sáng, `blend` add\|alpha, `path` = thư mục ra (mặc định `Assets/VFX/PixelFX`). Ra
-prefab ParticleSystem (texture sheet chế độ Sprites) với material uber pixel. Pivot sprite lệch tâm nên preview có thể trống:
-truyền `frame` (`"3@0,1.5,0"`).
+`name` = id (`fire/torch`), `palette` dark to light, `blend` add\|alpha, `path` = output folder (default `Assets/VFX/PixelFX`). Outputs a
+ParticleSystem prefab (texture sheet in Sprites mode) with a pixel uber material. The sprite pivot is off-centre, so the preview may be
+empty: pass `frame` (`"3@0,1.5,0"`).
