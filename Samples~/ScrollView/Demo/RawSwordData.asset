@@ -1,0 +1,425 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e62dd38cbf2946e5b574e45a4ad8b1af, type: 3}
+  m_Name: RawSwordData
+  m_EditorClassIdentifier: Assembly-CSharp::RawSwordData
+  rawSwords:
+  - SwordType: 1
+    RarityType: 0
+    DamageBase: 6
+    DamageBonus: 100
+    Price: 100
+    Name: Dawn Sword
+    EquipmentType: 0
+    Mutiplier: 3
+    Exp: 5
+    SkillTier: 00000000
+  - SwordType: 14
+    RarityType: 0
+    DamageBase: 10
+    DamageBonus: 100
+    Price: 139
+    Name: Nile Fury
+    EquipmentType: 0
+    Mutiplier: 6
+    Exp: 5
+    SkillTier: 00000000
+  - SwordType: 2
+    RarityType: 0
+    DamageBase: 18
+    DamageBonus: 100
+    Price: 194
+    Name: Sword Essence
+    EquipmentType: 1
+    Mutiplier: 7
+    Exp: 5
+    SkillTier: 00000000
+  - SwordType: 3
+    RarityType: 1
+    DamageBase: 24
+    DamageBonus: 100
+    Price: 270
+    Name: Heartsbane Sword
+    EquipmentType: 0
+    Mutiplier: 13
+    Exp: 15
+    SkillTier: 0000000001000000
+  - SwordType: 4
+    RarityType: 1
+    DamageBase: 40
+    DamageBonus: 100
+    Price: 376
+    Name: Kotetsu Blade
+    EquipmentType: 0
+    Mutiplier: 15
+    Exp: 15
+    SkillTier: 0000000001000000
+  - SwordType: 17
+    RarityType: 1
+    DamageBase: 100
+    DamageBonus: 100
+    Price: 523
+    Name: Coral Fang
+    EquipmentType: 1
+    Mutiplier: 17
+    Exp: 15
+    SkillTier: 0000000001000000
+  - SwordType: 24
+    RarityType: 2
+    DamageBase: 250
+    DamageBonus: 100
+    Price: 729
+    Name: Sword Tember
+    EquipmentType: 0
+    Mutiplier: 23
+    Exp: 25
+    SkillTier: 0100000002000000
+  - SwordType: 23
+    RarityType: 2
+    DamageBase: 450
+    DamageBonus: 100
+    Price: 1015
+    Name: Star Sword
+    EquipmentType: 0
+    Mutiplier: 26
+    Exp: 25
+    SkillTier: 0100000002000000
+  - SwordType: 34
+    RarityType: 2
+    DamageBase: 700
+    DamageBonus: 100
+    Price: 1413
+    Name: Growth Sword
+    EquipmentType: 1
+    Mutiplier: 28
+    Exp: 25
+    SkillTier: 0100000002000000
+  - SwordType: 13
+    RarityType: 3
+    DamageBase: 1400
+    DamageBonus: 100
+    Price: 1968
+    Name: Aquila
+    EquipmentType: 0
+    Mutiplier: 34
+    Exp: 35
+    SkillTier: 0100000002000000
+  - SwordType: 10
+    RarityType: 3
+    DamageBase: 2200
+    DamageBonus: 100
+    Price: 2740
+    Name: Avalanche Edge
+    EquipmentType: 0
+    Mutiplier: 37
+    Exp: 35
+    SkillTier: 0100000002000000
+  - SwordType: 5
+    RarityType: 3
+    DamageBase: 5400
+    DamageBonus: 100
+    Price: 3815
+    Name: Excalibur
+    EquipmentType: 1
+    Mutiplier: 33
+    Exp: 35
+    SkillTier: 0100000002000000
+  - SwordType: 33
+    RarityType: 3
+    DamageBase: 6200
+    DamageBonus: 100
+    Price: 5312
+    Name: Elven Root
+    EquipmentType: 1
+    Mutiplier: 38
+    Exp: 35
+    SkillTier: 0100000002000000
+  - SwordType: 7
+    RarityType: 4
+    DamageBase: 29500
+    DamageBonus: 100
+    Price: 7396
+    Name: Void Ripper
+    EquipmentType: 0
+    Mutiplier: 43
+    Exp: 45
+    SkillTier: 010000000200000003000000
+  - SwordType: 37
+    RarityType: 4
+    DamageBase: 70000
+    DamageBonus: 100
+    Price: 10300
+    Name: Holy Sword
+    EquipmentType: 0
+    Mutiplier: 47
+    Exp: 45
+    SkillTier: 010000000200000003000000
+  - SwordType: 6
+    RarityType: 4
+    DamageBase: 100000
+    DamageBonus: 100
+    Price: 14340
+    Name: Dark Sword
+    EquipmentType: 0
+    Mutiplier: 45
+    Exp: 45
+    SkillTier: 010000000200000003000000
+  - SwordType: 15
+    RarityType: 4
+    DamageBase: 300000
+    DamageBonus: 100
+    Price: 19970
+    Name: Pyrobyte
+    EquipmentType: 1
+    Mutiplier: 47
+    Exp: 45
+    SkillTier: 010000000200000003000000
+  - SwordType: 25
+    RarityType: 4
+    DamageBase: 400000
+    DamageBonus: 100
+    Price: 27800
+    Name: Starnleif
+    EquipmentType: 1
+    Mutiplier: 49
+    Exp: 45
+    SkillTier: 010000000200000003000000
+  - SwordType: 8
+    RarityType: 5
+    DamageBase: 600000
+    DamageBonus: 100
+    Price: 38720
+    Name: Veilpiercer
+    EquipmentType: 0
+    Mutiplier: 51
+    Exp: 60
+    SkillTier: 020000000300000004000000
+  - SwordType: 28
+    RarityType: 5
+    DamageBase: 1300000
+    DamageBonus: 100
+    Price: 53910
+    Name: Adventure PX
+    EquipmentType: 0
+    Mutiplier: 56
+    Exp: 60
+    SkillTier: 020000000300000004000000
+  - SwordType: 18
+    RarityType: 5
+    DamageBase: 2600000
+    DamageBonus: 100
+    Price: 75070
+    Name: Aqua Sword
+    EquipmentType: 1
+    Mutiplier: 58
+    Exp: 60
+    SkillTier: 020000000300000004000000
+  - SwordType: 31
+    RarityType: 6
+    DamageBase: 6254000
+    DamageBonus: 100
+    Price: 104500
+    Name: Summit Shaper
+    EquipmentType: 0
+    Mutiplier: 62
+    Exp: 80
+    SkillTier: 020000000300000004000000
+  - SwordType: 19
+    RarityType: 6
+    DamageBase: 6974000
+    DamageBonus: 100
+    Price: 145500
+    Name: Hydra Bite
+    EquipmentType: 0
+    Mutiplier: 65
+    Exp: 80
+    SkillTier: 020000000300000004000000
+  - SwordType: 38
+    RarityType: 6
+    DamageBase: 11836000
+    DamageBonus: 100
+    Price: 282100
+    Name: Angelic Sword
+    EquipmentType: 1
+    Mutiplier: 64
+    Exp: 80
+    SkillTier: 020000000300000004000000
+  - SwordType: 12
+    RarityType: 6
+    DamageBase: 10750000
+    DamageBonus: 100
+    Price: 202600
+    Name: Blizzard Bane
+    EquipmentType: 1
+    Mutiplier: 68
+    Exp: 80
+    SkillTier: 020000000300000004000000
+  - SwordType: 39
+    RarityType: 7
+    DamageBase: 28480000
+    DamageBonus: 100
+    Price: 392800
+    Name: Aurelius Sword
+    EquipmentType: 0
+    Mutiplier: 71
+    Exp: 100
+    SkillTier: 030000000400000005000000
+  - SwordType: 35
+    RarityType: 7
+    DamageBase: 31780000
+    DamageBonus: 100
+    Price: 546900
+    Name: Natur Sword
+    EquipmentType: 0
+    Mutiplier: 74
+    Exp: 100
+    SkillTier: 030000000400000005000000
+  - SwordType: 9
+    RarityType: 7
+    DamageBase: 55240000
+    DamageBonus: 100
+    Price: 1060000
+    Name: Pyroslash
+    EquipmentType: 1
+    Mutiplier: 75
+    Exp: 100
+    SkillTier: 030000000400000005000000
+  - SwordType: 29
+    RarityType: 7
+    DamageBase: 48760000
+    DamageBonus: 100
+    Price: 761500
+    Name: Pixel Saber
+    EquipmentType: 1
+    Mutiplier: 78
+    Exp: 100
+    SkillTier: 030000000400000005000000
+  - SwordType: 36
+    RarityType: 8
+    DamageBase: 123740000
+    DamageBonus: 100
+    Price: 1477000
+    Name: Gaia Ethereal
+    EquipmentType: 0
+    Mutiplier: 81
+    Exp: 120
+    SkillTier: 030000000400000005000000
+  - SwordType: 30
+    RarityType: 8
+    DamageBase: 136680000
+    DamageBonus: 100
+    Price: 2056000
+    Name: Blackliff Slasher
+    EquipmentType: 0
+    Mutiplier: 84
+    Exp: 120
+    SkillTier: 030000000400000005000000
+  - SwordType: 11
+    RarityType: 8
+    DamageBase: 242600000
+    DamageBonus: 100
+    Price: 3986000
+    Name: Frozen Fury
+    EquipmentType: 1
+    Mutiplier: 86
+    Exp: 120
+    SkillTier: 030000000400000005000000
+  - SwordType: 27
+    RarityType: 8
+    DamageBase: 214000000
+    DamageBonus: 100
+    Price: 2863000
+    Name: Dark Matter
+    EquipmentType: 1
+    Mutiplier: 88
+    Exp: 120
+    SkillTier: 030000000400000005000000
+  - SwordType: 20
+    RarityType: 9
+    DamageBase: 504800000
+    DamageBonus: 100
+    Price: 5550000
+    Name: Glaive
+    EquipmentType: 0
+    Mutiplier: 96
+    Exp: 150
+    SkillTier: 040000000500000006000000
+  - SwordType: 21
+    RarityType: 9
+    DamageBase: 563800000
+    DamageBonus: 100
+    Price: 7729000
+    Name: Dark Heart
+    EquipmentType: 0
+    Mutiplier: 98
+    Exp: 150
+    SkillTier: 040000000500000006000000
+  - SwordType: 41
+    RarityType: 9
+    DamageBase: 927000000
+    DamageBonus: 100
+    Price: 14980000
+    Name: Heaven Promise
+    EquipmentType: 1
+    Mutiplier: 102
+    Exp: 150
+    SkillTier: 040000000500000006000000
+  - SwordType: 32
+    RarityType: 9
+    DamageBase: 1000000000
+    DamageBonus: 100
+    Price: 10760000
+    Name: The Unforged
+    EquipmentType: 1
+    Mutiplier: 104
+    Exp: 150
+    SkillTier: 040000000500000006000000
+  - SwordType: 40
+    RarityType: 10
+    DamageBase: 0
+    DamageBonus: 160
+    Price: 0
+    Name: Empyrean Light
+    EquipmentType: 0
+    Mutiplier: 104
+    Exp: 200
+    SkillTier: 0500000006000000
+  - SwordType: 22
+    RarityType: 10
+    DamageBase: 0
+    DamageBonus: 180
+    Price: 0
+    Name: Aetherius
+    EquipmentType: 0
+    Mutiplier: 104
+    Exp: 200
+    SkillTier: 0500000006000000
+  - SwordType: 26
+    RarityType: 10
+    DamageBase: 0
+    DamageBonus: 220
+    Price: 0
+    Name: Sidusnox
+    EquipmentType: 1
+    Mutiplier: 104
+    Exp: 200
+    SkillTier: 0500000006000000
+  - SwordType: 16
+    RarityType: 10
+    DamageBase: 0
+    DamageBonus: 250
+    Price: 0
+    Name: Prismatic Edge
+    EquipmentType: 1
+    Mutiplier: 104
+    Exp: 200
+    SkillTier: 0500000006000000

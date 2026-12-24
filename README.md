@@ -19,12 +19,12 @@ bản đó, vì `Joystick`, `DynamicJoystick`, `TouchField` trong package giữ 
 
 Phần còn lại trong package cài từ git là chỉ đọc: sửa code thì sửa ở repo rồi Update.
 
-## Core, UI, Joystick: sửa được trong từng project
+## Core, UI, Joystick, ScrollView: sửa được trong từng project
 
-Ba phần này không chạy từ package mà được chép vào `Assets/VTC_Orther` của project, nên sửa code, prefab thoải mái.
+Bốn phần này không chạy từ package mà được chép vào `Assets/VTC_Orther` của project, nên sửa code, prefab thoải mái.
 
-- **Project cài mới**: bấm **VTC > Orther Parts > Import Core**, **Import UI** hoặc **Import Joystick**, cần phần nào chép phần đó.
-- **Project đang ở 1.26.x**: update là tự chép đủ 3 phần, reference giữ nguyên. Đợi biên dịch xong rồi commit
+- **Project cài mới**: bấm **VTC > Orther Parts > Import Core**, **Import UI**, **Import Joystick** hoặc **Import ScrollView**, cần phần nào chép phần đó.
+- **Project đang ở 1.26.x**: update là tự chép đủ Core, UI, Joystick, reference giữ nguyên (ScrollView là phần mới, muốn dùng thì bấm Import). Đợi biên dịch xong rồi commit
   `Assets/VTC_Orther` vào git của game.
 - **Project ở bản cũ hơn 1.26.0**: update lên 1.26.1 trước, bằng cách thêm `#6a7289a` vào cuối URL trong `Packages/manifest.json`, đợi biên
   dịch xong rồi bỏ đoạn đó để lên bản mới nhất.
@@ -43,6 +43,7 @@ Phần nào thiếu package phụ thuộc thì tự bỏ qua, không lỗi biên
 | `Core` | `vtcong.orther.core` | uGUI + TextMeshPro. URP không bắt buộc |
 | `Core/CameraForward` | `vtcong.orther.cameraforward` | VTC Custom Behaviour (`com.vtcong.custombehaviour`) |
 | `Joystick` | `vtcong.orther.joystick` (+ `.editor`) | uGUI. Chạy được cả với Input Manager cũ lẫn project chỉ bật Input System |
+| `ScrollView` | `vtcong.orther.scrollview` (+ `.editor`, `.demo`) | uGUI. Scene demo chạy được với cả Input Manager cũ lẫn Input System. Xem mục [ScrollView](#scrollview) |
 | `NavMesh` | `vtcong.orther.navmesh` | Không cần gì thêm (NavMeshAgent có sẵn trong Unity) |
 | `Editor` | `vtcong.orther.editor` | Không cần gì thêm. Nút Scene trên thanh công cụ chính cần Unity 6.3 trở lên |
 | `Editor/NavMeshPainter` | `vtcong.orther.navmesh.editor` | AI Navigation (`com.unity.ai.navigation`). Project không có package này thì phần này tự bỏ qua, không lỗi biên dịch |
@@ -155,6 +156,211 @@ Canvas phải có `GraphicRaycaster` và scene phải có `EventSystem`. Class g
 
 Mở popup lúc người chơi đang giữ joystick thì gọi `joystick.Release()`: input về 0 ngay (`DynamicJoystick` ẩn luôn vòng
 joystick), kéo tiếp không có tác dụng cho tới khi nhấc tay và chạm lại.
+
+## ScrollView
+
+`LoopScroll` là danh sách cuộn chỉ dựng những item đang nằm trong khung nhìn, cuộn tới đâu dùng lại item tới đó. Danh sách
+1000 phần tử cũng chỉ có vài chục object. Chỉ cần uGUI. Namespace `Vtcong.Scroll`.
+
+Bảng tra hàm, cách xử lý lỗi thường gặp: `README.md` trong `Assets/VTC_Orther/ScrollView` sau khi import.
+
+### Bắt đầu
+
+1. Bấm **VTC > Orther Parts > Import ScrollView**, đợi Unity biên dịch xong. Code nằm ở `Assets/VTC_Orther/ScrollView`.
+2. Chuột phải trong Hierarchy, chọn **VTC > Scroll View** rồi **List Vertical**, **List Horizontal**, **Grid** hoặc
+   **Staggered** (cũng có trong menu **VTC > Scroll View**). Menu tạo `ScrollRect`, scrollbar, component **Loop Scroll**, một
+   item mẫu `ItemSample` đang tắt, kèm Canvas và EventSystem nếu scene chưa có.
+3. Làm item của mình: sửa item mẫu hoặc tạo prefab UI mới, gắn script item ở object gốc, rồi kéo vào tab **Items** trong
+   Inspector của `LoopScroll` (thay cho item mẫu).
+4. Gọi `Bind` từ code (ví dụ bên dưới). Inspector báo chỗ setup sai và có nút sửa cho phần lớn lỗi.
+
+### Cấu trúc prefab item
+
+```
+ItemRow            <- gốc: RectTransform + script item. Vị trí của gốc do LoopScroll đặt
+ '- Fx             <- hiệu ứng theo vị trí trong khung nhìn
+      '- Content   <- hiệu ứng mở, chèn, xóa, nhấn
+           '- ảnh, chữ, nút...
+```
+
+Đặt hình ảnh bên trong `Content`, không để `Image` hay `Text` ở gốc. Prefab thiếu cả `Fx` lẫn `Content` vẫn cuộn bình thường
+nhưng chỉ chạy được hiệu ứng mờ dần; Inspector có nút **Bọc Fx > Content** để tự sắp lại.
+
+### Chọn animation
+
+Mở tab **Animation** trong Inspector của `LoopScroll`, tích **Enabled** (mặc định tắt), bấm một kiểu trong **Styles** (Gọn,
+Nảy, Lướt ngang, Chiều sâu, Cửa hàng, Túi đồ, Bảng xếp hạng, Trò chuyện...) rồi chỉnh chi tiết bên dưới. Muốn nhiều danh
+sách dùng chung thì bấm **Save as preset** và gán asset vào ô **Anim Preset**. Các nút **▶ Open**, **▶ Scroll**, **▶ Insert**,
+**▶ Remove**, **▶ Press** để xem thử. Gọi `_scroll.PlayIntro()` để chạy lại hiệu ứng mở, ví dụ mỗi lần mở panel.
+
+### Code mẫu
+
+Ví dụ 1 là phần khung (mỗi class để trong một file riêng cùng tên). Các ví dụ sau là hàm thêm vào `PanelList`.
+
+**1. Hiện danh sách**
+
+```csharp
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using Vtcong.Scroll;
+
+// dữ liệu một dòng
+public class RowData
+{
+    public string Name;
+}
+
+// gắn ở gốc prefab item
+public class RowItem : MonoBehaviour
+{
+    [SerializeField] private Text _txtName;
+    [SerializeField] private GameObject _selected;
+
+    private Action _onClick;
+
+    // đổ dữ liệu; item được dùng lại nên phải gán đủ mọi thứ đang hiển thị
+    public void SetInfo(RowData data) => _txtName.text = data.Name;
+
+    // bật khung chọn và nhớ việc cần làm khi bấm
+    public void SetSelected(bool isSelected, Action onClick)
+    {
+        _selected.SetActive(isSelected);
+        _onClick = onClick;
+    }
+
+    // gán vào onClick của Button trên prefab
+    public void OnClickItem() => _onClick?.Invoke();
+}
+
+// panel chứa danh sách
+public class PanelList : MonoBehaviour
+{
+    [SerializeField] private LoopScroll _scroll;
+
+    private ScrollData<RowData> _rows;
+
+    // gọi một lần khi khởi tạo panel
+    public void StartClass() => _rows = _scroll.Bind<RowItem, RowData>(CreateRows(0, 50), (item, data, index) => item.SetInfo(data));
+
+    // dữ liệu giả
+    private static List<RowData> CreateRows(int first, int count)
+    {
+        var rows = new List<RowData>();
+        for (int i = first; i < first + count; ++i) rows.Add(new RowData { Name = $"Dòng {i + 1}" });
+        return rows;
+    }
+}
+```
+
+**2. Chọn item** (`onShow` nhận thêm `isSelected`; `Select` chỉ vẽ lại item cũ và item mới)
+
+```csharp
+    // hiện danh sách chọn được
+    public void ShowSelectable()
+    {
+        _rows = _scroll.Bind<RowItem, RowData>(CreateRows(0, 50), (item, data, index, isSelected) =>
+        {
+            item.SetInfo(data);
+            item.SetSelected(isSelected, () => _rows.Select(_rows.IndexOf(data)));
+        });
+    }
+```
+
+**3. Thêm, xóa** (sửa qua `ScrollData`, danh sách tự cập nhật, không cần `Bind` lại)
+
+```csharp
+    // thêm lên đầu
+    public void OnClickAdd() => _rows.InsertAt(0, new RowData { Name = "Mới" });
+
+    // xóa item đang chọn
+    public void OnClickRemove()
+    {
+        if (_rows.SelectedIndex >= 0) _rows.RemoveAt(_rows.SelectedIndex);
+    }
+
+    // nhiều lần sửa gom thành một lượt vẽ
+    public void ReplaceFirst()
+    {
+        using (_rows.Batch())
+        {
+            if (_rows.Count > 0) _rows.RemoveAt(0);
+            _rows.Add(new RowData { Name = "Cuối" });
+        }
+    }
+```
+
+**4. Chat: chèn tin cũ lên đầu** (`keepView: true` giữ tin đang đọc đứng yên)
+
+```csharp
+    // mở ở tin mới nhất, kéo gần tới đầu thì lấy tin cũ
+    public void ShowChat()
+    {
+        _rows = _scroll.Bind<RowItem, RowData>(CreateRows(0, 20), (item, data, index) => item.SetInfo(data));
+        _rows.SetLoadMore(OnLoadOld, atStart: true);
+        _rows.ScrollToEnd();
+    }
+
+    // tải từ server thì gọi hai dòng này khi có kết quả
+    private void OnLoadOld()
+    {
+        _rows.InsertRange(0, CreateRows(_rows.Count, 20), keepView: true);
+        _rows.LoadMoreDone(_rows.Count < 100);
+    }
+```
+
+**5. Tải thêm ở cuối**
+
+```csharp
+    // còn 3 item là hết thì gọi OnLoadMore
+    public void EnableLoadMore() => _rows.SetLoadMore(OnLoadMore, remain: 3);
+
+    // bắt buộc gọi LoadMoreDone khi xong, false là hết dữ liệu; tải lỗi thì truyền true để thử lại
+    private void OnLoadMore()
+    {
+        _rows.AddRange(CreateRows(_rows.Count, 20));
+        _rows.LoadMoreDone(_rows.Count < 100);
+    }
+```
+
+**6. Lật trang** (mỗi lần vuốt đi một item; cũng bật được bằng **Snap** và **Paging** trong tab **Scroll**)
+
+```csharp
+    private int _page;
+
+    // mỗi item là một trang, gọi một lần
+    public void ShowPages()
+    {
+        _scroll.UsePaging();
+        _scroll.OnSnapChanged += OnPageChanged;
+        _rows = _scroll.Bind<RowItem, RowData>(CreateRows(0, 5), (item, data, index) => item.SetInfo(data));
+    }
+
+    // trang đang xem
+    private void OnPageChanged(int page) => _page = page;
+
+    // sang trang sau
+    public void OnClickNext() => _scroll.SnapTo(Mathf.Min(_page + 1, _scroll.ItemCount - 1));
+```
+
+Nhiều loại item thì kéo mọi prefab vào tab **Items** và truyền thêm `getPrefab`, ví dụ
+`_scroll.Bind<RowItem, RowData>(rows, onShow, (data, index) => index == 0 ? headerPrefab : rowPrefab)`. Cuộn vòng vô tận
+dùng `BindLoop` (chỉ layout `List`).
+
+### Giới hạn
+
+- `Staggered` không có snap và lật trang.
+- Trong `onShow`, `getPrefab` và `OnItemShown` không được sửa dữ liệu, vẽ lại, cuộn hay `Bind`: lệnh bị chặn và Console báo
+  lỗi. Gọi từ nút bấm, sự kiện hoặc sau khi `Bind` xong.
+- `List` và `Staggered` tự đặt trục cuộn của `ScrollRect` theo **Direction**. `Grid` giữ nguyên ô **Horizontal** và
+  **Vertical** của `ScrollRect`, bật cả hai thì cuộn được hai chiều, nên phải tự chọn đúng trục.
+- `Content` không được gắn `LayoutGroup` hay `ContentSizeFitter`.
+
+### Scene demo
+
+Mở `Assets/VTC_Orther/ScrollView/Demo/Scenes/Scn_LoopScrollDemo.unity` rồi bấm Play để xem các ví dụ (xếp hạng, túi đồ, chat,
+shop, album, lật trang, con lăn, thử kiểu animation). Code ví dụ ở `Demo/Scripts`; không cần thì xoá cả thư mục `Demo`.
 
 ## NavMesh
 

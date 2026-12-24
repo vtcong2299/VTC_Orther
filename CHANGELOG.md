@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.31.0] - 2026-12-24
+
+### Added
+- **ScrollView** (Samples): `LoopScroll`, danh sách cuộn chỉ dựng item trong khung nhìn rồi dùng lại, có kiểu `List`, `Grid`,
+  `Staggered`, chọn item, thêm/xóa, tải thêm, snap, lật trang, cuộn vòng và các bộ animation làm sẵn. Menu tạo sẵn
+  **VTC > Scroll View** (hoặc chuột phải trong Hierarchy **VTC > Scroll View**), kèm scene demo `Scn_LoopScrollDemo` và
+  `Scn_SwordDemo` (ví dụ tối thiểu cho người mới: 1 panel, 1 item).
+- Menu **VTC > Orther Parts > Import ScrollView** chép vào `Assets/VTC_Orther/ScrollView`. Phần này chỉ chép khi bấm, update
+  package từ bản cũ không tự chép.
+
 ## [1.30.0] - 2026-12-24
 
 ### Added

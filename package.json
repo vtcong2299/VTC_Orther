@@ -1,8 +1,8 @@
 {
   "name": "com.vtcong.orther",
-  "version": "1.30.0",
+  "version": "1.31.0",
   "displayName": "VTC Orther",
-  "description": "Cong cu le dung chung: UIAnim, EdgeSlide, Highlight (UI), QuickOutline, ArrowTutorial, CameraForward, SafeAreaFitter (Core), Joystick, NavMeshLinkParabola, Vibration (goi Nice Vibrations), cong cu Editor (Scene Loader, NavMesh Link Painter, Collider Setup, SDF Terrain Painter, KeyStore, Build Target Version, Auto Reload, Check Package Update cho package VTC, PixelFX, Pixel Art, tool MCP vtc-vfx: shader VFX uber, mesh VFX, pixel VFX), skill Claude Code (SkillAgent), Setup Graphify (ban do code cho agent). Phan nao thieu package phu thuoc thi tu bo qua.",
+  "description": "Cong cu le dung chung: UIAnim, EdgeSlide, Highlight (UI), QuickOutline, ArrowTutorial, CameraForward, SafeAreaFitter (Core), Joystick, ScrollView (danh sach cuon tai su dung item), NavMeshLinkParabola, Vibration (goi Nice Vibrations), cong cu Editor (Scene Loader, NavMesh Link Painter, Collider Setup, SDF Terrain Painter, KeyStore, Build Target Version, Auto Reload, Check Package Update cho package VTC, PixelFX, Pixel Art, tool MCP vtc-vfx: shader VFX uber, mesh VFX, pixel VFX), skill Claude Code (SkillAgent), Setup Graphify (ban do code cho agent). Phan nao thieu package phu thuoc thi tu bo qua.",
   "unity": "2022.3",
   "author": {
     "name": "vtcong2299",
@@ -28,6 +28,11 @@
       "displayName": "Joystick",
       "description": "Joystick, DynamicJoystick, TouchField. Nen dung menu VTC > Orther Parts > Import Joystick.",
       "path": "Samples~/Joystick"
+    },
+    {
+      "displayName": "ScrollView",
+      "description": "LoopScroll: danh sach cuon tai su dung item (List, Grid, Staggered), animation lam san, scene demo. Nen dung menu VTC > Orther Parts > Import ScrollView.",
+      "path": "Samples~/ScrollView"
     }
   ],
   "dependencies": {

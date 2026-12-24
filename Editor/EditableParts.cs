@@ -8,7 +8,7 @@ using PackageInfo = UnityEditor.PackageManager.PackageInfo;
 
 namespace Vtcong.Orther.Editor
 {
-    // Chép Core, UI, Joystick từ Samples~ của package sang Assets/VTC_Orther để từng project sửa được, giữ nguyên GUID
+    // Chép Core, UI, Joystick, ScrollView từ Samples~ của package sang Assets/VTC_Orther để từng project sửa được, giữ nguyên GUID
     [InitializeOnLoad]
     internal static class EditableParts
     {
@@ -19,7 +19,8 @@ namespace Vtcong.Orther.Editor
         private const string StampPath = "Library/VtcSkillAgent.version";
         // từ bản này Core, UI, Joystick nằm trong Samples~
         private static readonly Version SplitVersion = new Version(1, 27, 0);
-        private static readonly string[] Parts = { "Core", "UI", "Joystick" };
+        // chỉ các phần từng nằm trong package mới tự chép khi update; ScrollView chưa từng nên không thêm vào đây
+        private static readonly string[] SplitParts = { "Core", "UI", "Joystick" };
 
         // nghe lúc update package, và bắt cả project nhảy thẳng từ bản cũ lên bản tách
         static EditableParts()
@@ -51,6 +52,10 @@ namespace Vtcong.Orther.Editor
         [MenuItem(MenuRoot + "Import Joystick", priority = 27)]
         private static void ImportJoystick() => ImportFromMenu("Joystick");
 
+        // chép ScrollView vào Assets để sửa được, chỉ theo lệnh người dùng
+        [MenuItem(MenuRoot + "Import ScrollView", priority = 28)]
+        private static void ImportScrollView() => ImportFromMenu("ScrollView");
+
         // khoá menu khi project đã có phần đó
         [MenuItem(MenuRoot + "Import Core", true)]
         private static bool CanImportCore() => CanImport("Core");
@@ -62,6 +67,10 @@ namespace Vtcong.Orther.Editor
         // khoá menu khi project đã có phần đó
         [MenuItem(MenuRoot + "Import Joystick", true)]
         private static bool CanImportJoystick() => CanImport("Joystick");
+
+        // khoá menu khi project đã có phần đó
+        [MenuItem(MenuRoot + "Import ScrollView", true)]
+        private static bool CanImportScrollView() => CanImport("ScrollView");
 
         // chép một phần theo lệnh của người dùng
         private static void ImportFromMenu(string part)
@@ -78,10 +87,10 @@ namespace Vtcong.Orther.Editor
             return !EditorApplication.isPlayingOrWillChangePlaymode && source != null && Directory.Exists(source) && !IsImported(part, source);
         }
 
-        // chép mọi phần còn thiếu; package chưa tách thì không làm gì
+        // chép các phần đã tách còn thiếu; package chưa tách thì không làm gì
         private static void ImportAll()
         {
-            var imported = Parts.Where(Import).ToArray();
+            var imported = SplitParts.Where(Import).ToArray();
             if (imported.Length == 0) return;
             AssetDatabase.Refresh();
             Debug.LogWarning($"[VTC] VTC Orther: đã chuyển {string.Join(", ", imported)} sang {TargetRoot}, reference giữ nguyên. Hãy commit thư mục này vào git của game.");
