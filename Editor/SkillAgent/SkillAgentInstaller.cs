@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 using Vtcong.Orther.Editor;
@@ -39,13 +40,14 @@ namespace SkillAgent
             var backupRoot = Path.Combine(projectRoot, "Library", "SkillAgentBackup", DateTime.Now.ToString("yyyyMMdd-HHmmss"));
             var backedUp = false;
 
-            // chép bản cũ vào Library/SkillAgentBackup trước khi ghi đè
+            // chép bản cũ vào Library/SkillAgentBackup trước khi ghi đè, file sửa nhiều lần thì giữ bản đầu tiên
             void Backup(string file)
             {
                 var dst = Path.Combine(backupRoot, file.Substring(projectRoot.Length + 1));
-                Directory.CreateDirectory(Path.GetDirectoryName(dst));
-                File.Copy(file, dst, true);
                 backedUp = true;
+                if (File.Exists(dst)) return;
+                Directory.CreateDirectory(Path.GetDirectoryName(dst));
+                File.Copy(file, dst);
             }
 
             var skillsDst = Path.Combine(projectRoot, ".claude", "skills");
@@ -71,7 +73,11 @@ namespace SkillAgent
                 File.Copy(template, claudeMd);
                 copied++;
             }
-            else if (File.Exists(claudeMd) && File.Exists(template)) copied += SharedSections.Count(s => AppendSection(claudeMd, template, s));
+            else if (File.Exists(claudeMd) && File.Exists(template))
+            {
+                if (overwrite) copied += UpdateSkillTable(claudeMd, template, Backup);
+                copied += SharedSections.Count(s => AppendSection(claudeMd, template, s));
+            }
 
             if (overwrite) copied += GraphifySetup.ApplyRules(projectRoot, Backup);
             if (updated) File.WriteAllText(stamp, version);
@@ -82,6 +88,58 @@ namespace SkillAgent
         // So nội dung 2 file, bỏ qua khác biệt CRLF/LF do git
         static bool SameContent(string a, string b)
             => File.ReadAllBytes(a).Where(x => x != '\r').SequenceEqual(File.ReadAllBytes(b).Where(x => x != '\r'));
+
+        const string SkillSection = @"^## Skill của project[^\n]*\n.*?(?=^## |\z)";
+        const string LayoutFile = "reference/ui-layout.md";
+
+        // dòng của bảng skill bản 1.29.0, tách thành 2 dòng từ 1.29.1
+        const string OldRow = "| Tạo, đổi tên script, prefab, folder; dựng layout UI, UI từ ảnh | `prefab-naming` |";
+
+        // mọi dòng của mục skill dạng danh sách trước 1.29.0: mục chỉ gồm các dòng này là chưa ai sửa tay
+        static readonly string[] OldLines =
+        {
+            "## Skill của project (ưu tiên hơn skill global)",
+            "- `startclass-flow`: khởi tạo và luồng chạy (GameController, StartClass, SetInfo, Awake, OnValidate).",
+            "- `game-coding`: code tối ưu, hệ thống có sẵn, kiểu viết.",
+            "- `prefab-naming`: tên, folder, cách tạo prefab.",
+            "- `ui-preview`: chụp UI thật, dựng 4 phương án hiệu ứng trong 1 file HTML để chọn trước khi code.",
+            "Khi prompt có \"ui-preview\", \"dùng preview\" hoặc \"preview trước\", hoặc khi làm hiệu ứng/animation UI mà chưa chốt kiểu:",
+            "gọi skill `ui-preview` trước, chỉ viết code Unity sau khi người dùng chọn phương án.",
+            "Các skill này **ghi đè** `unity-coding`, `unity-ui-panel` và `unity-core:*` ở những điểm trùng:",
+            "Các skill này **ghi đè** `unity-core:*` và `unity-ui:*` ở những điểm trùng:",
+            "- Hàm khởi tạo là `StartClass()`, không phải `Initialize()`. Chuỗi khởi tạo bắt đầu từ",
+            "`GameController.Start()`.",
+            "- `SetInfo(...)` là hàm set chính của object spawn lúc runtime, được phép dùng.",
+            "- Phần nào các skill global nói mà skill project không nhắc tới thì vẫn áp dụng skill global.",
+        };
+
+        // Đưa bảng skill mới vào CLAUDE.md đã có, mục đã sửa tay thì giữ nguyên và báo; trả về số file đã đổi
+        static int UpdateSkillTable(string claudeMd, string template, Action<string> backup)
+        {
+            const RegexOptions options = RegexOptions.Multiline | RegexOptions.Singleline;
+            var raw = File.ReadAllText(claudeMd);
+            var current = raw.Replace("\r\n", "\n");
+            var latest = Regex.Match(File.ReadAllText(template).Replace("\r\n", "\n"), SkillSection, options).Value.TrimEnd();
+            if (latest == "" || current.Contains(LayoutFile)) return 0;
+
+            var section = Regex.Match(current, SkillSection, options);
+            string text;
+            if (current.Contains(OldRow))
+                text = current.Replace(OldRow, string.Join("\n", latest.Split('\n').Where(l => l.StartsWith("|") && l.Contains("`prefab-naming`"))));
+            else if (section.Success && section.Value.Split('\n').Select(l => l.Trim()).All(l => l == "" || OldLines.Contains(l)))
+                text = current.Remove(section.Index, section.Length).Insert(section.Index, latest + (section.Index + section.Length == current.Length ? "\n" : "\n\n"));
+            else if (!section.Success && !Regex.IsMatch(current, @"^(\|.*|- )`prefab-naming`", RegexOptions.Multiline))
+                text = current.TrimEnd() + "\n\n" + latest + "\n";
+            else
+            {
+                Debug.LogWarning($"[SkillAgent] Bảng skill trong CLAUDE.md đã sửa tay nên giữ nguyên. Chép thêm dòng layout UI từ {template} nếu cần.");
+                return 0;
+            }
+
+            backup(claudeMd);
+            File.WriteAllText(claudeMd, raw.Contains("\r\n") ? text.Replace("\n", "\r\n") : text);
+            return 1;
+        }
 
         // các mục của template tự chèn vào CLAUDE.md đã có
         static readonly string[] SharedSections = { "## Viết skill mới", "## Cách trả lời" };

@@ -16,8 +16,8 @@ Bộ 6 skill Claude Code dùng chung cho các project Unity của studio.
 1. Cài VTC Orther bằng git URL `https://github.com/vtcong2299/VTC_Orther.git`. Sau khi compile, script Editor tự copy:
    - `SkillAgent/skills/*` của package vào `<project>/.claude/skills/`.
    - `CLAUDE.template.md` thành `<project>/CLAUDE.md` nếu project chưa có `CLAUDE.md`.
-2. Update package thì skill và mục `## graphify` trong `CLAUDE.md` (nếu có) tự cập nhật. Bản cũ bị thay nằm trong
-   `Library/SkillAgentBackup/`. Cài lại bằng tay: `VTC > Skill Agent > Install Skills (overwrite)`.
+2. Update package thì skill, mục `## graphify` (nếu có) và bảng chọn skill trong `CLAUDE.md` tự cập nhật. Bảng đã sửa tay thì giữ
+   nguyên và báo trong Console. Bản cũ bị thay nằm trong `Library/SkillAgentBackup/`. Cài lại bằng tay: `VTC > Skill Agent > Install Skills (overwrite)`.
 3. Mở `CLAUDE.md`, điền tên game, folder, namespace, entry. Mục `Cách trả lời` trong đó bắt agent
    in đậm ý chính, đánh dấu `⚠️`/`✅`/`❌` và thêm mục `📌 Cần chú ý` cuối câu trả lời dài. Project đã có
    `CLAUDE.md` từ trước thì installer tự chèn mục này và mục `Viết skill mới` vào cuối file (một lần, nếu chưa có).

@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.30.0] - 2026-12-24
+
+### Added
+- **Skill Agent**: update package hoặc bấm **Install Skills (overwrite)** thì bảng chọn skill trong `CLAUDE.md` đã có cũng được cập
+  nhật. Mục skill bản cũ chưa sửa tay thì thay bằng bảng mới, chưa có thì chèn cuối file, đã sửa tay thì giữ nguyên và báo trong
+  Console. Các mục khác của project không đổi.
+
+### Fixed
+- Bản sao lưu `CLAUDE.md` trong `Library/SkillAgentBackup` không còn bị ghi đè khi file được sửa nhiều lần trong một lượt update.
+
 ## [1.29.1] - 2026-12-24
 
 ### Changed
