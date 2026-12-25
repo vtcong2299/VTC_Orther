@@ -493,6 +493,7 @@ và cài riêng file APK sẽ thiếu dữ liệu.
 ### Chuyển scene
 
 Menu **VTC > Scene Loader** (phím tắt `Alt+S`) mở cửa sổ liệt kê mọi scene trong project, có ô tìm kiếm.
+Scene trong Build Settings nằm riêng ở trên cùng, các scene còn lại chia theo folder, bấm tên folder để thu gọn hoặc mở ra.
 Bấm tên scene để mở (nút `+` bên cạnh mở thêm dạng Additive); scene đang có thay đổi chưa lưu thì Unity hỏi
 lưu trước. Không mở scene được khi đang Play.
 

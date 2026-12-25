@@ -57,14 +57,23 @@ namespace SceneSwitcher
             AddSection(menu, "Build Settings", buildPaths, activePath);
             AddSection(menu, "Recent", SceneSwitcherRecent.Paths.Except(buildPaths).ToList(), activePath);
 
-            foreach (var path in SceneSwitcherWindow.AllScenePaths.Except(loadedPaths))
-                menu.AddItem(new GUIContent("Add Additive/" + SceneSwitcherWindow.SceneName(path)), false,
-                    () => SceneSwitcherWindow.OpenScene(path, OpenSceneMode.Additive));
+            foreach (var path in buildPaths.Except(loadedPaths))
+                AddAdditive(menu, string.Empty, path);
+
+            var otherPaths = SceneSwitcherWindow.AllScenePaths.Except(buildPaths).Except(loadedPaths);
+            foreach (var group in SceneSwitcherWindow.GroupByFolder(otherPaths))
+                foreach (var path in group)
+                    AddAdditive(menu, group.Key + "/", path);
 
             menu.AddSeparator(string.Empty);
             menu.AddItem(new GUIContent("Open Scene Loader (Alt+S)"), false, SceneSwitcherWindow.Open);
             menu.DropDown(dropdownRect);
         }
+
+        // thêm mục mở additive, folder thành menu con
+        private static void AddAdditive(GenericMenu menu, string folder, string path) =>
+            menu.AddItem(new GUIContent("Add Additive/" + folder + SceneSwitcherWindow.SceneName(path)), false,
+                () => SceneSwitcherWindow.OpenScene(path, OpenSceneMode.Additive));
 
         private static void AddSection(GenericMenu menu, string title, List<string> paths, string activePath)
         {

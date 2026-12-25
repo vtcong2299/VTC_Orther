@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.32.0] - 2026-12-25
+
+### Changed
+- **Scene Loader**: các scene ngoài Build Settings chia theo folder, bấm tên folder để thu gọn (có ghi nhớ). Menu
+  **Add Additive** trên thanh công cụ cũng chia theo folder. Phần Build Settings giữ nguyên.
+
 ## [1.31.0] - 2026-12-24
 
 ### Added
