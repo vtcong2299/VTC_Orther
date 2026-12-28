@@ -632,6 +632,21 @@ in ra Console:
 Chạy lại menu bất cứ lúc nào để dựng lại graph; các bước đã làm không bị nhân đôi. Git hook nằm trong
 `.git/hooks` nên mỗi máy clone về phải chạy menu một lần.
 
+### Thanh tiến độ agent
+
+**VTC > Skill Agent > Agent Progress (thanh tiến độ agent)** bật/tắt thanh tiến độ của từng subagent Claude Code, hiện ngay trên ô
+chat của plugin [Swttch](https://github.com/Swttch) trong Rider. Mặc định tắt, bật riêng từng project, cần Node.js 18+. Bật xong thì
+mở lại tab chat và mở phiên Claude mới.
+
+| Phần | Việc làm |
+|---|---|
+| `.claude/settings.local.json` | Thêm hook `SessionStart` và `SubagentStart`, giữ nguyên hook khác. Hook nhắc agent viết `[3/7]` kèm lượt gọi tool |
+| `~/.vtc/agent-progress` | Bản chạy dùng chung của máy: server chỉ nghe trên `127.0.0.1:47831`, đọc log subagent có sẵn, tự tắt khi không dùng |
+| `index.html` của Swttch | Thêm một dòng nạp thanh bar, bản gốc lưu ở `index.html.vtc-bak`. Swttch cập nhật thì hook tự thêm lại khi mở phiên |
+
+Agent không báo số bước thì nhân vật chạy qua lại, không hiện % giả. Tắt menu thì gỡ hook, và gỡ dòng trong Swttch khi không còn
+project nào bật. Ảnh nhân vật đặt ở `~/.vtc/agent-progress/sprites` (`forms.json` và các file `.webp`), không có thì bar chỉ dùng màu.
+
 ### Dựng model 3D bằng Sculta
 
 [Sculta](https://github.com/wrong-nebula/sculta) dựng prop hình học (khối, ống, ốc vít, cổng, bệ...) từ script

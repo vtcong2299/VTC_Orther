@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.33.0] - 2026-12-28
+
+### Added
+- **Agent Progress**: menu **VTC > Skill Agent > Agent Progress (thanh tiến độ agent)** bật/tắt thanh tiến độ của từng subagent
+  Claude Code, hiện ngay trên ô chat của plugin Swttch trong Rider. Có %, số bước, tool đang dùng, thời gian; agent xong thì thu
+  gọn, agent lỗi thì giữ bar đỏ. Mặc định tắt. Cần Node.js 18+. Ảnh nhân vật không nằm trong package.
+
 ## [1.32.0] - 2026-12-25
 
 ### Changed

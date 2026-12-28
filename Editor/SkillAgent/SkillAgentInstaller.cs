@@ -17,6 +17,16 @@ namespace SkillAgent
         // version của pack đã cài vào project trên máy này
         const string StampPath = "Library/VtcSkillAgent.version";
 
+        // thư mục SkillAgent thật trên đĩa, null nếu không thấy
+        internal static string SourceFolder
+        {
+            get
+            {
+                var path = AssetDatabase.GUIDToAssetPath(SourceGuid);
+                return string.IsNullOrEmpty(path) ? null : Path.GetFullPath(path);
+            }
+        }
+
         static SkillAgentInstaller() => EditorApplication.delayCall += () => Install(false);
 
         [MenuItem("VTC/Skill Agent/Install Skills (overwrite)", priority = -14)]
@@ -80,6 +90,7 @@ namespace SkillAgent
             }
 
             if (overwrite) copied += GraphifySetup.ApplyRules(projectRoot, Backup);
+            if (overwrite) AgentProgressMenu.Refresh();
             if (updated) File.WriteAllText(stamp, version);
 
             if (copied > 0) Debug.Log($"[SkillAgent] Installed {copied} file(s) into {projectRoot}" + (backedUp ? $", bản cũ ở {backupRoot}" : ""));
