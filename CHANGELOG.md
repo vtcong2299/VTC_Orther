@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.34.0] - 2026-12-29
+
+### Added
+- **2D Rig**: menu **VTC > 2D Rig** biến thư mục PNG đã cắt part của một nhân vật dạng người thành prefab có xương (`SpriteSkin`),
+  7 animation `Idle`, `Walk`, `Run`, `Attack`, `Hit`, `Die`, `Jump` và `AnimatorController`. Không cần license Spine. Có nút nhờ
+  Claude Code nhận diện part và đặt khớp. Kéo thả folder, nhiều PNG, một ảnh chứa nhiều part hoặc file Spine (`.json` + `.atlas` + ảnh) vào cửa sổ.
+  Lấy được animation gốc trong file Spine làm mẫu, kể cả mượn cho nhân vật khác. Nhân vật tự lưu và nằm trong danh sách để mở lại. Cần `com.unity.2d.sprite` và `com.unity.2d.animation` từ 10.1.2, thiếu thì phần này không biên dịch.
+
 ## [1.33.1] - 2026-12-29
 
 ### Fixed

@@ -677,6 +677,33 @@ vào `.gitignore`), chép skill `pixelfx` vào `.claude/skills/`, cài `com.unit
 | Update pixelfx | `git pull` bản mới nhất và chép lại skill |
 | Open Gallery (web) | Mở trang xem trước toàn bộ hiệu ứng |
 
+### Rig nhân vật 2D (2D Rig)
+
+**VTC > 2D Rig**: từ các PNG đã cắt part ra prefab có xương và animation, dùng 2D Animation của Unity nên không cần Spine. Cần
+`com.unity.2d.sprite` và `com.unity.2d.animation` từ 10.1.2 (Unity 6; Unity 2022.3 dùng bản 9.x nên tool tự ẩn).
+
+1. Kéo từ cửa sổ Project (hoặc Explorer) vào cửa sổ tool: folder part, nhiều PNG chọn cùng lúc, một ảnh chứa nhiều part đặt tách
+   nhau, hoặc file Spine. Ảnh đã slice bằng Sprite Editor thì cắt theo từng sprite, chưa slice thì tự tách theo vùng trong suốt.
+   Tên file nên có `head`, `body`, `arm_l`, `forearm_l`, `leg_r`, `thigh_r`, `foot_l`... hoặc `dau`, `than`,
+   `tay_trai`, `chan_phai`. L là bên gần người xem. Cách tool xếp vị trí:
+   - Các PNG cùng một khung ảnh (xuất layer từ Photoshop, Krita): giữ nguyên vị trí. Nên dùng kiểu này.
+   - Part rời kèm **Ảnh mẫu** (kéo vào ô đó) đã ghép, cùng tỉ lệ: tự dò vị trí. Part bị che nhiều sẽ được báo để tự kéo.
+   - Part rời không có ảnh mẫu: ghép tạm theo dáng người, rồi kéo chỉnh hoặc nhờ AI.
+   - File Spine: kéo `.json` hoặc cả folder, `.atlas` (hoặc `.atlas.txt`) và ảnh để cùng thư mục, cùng tên. Lấy part, vị trí ghép, thứ tự
+     vẽ, khớp ở tư thế gốc và animation gốc (xem dưới). Không đọc `.skel`. Mới thử với Spine 3.0.
+2. **AI nhận diện part + đặt khớp** (không bắt buộc): gọi Claude Code CLI đã đăng nhập, gửi ảnh nhân vật lên Claude và tốn quota.
+3. Tab **Khớp**: kéo chấm tròn vào đúng khớp, chọn hướng nhìn. Tab **Anim**: xem thử, chỉnh biên độ và tốc độ.
+   - **Anim gốc từ**: chuyển động trong file Spine được áp lên 15 xương của tool. File Spine của chính nhân vật thì tự lấy; nhân vật
+     khác thì kéo một file Spine `.json` vào ô này để mượn chuyển động. Anim được ghép theo tên (`move` → `Run`, `damage` → `Hit`...),
+     anim lạ thành clip mới; đổi lại ở mục **Chuyển động**, hoặc chọn **Tool tự sinh**. Không lấy: tóc, đuôi, biểu cảm, co giãn, biến
+     dạng lưới, IK; vũ khí luôn dính vào tay.
+4. **Xuất prefab + anim** ra `Assets/Rig2D/<tên>/`. Animator có `Speed` (trên 0.1 đi, trên 0.6 chạy) và trigger `Attack`, `Hit`, `Die`,
+   `Jump`, thêm một trigger cùng tên cho mỗi clip mới. Xuất lại thì hỏi trước khi ghi đè animation, không đụng transition đã sửa trong controller.
+
+Mọi chỉnh sửa tự lưu vào `<tên>_Rig.asset`. Danh sách **Nhân vật** ở đầu cửa sổ liệt kê mọi nhân vật đã làm, bấm để mở lại; mở cửa sổ
+thì hiện nhân vật làm gần nhất. Đổi tên trong tool sẽ đổi cả thư mục và các file đã xuất. Giữ thư mục part gốc vì rig đọc lại ảnh từ đó. Chỉ
+hỗ trợ nhân vật dạng người; animation sinh ra hợp nhất với góc nhìn ngang.
+
 ### Vẽ pixel art (Pixel Art)
 
 Vẽ nhân vật có animation, trang bị theo slot (paper doll), icon, prop, tile, background từ mô tả hoặc ảnh tham khảo,

@@ -1,0 +1,33 @@
+{
+    "name": "vtcong.orther.rig2d.editor",
+    "rootNamespace": "",
+    "references": [
+        "Unity.2D.Sprite.Editor",
+        "Unity.2D.Animation.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "VTC_SPRITE2D",
+        "VTC_2D_ANIMATION"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.2d.sprite",
+            "expression": "",
+            "define": "VTC_SPRITE2D"
+        },
+        {
+            "name": "com.unity.2d.animation",
+            "expression": "10.1.2",
+            "define": "VTC_2D_ANIMATION"
+        }
+    ],
+    "noEngineReferences": false
+}
