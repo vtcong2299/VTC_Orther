@@ -5,6 +5,7 @@
   const BASE = new URL(document.currentScript.src).origin;
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const ROW = { move: 0, idle: 1, victory: 2, damage: 3 }, CNT = { move: 12, idle: 8, victory: 12, damage: 3 };
+  const BAR_W = 240; // bề rộng tối đa của một bar (px)
   const HOLD = 4;   // số giây ăn mừng trước khi thu gọn
   // không có bộ ảnh thì chỉ dùng màu
   let chains = ['#f0701a,#ffb27a', '#3d62d8,#a9bdff', '#8f78c4,#dccfff', '#74a824,#cdf08a', '#1f9be0,#9fe0ff', '#e6a817,#ffe08a'].map(c => [[null, '', ...c.split(',')]]), meta = {};
@@ -99,12 +100,12 @@
   }
   // bỏ hẳn một agent
   function remove(a) { a.el.remove(); a.chip?.remove(); ags.delete(a.d.id); }
-  // số cột theo bề rộng ô chat, sắp xếp lại phần tổng kết
+  // số cột theo bề rộng ô chat, mỗi bar rộng tối đa BAR_W, sắp xếp lại phần tổng kết
   function layout() {
     const all = [...ags.values()], open = all.filter(a => !a.folded).length;
     host.style.display = all.length ? '' : 'none';
-    const fit = Math.max(1, Math.min(4, Math.floor((wrap.clientWidth + 12) / 232)));
-    row.style.gridTemplateColumns = `repeat(${Math.min(fit, Math.max(3, all.length))},minmax(0,1fr))`;
+    const fit = Math.max(1, Math.min(4, Math.floor((wrap.clientWidth + 12) / 212)));
+    row.style.gridTemplateColumns = `repeat(${fit},minmax(0,${BAR_W}px))`;
     row.style.display = open ? '' : 'none';
     tray.hidden = open === all.length;
     setText($('.sum'), `${all.filter(a => a.d.st === 'done').length}/${all.length} xong`);
@@ -174,7 +175,7 @@
     a.run.style.transform = `translateX(${x.toFixed(1)}px) scaleX(${flip})`;
     a.fill.style.transform = `scaleX(${unknown ? 0 : a.shown >= .999 ? 1 : (x / (W + 50)).toFixed(4)})`;
     setText(a.pc, d.st === 'fail' ? 'Dừng' : unknown ? '...' : Math.round(a.shown * 100) + '%');
-    setText(a.t, d.name);
+    setText(a.t, d.name); if (a.t.title !== d.name) a.t.title = d.name;
     setText(a.m, [done ? 'Xong' : d.total ? `${d.step}/${d.total}` : '', d.st === 'running' ? d.tool : '', clock(secs(a))].filter(Boolean).join(' · '));
   }
   // vòng vẽ, chỉ chạy khi có agent và tab đang mở
@@ -189,14 +190,16 @@
     const box = document.querySelector('[data-chat-composer]');
     if (!box) return false;
     if (host.parentNode !== box) box.prepend(host);
-    let el = box.querySelector('textarea,[contenteditable="true"],[contenteditable=""]');
-    if (!el) return true;
-    // đi lên tới khối ngay dưới phần tử rộng hơn hẳn: đó là khung ô nhập
-    const full = box.getBoundingClientRect();
-    let best = el.getBoundingClientRect();
-    for (let n = el; n && n !== box; n = n.parentElement) { const r = n.getBoundingClientRect(); if (r.width < full.width - 1) best = r; }
-    if (best.width < 200) return true;
-    const pad = `${Math.max(0, best.left - full.left)}px`, padR = `${Math.max(0, full.right - best.right)}px`;
+    // cột chứa ô nhập của Swttch, trừ padding là ra đúng hai mép khung ô nhập
+    const COL = '[class*="chat-column-max"]';
+    const el = box.querySelector('textarea,[contenteditable]:not([contenteditable="false"])');
+    const col = el?.closest(COL) || box.querySelector(COL);
+    if (!col || !col.offsetWidth) return true;
+    const full = box.getBoundingClientRect(), r = col.getBoundingClientRect(), cs = getComputedStyle(col);
+    // Swttch phóng to bằng CSS zoom nên đổi khoảng cách trên màn hình về px của CSS
+    const z = r.width / col.offsetWidth;
+    const pad = `${Math.max(0, Math.round((r.left - full.left) / z + parseFloat(cs.paddingLeft)))}px`;
+    const padR = `${Math.max(0, Math.round((full.right - r.right) / z + parseFloat(cs.paddingRight)))}px`;
     if (wrap.style.marginLeft !== pad || wrap.style.marginRight !== padR) { wrap.style.marginLeft = pad; wrap.style.marginRight = padR; resize(); }
     return true;
   }

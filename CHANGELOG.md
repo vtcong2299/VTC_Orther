@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.33.1] - 2026-12-29
+
+### Fixed
+- **Agent Progress**: thanh agent nằm gọn trong bề ngang ô chat thay vì kéo ra sát hai viền, mỗi thanh rộng tối đa 240px. Tên agent
+  bị cắt thì rê chuột vào để xem đủ.
+
 ## [1.33.0] - 2026-12-28
 
 ### Added
