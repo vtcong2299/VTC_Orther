@@ -9,22 +9,17 @@ namespace Vtcong.Orther.Editor
     {
         public int callbackOrder => 0;
 
+        // bật Split khi build AAB, tắt khi build APK
         public void OnPreprocessBuild(BuildReport report)
         {
             if (report.summary.platform != BuildTarget.Android) return;
 
-            if (EditorUserBuildSettings.buildAppBundle)
-            {
-                if (Split) return;
-                Split = true;
-                AssetDatabase.SaveAssets();
-                Debug.Log("[VTC] Build AAB: đã bật Split Application Binary (Player Settings > Android > Publishing Settings).");
-            }
-            else if (Split)
-            {
-                Debug.LogWarning("[VTC] Build APK đang bật Split Application Binary: Unity sẽ tách dữ liệu ra file .obb, " +
-                                 "cài riêng file APK sẽ thiếu dữ liệu. Tắt ở Player Settings > Android > Publishing Settings nếu không cần.");
-            }
+            bool isAab = EditorUserBuildSettings.buildAppBundle;
+            if (Split == isAab) return;
+
+            Split = isAab;
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[VTC] Build {(isAab ? "AAB: đã bật" : "APK: đã tắt")} Split Application Binary (Player Settings > Android > Publishing Settings).");
         }
 
         private static bool Split

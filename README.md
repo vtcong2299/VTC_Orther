@@ -480,15 +480,15 @@ Menu **VTC > Create KeyStore** thay cho các bước Player Settings > Publishin
 Cần Android Build Support kèm OpenJDK trong Unity Hub (tool dùng `keytool` của Unity). Nhớ commit file
 `.keystore` hoặc cất ở chỗ an toàn: mất file là không cập nhật được app trên Google Play.
 
-### Build AAB tự bật Split Application Binary
+### Tự bật/tắt Split Application Binary khi build AAB/APK
 
 Mỗi lần build Android với **Build App Bundle (Google Play)**, tool tự tích **Split Application Binary**
 (Player Settings > Android > Publishing Settings) trước khi build, để dữ liệu game nằm trong asset pack
-install-time và module base của AAB không vượt giới hạn dung lượng của Google Play. Ô này giữ nguyên trạng thái tích sau
-khi build.
+install-time và module base của AAB không vượt giới hạn dung lượng của Google Play.
 
-Build APK thì không đổi gì. Nếu ô đang tích, Console cảnh báo vì Unity sẽ tách dữ liệu ra file `.obb`
-và cài riêng file APK sẽ thiếu dữ liệu.
+Build APK thì tool tự bỏ tích ô này, vì nếu tích, Unity sẽ tách dữ liệu ra file `.obb` và cài riêng file APK sẽ
+thiếu dữ liệu. Export Project khi không tích **Build App Bundle** cũng bị bỏ tích. Sau khi build, ô giữ trạng thái của
+lần build gần nhất.
 
 ### Chuyển scene
 

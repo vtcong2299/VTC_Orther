@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.36.0] - 2026-12-29
+
+### Changed
+- **Split Application Binary**: build APK thì tool tự bỏ tích ô này (trước đây chỉ cảnh báo), để dữ liệu không bị tách ra file `.obb`.
+  Export Project khi không tích Build App Bundle cũng bị bỏ tích. Build AAB vẫn tự tích như cũ.
+
 ## [1.35.0] - 2026-12-29
 
 ### Added
