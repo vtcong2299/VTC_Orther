@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
@@ -86,6 +88,7 @@ namespace SkillAgent
             else if (File.Exists(claudeMd) && File.Exists(template))
             {
                 if (overwrite) copied += UpdateSkillTable(claudeMd, template, Backup);
+                if (overwrite) copied += UpdateManagerSection(claudeMd, template, Backup);
                 copied += SharedSections.Count(s => AppendSection(claudeMd, template, s));
             }
 
@@ -150,6 +153,45 @@ namespace SkillAgent
             backup(claudeMd);
             File.WriteAllText(claudeMd, raw.Contains("\r\n") ? text.Replace("\n", "\r\n") : text);
             return 1;
+        }
+
+        const string ManagerSection = @"^## Manager và subagent[^\n]*\n.*?(?=^##? |\z)";
+
+        // câu chỉ có trong luật cũ "tự cử agent cho mọi việc"
+        const string OldManagerRule = "áp dụng cho mọi việc được giao, user không cần nhắc lại";
+
+        // SHA256 của mục manager bản 1.35.0 và 1.36.0 (xuống dòng LF, bỏ khoảng trắng cuối): trùng là chưa ai sửa tay
+        const string OldManagerHash = "28d911f5d45555424fd455c74d531dbaabc60908fe45dbfeef8f1b36c9593989";
+
+        // Thay luật manager cũ bằng luật gọi agent theo lệnh, mục đã sửa tay thì giữ nguyên và báo; trả về số file đã đổi
+        static int UpdateManagerSection(string claudeMd, string template, Action<string> backup)
+        {
+            const RegexOptions options = RegexOptions.Multiline | RegexOptions.Singleline;
+            var raw = File.ReadAllText(claudeMd);
+            var current = raw.Replace("\r\n", "\n");
+            var section = Regex.Match(current, ManagerSection, options);
+            var old = section.Value.TrimEnd();
+            if (!old.Contains(OldManagerRule)) return 0;
+
+            var latest = Regex.Match(File.ReadAllText(template).Replace("\r\n", "\n"), ManagerSection, options).Value.TrimEnd();
+            if (latest == "") return 0;
+            if (Sha256(old) != OldManagerHash)
+            {
+                Debug.LogWarning($"[SkillAgent] Mục Manager và subagent trong CLAUDE.md đã sửa tay nên giữ nguyên. Chép luật mới từ {template} nếu cần.");
+                return 0;
+            }
+
+            backup(claudeMd);
+            var text = current.Remove(section.Index, old.Length).Insert(section.Index, latest);
+            File.WriteAllText(claudeMd, raw.Contains("\r\n") ? text.Replace("\n", "\r\n") : text);
+            return 1;
+        }
+
+        // Mã SHA256 dạng hex chữ thường của chuỗi UTF-8
+        static string Sha256(string text)
+        {
+            using var sha = SHA256.Create();
+            return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(text))).Replace("-", "").ToLowerInvariant();
         }
 
         // các mục của template tự chèn vào CLAUDE.md đã có

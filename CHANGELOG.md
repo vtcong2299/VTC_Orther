@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.37.0] - 2026-12-29
+
+### Added
+- **Skill Agent**: 4 lệnh `/agent` (tự chọn số subagent), `/agent-1`, `/agent-2`, `/agent-3` (định sẵn số lượng).
+
+### Changed
+- **Skill Agent**: mặc định session chính tự làm, không còn tự cử subagent cho mọi việc. Khi update, mục `## Manager và subagent` cũ
+  trong `CLAUDE.md` tự được thay (bản cũ nằm trong `Library/SkillAgentBackup/`); mục đã sửa tay thì giữ nguyên và báo trong Console.
+
 ## [1.36.0] - 2026-12-29
 
 ### Changed
