@@ -153,7 +153,7 @@ namespace SkillAgent
         }
 
         // các mục của template tự chèn vào CLAUDE.md đã có
-        static readonly string[] SharedSections = { "## Viết skill mới", "## Cách trả lời" };
+        static readonly string[] SharedSections = { "## Manager và subagent", "## Viết skill mới", "## Cách trả lời" };
 
         // Chèn mục heading từ template vào cuối CLAUDE.md đã có nếu project chưa có mục đó
         static bool AppendSection(string claudeMd, string template, string heading)

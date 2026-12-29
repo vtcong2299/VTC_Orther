@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.35.0] - 2026-12-29
+
+### Added
+- **Skill Agent**: mục `## Manager và subagent` trong `CLAUDE.md`. Giao việc bất kỳ thì session chính tự cử subagent làm, bản thân chỉ
+  trao đổi với user, chia việc và kiểm tra kết quả. Project đã có `CLAUDE.md` thì mục này tự được chèn vào cuối file khi update.
+
 ## [1.34.0] - 2026-12-29
 
 ### Added

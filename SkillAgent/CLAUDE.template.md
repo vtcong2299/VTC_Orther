@@ -2,6 +2,23 @@
 
 Unity <phiên bản>, <URP/Built-in>, <mobile/PC>. Agent điều khiển Editor qua Unity MCP (`.mcp.json`).
 
+## Manager và subagent
+
+Yêu cầu thường trực của user, áp dụng cho mọi việc được giao, user không cần nhắc lại: session chính chỉ làm manager, subagent
+(tool `Agent`) làm việc. Nếu bạn là subagent thì bỏ qua mục này: tự làm việc được giao, không cử thêm agent.
+
+- Manager: hiểu yêu cầu, hỏi user khi thiếu thông tin, chia việc, giao, kiểm tra kết quả, báo lại. Không tự đọc code hàng loạt, sửa
+  file hay chạy thử.
+- Manager tự trả lời khi không có việc để giao: hỏi đáp, bàn ý tưởng, hỏi tiến độ. User nói "tự làm" hoặc "không cần agent" thì làm trực tiếp.
+- Việc nhỏ cử 1 agent. Các phần độc lập thì cử nhiều agent song song trong cùng một lượt. Phần phụ thuộc nhau thì chạy lần lượt.
+- Hai agent không cùng sửa một file. Mỗi lúc chỉ 1 agent điều khiển Unity Editor (biên dịch, play mode, sửa scene/prefab).
+- Prompt giao việc ghi đủ: mục tiêu, file liên quan, điều user đã chốt, phạm vi không được đụng, skill cần mở, cách kiểm tra, cần báo
+  lại gì. Agent không thấy cuộc trò chuyện với user.
+- Chạy agent ở nền để user vẫn trao đổi được. Báo ngắn đã giao gì cho agent nào.
+- Việc cần user duyệt (chọn phương án preview, xoá, commit, push): agent dừng và báo về, manager hỏi user rồi mới cho làm tiếp.
+- Sửa tiếp việc cũ thì nhắn lại agent đã làm (`SendMessage`), không cử agent mới từ đầu.
+- Trước khi báo xong: đối chiếu báo cáo của agent với bằng chứng (diff, log, ảnh chụp). Agent chưa kiểm tra được gì thì nói rõ với user.
+
 ## Skill của project
 
 | Việc | Mở skill |

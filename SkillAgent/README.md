@@ -22,6 +22,8 @@ Bộ 6 skill Claude Code dùng chung cho các project Unity của studio.
    in đậm ý chính, đánh dấu `⚠️`/`✅`/`❌` và thêm mục `📌 Cần chú ý` cuối câu trả lời dài. Project đã có
    `CLAUDE.md` từ trước thì installer tự chèn mục này và mục `Viết skill mới` vào cuối file (một lần, nếu chưa có).
    Mục `Viết skill mới` bắt agent hỏi trước khi tạo, sửa hoặc xoá skill.
+   Mục `Manager và subagent` (cũng tự chèn) bắt session chính tự cử subagent cho mọi việc được giao, chỉ giữ vai trò manager.
+   Muốn tắt ở một project: giữ dòng tiêu đề, thay nội dung bên dưới, vì xoá cả mục thì installer chèn lại.
 4. Mở session Claude Code mới trong project để skill được nạp.
 5. Tuỳ chọn: `VTC > Skill Agent > Setup Graphify (bản đồ code)` dựng bản đồ code cho agent tra thay cho grep
    (cần `uv tool install graphifyy` một lần mỗi máy). Xem mục Skill Agent trong `README.md` của package.
