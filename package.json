@@ -1,8 +1,8 @@
 {
   "name": "com.vtcong.orther",
-  "version": "1.39.0",
+  "version": "1.40.0",
   "displayName": "VTC Orther",
-  "description": "Cong cu le dung chung: UIAnim, EdgeSlide, Highlight (UI), QuickOutline, ArrowTutorial, CameraForward, SafeAreaFitter (Core), Joystick, ScrollView (danh sach cuon tai su dung item), NavMeshLinkParabola, Vibration (goi Nice Vibrations), cong cu Editor (Scene Loader, NavMesh Link Painter, Collider Setup, SDF Terrain Painter, Game Info, Time Scale, KeyStore, Build Target Version, Auto Reload, Check Package Update cho package VTC, PixelFX, Pixel Art, 2D Rig, tool MCP vtc-vfx: shader VFX uber, mesh VFX, pixel VFX), skill Claude Code (SkillAgent), Setup Graphify (ban do code cho agent), Agent Progress (thanh tien do subagent tren o chat). Phan nao thieu package phu thuoc thi tu bo qua.",
+  "description": "Cong cu le dung chung: UIAnim, EdgeSlide, Highlight (UI), QuickOutline, ArrowTutorial, CameraForward, SafeAreaFitter (Core), Joystick, ScrollView (danh sach cuon tai su dung item), Touch (tap, vuot, pinch, xoay, keo vat, camera), NavMeshLinkParabola, Vibration (goi Nice Vibrations), cong cu Editor (Scene Loader, NavMesh Link Painter, Collider Setup, SDF Terrain Painter, Game Info, Time Scale, KeyStore, Build Target Version, Auto Reload, Check Package Update cho package VTC, PixelFX, Pixel Art, 2D Rig, tool MCP vtc-vfx: shader VFX uber, mesh VFX, pixel VFX), skill Claude Code (SkillAgent), Setup Graphify (ban do code cho agent), Agent Progress (thanh tien do subagent tren o chat). Phan nao thieu package phu thuoc thi tu bo qua.",
   "unity": "2022.3",
   "author": {
     "name": "vtcong2299",
@@ -12,7 +12,7 @@
     "type": "git",
     "url": "https://github.com/vtcong2299/VTC_Orther.git"
   },
-  "keywords": ["tools", "ui", "joystick", "navmesh", "collider", "unity"],
+  "keywords": ["tools", "ui", "joystick", "touch", "navmesh", "collider", "unity"],
   "samples": [
     {
       "displayName": "Core",
@@ -33,6 +33,11 @@
       "displayName": "ScrollView",
       "description": "LoopScroll: danh sach cuon tai su dung item (List, Grid, Staggered), animation lam san, scene demo. Nen dung menu VTC > Orther Parts > Import ScrollView.",
       "path": "Samples~/ScrollView"
+    },
+    {
+      "displayName": "Touch",
+      "description": "TouchManager: tap, double tap, giu, vuot, pinch, xoay; keo vat, camera keo va zoom map, scene demo. Nen dung menu VTC > Orther Parts > Import Touch.",
+      "path": "Samples~/Touch"
     }
   ],
   "dependencies": {

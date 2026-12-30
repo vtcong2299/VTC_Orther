@@ -1,0 +1,33 @@
+{
+    "name": "vtcong.orther.touch",
+    "rootNamespace": "Vtcong.TouchInput",
+    "references": [
+        "UnityEngine.UI",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "1.0.0",
+            "define": "VTC_TOUCH_HAS_INPUT_SYSTEM"
+        },
+        {
+            "name": "com.unity.modules.physics",
+            "expression": "1.0.0",
+            "define": "VTC_TOUCH_HAS_PHYSICS"
+        },
+        {
+            "name": "com.unity.modules.physics2d",
+            "expression": "1.0.0",
+            "define": "VTC_TOUCH_HAS_PHYSICS2D"
+        }
+    ],
+    "noEngineReferences": false
+}

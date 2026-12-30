@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.40.0] - 2026-12-30
+
+### Added
+- **Touch**: phần mới, chép vào project bằng **VTC > Orther Parts > Import Touch**. `TouchManager` báo tap, double tap, giữ, vuốt, pinch,
+  xoay cho cả cảm ứng lẫn chuột, chạy với Input Manager cũ và Input System. Component có sẵn: `TouchEvents`, `TouchSelector`,
+  `TouchSelectable`, `TouchDrag`, `TouchPinchScale`, `TouchTwistRotate`, `TouchCamera`. Giới hạn được số ngón bằng ô `Max Fingers`.
+  Kèm scene `Scn_TouchDemo`.
+
+### Changed
+- **Skill Agent**: định sẵn số subagent bằng `<việc> /agent <số>` (ví dụ `/agent 5`), thay cho `/agent-<số>` vì menu gợi ý lệnh tự đổi
+  `/agent-5` thành `/agent-n`. Khi update, luật cũ trong `CLAUDE.md` tự được thay nếu chưa sửa tay.
+
+### Removed
+- **Skill Agent**: skill `agent-n`, gộp vào `agent`. Update xong thì bản cũ trong `.claude/skills` tự được xoá nếu chưa sửa tay (bản sao
+  nằm trong `Library/SkillAgentBackup/`).
+
 ## [1.39.0] - 2026-12-30
 
 ### Added

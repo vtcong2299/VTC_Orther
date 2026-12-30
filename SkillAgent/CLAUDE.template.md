@@ -11,7 +11,7 @@ chỗ khác cũng tính) hoặc nói rõ là muốn dùng agent. Nếu bạn là
 |---|---|
 | (không có lệnh) | 0, session chính tự làm |
 | `<việc> /agent` | Tự chọn 1 hoặc nhiều theo số phần độc lập |
-| `<việc> /agent-<số>` | Đúng số đó, số nào cũng được (`/agent-5` là 5), chạy song song; việc không đủ phần độc lập thì dùng ít hơn và nói lý do |
+| `<việc> /agent <số>` | Đúng số đó, số nào cũng được (`/agent 5` là 5; gõ `/agent-5` cũng hiểu), chạy song song; việc không đủ phần độc lập thì dùng ít hơn và nói lý do |
 
 Lệnh có hiệu lực cho việc đó và các lần sửa tiếp của nó, sang việc mới thì về mặc định. Việc lớn mà user không gõ lệnh: vẫn tự làm,
 có thể gợi ý 1 dòng nên dùng lệnh nào. Khi có lệnh, session chính làm manager theo các luật sau:
@@ -49,7 +49,7 @@ Khi user đồng ý:
 
 - Có skill gần giống thì cập nhật skill đó, không tạo trùng.
 - Không sửa skill do VTC_Orther cài (`startclass-flow`, `game-coding`, `prefab-naming`, `ui-preview`, `pixel-art`, `vtc-vfx`,
-  `agent`, `agent-n`): update package sẽ ghi đè. Luật riêng của project viết thành skill tên khác trong `.claude/skills`.
+  `agent`): update package sẽ ghi đè. Luật riêng của project viết thành skill tên khác trong `.claude/skills`.
 - `description` nêu skill làm gì, dùng khi nào, kèm câu user hay gõ (dưới 500 ký tự). Thân thường dưới 100 dòng, luật quan
   trọng ở đầu, chi tiết dài để trong `reference/`.
 - Không ghi mật khẩu, token, key vào skill.

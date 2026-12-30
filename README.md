@@ -19,12 +19,12 @@ bản đó, vì `Joystick`, `DynamicJoystick`, `TouchField` trong package giữ 
 
 Phần còn lại trong package cài từ git là chỉ đọc: sửa code thì sửa ở repo rồi Update.
 
-## Core, UI, Joystick, ScrollView: sửa được trong từng project
+## Core, UI, Joystick, ScrollView, Touch: sửa được trong từng project
 
-Bốn phần này không chạy từ package mà được chép vào `Assets/VTC_Orther` của project, nên sửa code, prefab thoải mái.
+Năm phần này không chạy từ package mà được chép vào `Assets/VTC_Orther` của project, nên sửa code, prefab thoải mái.
 
-- **Project cài mới**: bấm **VTC > Orther Parts > Import Core**, **Import UI**, **Import Joystick** hoặc **Import ScrollView**, cần phần nào chép phần đó.
-- **Project đang ở 1.26.x**: update là tự chép đủ Core, UI, Joystick, reference giữ nguyên (ScrollView là phần mới, muốn dùng thì bấm Import). Đợi biên dịch xong rồi commit
+- **Project cài mới**: bấm **VTC > Orther Parts > Import Core**, **Import UI**, **Import Joystick**, **Import ScrollView** hoặc **Import Touch**, cần phần nào chép phần đó.
+- **Project đang ở 1.26.x**: update là tự chép đủ Core, UI, Joystick, reference giữ nguyên (ScrollView, Touch là phần mới, muốn dùng thì bấm Import). Đợi biên dịch xong rồi commit
   `Assets/VTC_Orther` vào git của game.
 - **Project ở bản cũ hơn 1.26.0**: update lên 1.26.1 trước, bằng cách thêm `#6a7289a` vào cuối URL trong `Packages/manifest.json`, đợi biên
   dịch xong rồi bỏ đoạn đó để lên bản mới nhất.
@@ -44,6 +44,7 @@ Phần nào thiếu package phụ thuộc thì tự bỏ qua, không lỗi biên
 | `Core/CameraForward` | `vtcong.orther.cameraforward` | VTC Custom Behaviour (`com.vtcong.custombehaviour`) |
 | `Joystick` | `vtcong.orther.joystick` (+ `.editor`) | uGUI. Chạy được cả với Input Manager cũ lẫn project chỉ bật Input System |
 | `ScrollView` | `vtcong.orther.scrollview` (+ `.editor`, `.demo`) | uGUI. Scene demo chạy được với cả Input Manager cũ lẫn Input System. Xem mục [ScrollView](#scrollview) |
+| `Touch` | `vtcong.orther.touch` (+ `.demo`) | uGUI. Chạy được với cả Input Manager cũ lẫn Input System. Xem mục [Touch](#touch) |
 | `NavMesh` | `vtcong.orther.navmesh` | Không cần gì thêm (NavMeshAgent có sẵn trong Unity) |
 | `Editor` | `vtcong.orther.editor` | Không cần gì thêm. Nút Scene trên thanh công cụ chính cần Unity 6.3 trở lên |
 | `Editor/NavMeshPainter` | `vtcong.orther.navmesh.editor` | AI Navigation (`com.unity.ai.navigation`). Project không có package này thì phần này tự bỏ qua, không lỗi biên dịch |
@@ -362,6 +363,83 @@ dùng `BindLoop` (chỉ layout `List`).
 Mở `Assets/VTC_Orther/ScrollView/Demo/Scenes/Scn_LoopScrollDemo.unity` rồi bấm Play để xem các ví dụ (xếp hạng, túi đồ, chat,
 shop, album, lật trang, con lăn, thử kiểu animation). Code ví dụ ở `Demo/Scripts`; không cần thì xoá cả thư mục `Demo`.
 
+## Touch
+
+Đọc cảm ứng và chuột, báo tap, double tap, giữ, vuốt, pinch, xoay. Có component gắn là chạy: kéo vật, phóng to, xoay, camera kéo
+và zoom map. Tính năng tham khảo Lean Touch, code viết riêng cho VTC. Namespace `Vtcong.TouchInput`.
+
+Bấm **VTC > Orther Parts > Import Touch**, code nằm ở `Assets/VTC_Orther/Touch`. Không cần setup gì thêm: `TouchManager` tự tạo khi
+chạy. Muốn giới hạn số ngón, chỉnh thời gian tap, quãng vuốt... thì tạo một object riêng trong scene và gắn **Touch Manager**.
+
+### Dùng không cần code
+
+| Component | Việc |
+|---|---|
+| `TouchEvents` | Nối tap, double tap, giữ, vuốt (lọc được theo hướng), chạm, nhấc vào `UnityEvent` trong Inspector |
+| `TouchSelector` | Tìm vật dưới ngón tay, mỗi scene một cái. `Keep Selected` bật thì nhấc tay vẫn còn chọn |
+| `TouchSelectable` | Đánh dấu vật chọn được. Vật cần `Collider` hoặc `Collider2D` |
+| `TouchDrag` | Kéo vật theo ngón: song song màn hình, mặt phẳng XY (2D) hoặc mặt đất XZ |
+| `TouchPinchScale`, `TouchTwistRotate` | Phóng to, xoay vật bằng hai ngón |
+| `TouchCamera` | Gắn vào camera: kéo map một ngón, zoom hai ngón hoặc lăn chuột, có quán tính và giới hạn vị trí |
+
+`TouchDrag`, `TouchPinchScale`, `TouchTwistRotate`, `TouchEvents` đặt cùng object với `TouchSelectable` thì chỉ chạy cho vật đang
+được chạm hoặc được chọn (scene phải có `TouchSelector`). Không có `TouchSelectable` thì chạm đâu cũng chạy.
+
+### Dùng trong code
+
+```csharp
+using Vtcong.TouchInput;
+
+// nghe event chạm
+private void OnEnable()
+{
+    TouchManager.OnFingerTap += OnTap;
+    TouchManager.OnFingerSwipe += OnSwipe;
+}
+
+// ngừng nghe
+private void OnDisable()
+{
+    TouchManager.OnFingerTap -= OnTap;
+    TouchManager.OnFingerSwipe -= OnSwipe;
+}
+
+// double tap ngoài UI
+private void OnTap(TouchFinger finger)
+{
+    if (finger.StartedOverUI) return;
+    if (finger.TapCount == 2) Dash();
+}
+
+// vuốt lên thì nhảy
+private void OnSwipe(TouchFinger finger)
+{
+    if (finger.Swipe == SwipeDirection.Up) Jump();
+}
+```
+
+| Cần | Dùng |
+|---|---|
+| Các event khác | `OnFingerDown`, `OnFingerUpdate`, `OnFingerUp`, `OnFingerHold`, `OnGesture` |
+| Các ngón đang chạm | `TouchManager.Fingers` |
+| Pinch, góc xoay, độ dời chung | `TouchGesture.GetPinch`, `GetTwist`, `GetDelta` |
+| Khoá khi mở popup | `TouchManager.InputEnabled = false`. Ngón đang giữ bị ngắt, bật lại thì phải nhấc tay rồi chạm mới |
+| Độ dời như nhau trên mọi máy | `finger.ScaledDelta` (quy về 200 DPI) |
+| Giới hạn số ngón cho cả game | Ô `Max Fingers` của `TouchManager`, 0 là không giới hạn. Ngón chạm sau bị bỏ qua tới khi nhấc lên. Đặt 1 thì mất pinch, xoay |
+
+### Thử bằng chuột
+
+Chuột trái là một ngón. Giữ **Ctrl** rồi kéo để giả lập pinch và xoay (ngón thứ hai đối xứng qua tâm màn hình), giữ **Alt** để kéo
+hai ngón song song. Xem ví dụ ở `Assets/VTC_Orther/Touch/Demo/Scenes/Scn_TouchDemo.unity`; không cần thì xoá thư mục `Demo`.
+
+### Lưu ý
+
+- `Image` phủ màn hình có bật **Raycast Target** (kể cả trong suốt, như prefab `TouchCamera` của Joystick) làm mọi lần chạm bị tính là
+  chạm lên UI. Prefab đó khác với component `TouchCamera` ở đây.
+- Chỉ kéo được vật có collider trong scene. Kéo phần tử UI thì dùng `IDragHandler` của uGUI.
+- `TouchDrag` đổi thẳng `transform.position`, không đi qua `Rigidbody`.
+- Nhiều vật 2D chồng nhau thì chọn vật gần camera hơn theo trục Z, không xét Sorting Order.
+
 ## NavMesh
 
 | Component | Việc |
@@ -627,7 +705,7 @@ Thư mục `SkillAgent` chứa 8 skill dùng chung cho game của studio:
 | `ui-preview` | Chụp UI thật trong scene/prefab, dựng 1 file HTML chạy offline với 4 phương án hiệu ứng A/B/C/D trên chính ảnh đó để chọn, kèm công thức DOTween / VTC UI. Gọi bằng `/ui-preview` hoặc ghi "dùng ui-preview" trong prompt |
 | `pixel-art` | Vẽ nhân vật, trang bị, icon, tile pixel bằng lưới JSON rồi nhập qua **VTC > Pixel Art** |
 | `vtc-vfx` | Material uber, mesh, texture pixel, pixelfx cho VFX; kho ảnh ref; duyệt preview rồi mới tạo thật |
-| `agent`, `agent-n` | Gõ lệnh ở cuối tin nhắn: `<việc> /agent` để tự chọn số subagent, `<việc> /agent-<số>` (ví dụ `/agent-4`) để định sẵn số lượng. Không gõ lệnh thì session chính tự làm |
+| `agent` | Gõ lệnh ở cuối hoặc đầu tin nhắn: `<việc> /agent` để tự chọn số subagent, `<việc> /agent <số>` (ví dụ `/agent 4`) để định sẵn số lượng. Không gõ lệnh thì session chính tự làm |
 
 Cài hoặc update pack xong, skill tự được chép vào `<project>/.claude/skills/`, ghi đè bản cũ (bản bị thay nằm trong
 `Library/SkillAgentBackup/`), mục `## graphify` trong `CLAUDE.md` nếu có cũng được cập nhật, và

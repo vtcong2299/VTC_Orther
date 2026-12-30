@@ -105,12 +105,13 @@ namespace SkillAgent
         static bool SameContent(string a, string b)
             => File.ReadAllBytes(a).Where(x => x != '\r').SequenceEqual(File.ReadAllBytes(b).Where(x => x != '\r'));
 
-        // skill đã bỏ từ 1.38.0 (gộp vào agent-n) và SHA256 của SKILL.md bản 1.37.0
+        // skill đã bỏ, gộp vào agent, và SHA256 của SKILL.md bản cuối: agent-1, 2, 3 (1.37.0), agent-n (1.38.0, 1.39.0)
         static readonly (string name, string hash)[] OldSkills =
         {
             ("agent-1", "781f6c954fdcb078c8685edc20609b060fd30626abb8f4e7e591e612487fc9e4"),
             ("agent-2", "84ea2af73fd234b31a1110ad44deea441311893080ccaa424b9cd3c0f9cb0ba8"),
             ("agent-3", "b83b9a2b46f915dafe028630928fc83acbe6279ffd76d7329aecc64ebda6ad98"),
+            ("agent-n", "c239c9cc8856776d87de329412e73006fbda60050567d52a0aba39e7e8a143b1"),
         };
 
         // Xoá skill đã bỏ khỏi project sau khi sao lưu, skill đã sửa tay thì giữ nguyên và báo; trả về số skill đã xoá
@@ -124,7 +125,7 @@ namespace SkillAgent
                 if (!File.Exists(file)) continue;
                 if (Directory.GetFileSystemEntries(folder).Length > 1 || Sha256(File.ReadAllText(file).Replace("\r\n", "\n").TrimEnd()) != hash)
                 {
-                    Debug.LogWarning($"[SkillAgent] Skill {name} đã bỏ, thay bằng agent-n, nhưng {folder} đã sửa tay nên giữ nguyên.");
+                    Debug.LogWarning($"[SkillAgent] Skill {name} đã bỏ, thay bằng lệnh /agent <số>, nhưng {folder} đã sửa tay nên giữ nguyên.");
                     continue;
                 }
                 backup(file);
@@ -188,19 +189,20 @@ namespace SkillAgent
 
         const string ManagerSection = @"^## Manager và subagent[^\n]*\n.*?(?=^##? |\z)";
 
-        // câu chỉ có trong luật cũ: "tự cử agent cho mọi việc" (1.35.0, 1.36.0) và lệnh agent-1, 2, 3 (1.37.0)
-        static readonly string[] OldManagerRules = { "áp dụng cho mọi việc được giao, user không cần nhắc lại", "| `/agent-2`, `/agent-3` |" };
+        // câu chỉ có trong luật cũ: "tự cử agent cho mọi việc" (1.35.0, 1.36.0), lệnh agent-1, 2, 3 (1.37.0), lệnh agent-<số> (1.38.0, 1.39.0)
+        static readonly string[] OldManagerRules = { "áp dụng cho mọi việc được giao, user không cần nhắc lại", "| `/agent-2`, `/agent-3` |", "| `<việc> /agent-<số>` |" };
 
-        // SHA256 của mục manager bản 1.35.0 + 1.36.0 và 1.37.0 (xuống dòng LF, bỏ khoảng trắng cuối): trùng là chưa ai sửa tay
+        // SHA256 của mục manager bản 1.35.0 + 1.36.0, 1.37.0 và 1.38.0 + 1.39.0 (xuống dòng LF, bỏ khoảng trắng cuối): trùng là chưa ai sửa tay
         static readonly string[] OldManagerHashes =
         {
             "28d911f5d45555424fd455c74d531dbaabc60908fe45dbfeef8f1b36c9593989",
             "088e3cac9fc32aa66ca264e1c9d5b012bd31baad8cc11a73cf410e0e7d1c73f6",
+            "91f9240b7623947c98655b72228fa7cf1d120566173e4dc7fa0e2bf8a5242102",
         };
 
-        // danh sách skill agent trong mục Viết skill mới, bản 1.37.0 và bản mới
-        const string OldSkillList = "`agent`, `agent-1`, `agent-2`, `agent-3`)";
-        const string NewSkillList = "`agent`, `agent-n`)";
+        // danh sách skill agent trong mục Viết skill mới: các bản cũ và bản mới
+        static readonly string[] OldSkillLists = { "`agent`, `agent-1`, `agent-2`, `agent-3`)", "`agent`, `agent-n`)" };
+        const string NewSkillList = "`agent`)";
 
         // Thay luật manager cũ bằng luật gọi agent theo lệnh, mục đã sửa tay thì giữ nguyên và báo; trả về số file đã đổi
         static int UpdateManagerSection(string claudeMd, string template, Action<string> backup)
@@ -221,7 +223,8 @@ namespace SkillAgent
             }
 
             backup(claudeMd);
-            var text = current.Remove(section.Index, old.Length).Insert(section.Index, latest).Replace(OldSkillList, NewSkillList);
+            var text = current.Remove(section.Index, old.Length).Insert(section.Index, latest);
+            foreach (var list in OldSkillLists) text = text.Replace(list, NewSkillList);
             File.WriteAllText(claudeMd, raw.Contains("\r\n") ? text.Replace("\n", "\r\n") : text);
             return 1;
         }

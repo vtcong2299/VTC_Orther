@@ -10,7 +10,7 @@ Bộ 8 skill Claude Code dùng chung cho các project Unity của studio.
 | `ui-preview` | Chụp UI thật trong scene/prefab, dựng 1 file HTML chạy offline với 4 phương án hiệu ứng A/B/C/D trên chính ảnh đó để chọn, kèm công thức DOTween / VTC UI. Gọi bằng `/ui-preview` hoặc ghi "dùng ui-preview" trong prompt |
 | `pixel-art` | Vẽ nhân vật, trang bị, icon, tile pixel bằng lưới JSON rồi nhập qua **VTC > Pixel Art** |
 | `vtc-vfx` | Material uber, mesh, texture pixel, pixelfx cho VFX; kho ảnh ref; duyệt preview rồi mới tạo thật |
-| `agent`, `agent-n` | Gõ lệnh ở cuối tin nhắn: `<việc> /agent` để tự chọn số subagent, `<việc> /agent-<số>` (ví dụ `/agent-4`) để định sẵn số lượng. Không gõ lệnh thì session chính tự làm |
+| `agent` | Gõ lệnh ở cuối hoặc đầu tin nhắn: `<việc> /agent` để tự chọn số subagent, `<việc> /agent <số>` (ví dụ `/agent 4`) để định sẵn số lượng. Không gõ lệnh thì session chính tự làm |
 
 ## Cài vào project mới
 
@@ -24,7 +24,7 @@ Bộ 8 skill Claude Code dùng chung cho các project Unity của studio.
    `CLAUDE.md` từ trước thì installer tự chèn mục này và mục `Viết skill mới` vào cuối file (một lần, nếu chưa có).
    Mục `Viết skill mới` bắt agent hỏi trước khi tạo, sửa hoặc xoá skill.
    Mục `Manager và subagent` (cũng tự chèn): mặc định session chính tự làm, chỉ cử subagent khi user gõ `/agent`,
-   `/agent-<số>` hoặc nói rõ. Luật cũ (1.35.0 đến 1.37.0) chưa sửa tay thì tự được thay khi update.
+   `/agent <số>` hoặc nói rõ. Luật cũ (1.35.0 đến 1.39.0) chưa sửa tay thì tự được thay khi update.
    Muốn tắt ở một project: giữ dòng tiêu đề, thay nội dung bên dưới, vì xoá cả mục thì installer chèn lại.
 4. Mở session Claude Code mới trong project để skill được nạp.
 5. Tuỳ chọn: `VTC > Skill Agent > Setup Graphify (bản đồ code)` dựng bản đồ code cho agent tra thay cho grep

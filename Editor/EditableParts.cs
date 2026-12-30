@@ -8,7 +8,7 @@ using PackageInfo = UnityEditor.PackageManager.PackageInfo;
 
 namespace Vtcong.Orther.Editor
 {
-    // Chép Core, UI, Joystick, ScrollView từ Samples~ của package sang Assets/VTC_Orther để từng project sửa được, giữ nguyên GUID
+    // Chép Core, UI, Joystick, ScrollView, Touch từ Samples~ của package sang Assets/VTC_Orther để từng project sửa được, giữ nguyên GUID
     [InitializeOnLoad]
     internal static class EditableParts
     {
@@ -19,7 +19,7 @@ namespace Vtcong.Orther.Editor
         private const string StampPath = "Library/VtcSkillAgent.version";
         // từ bản này Core, UI, Joystick nằm trong Samples~
         private static readonly Version SplitVersion = new Version(1, 27, 0);
-        // chỉ các phần từng nằm trong package mới tự chép khi update; ScrollView chưa từng nên không thêm vào đây
+        // chỉ các phần từng nằm trong package mới tự chép khi update; ScrollView, Touch chưa từng nên không thêm vào đây
         private static readonly string[] SplitParts = { "Core", "UI", "Joystick" };
 
         // nghe lúc update package, và bắt cả project nhảy thẳng từ bản cũ lên bản tách
@@ -56,6 +56,10 @@ namespace Vtcong.Orther.Editor
         [MenuItem(MenuRoot + "Import ScrollView", priority = 28)]
         private static void ImportScrollView() => ImportFromMenu("ScrollView");
 
+        // chép Touch vào Assets để sửa được, chỉ theo lệnh người dùng
+        [MenuItem(MenuRoot + "Import Touch", priority = 29)]
+        private static void ImportTouch() => ImportFromMenu("Touch");
+
         // khoá menu khi project đã có phần đó
         [MenuItem(MenuRoot + "Import Core", true)]
         private static bool CanImportCore() => CanImport("Core");
@@ -71,6 +75,10 @@ namespace Vtcong.Orther.Editor
         // khoá menu khi project đã có phần đó
         [MenuItem(MenuRoot + "Import ScrollView", true)]
         private static bool CanImportScrollView() => CanImport("ScrollView");
+
+        // khoá menu khi project đã có phần đó
+        [MenuItem(MenuRoot + "Import Touch", true)]
+        private static bool CanImportTouch() => CanImport("Touch");
 
         // chép một phần theo lệnh của người dùng
         private static void ImportFromMenu(string part)
