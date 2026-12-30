@@ -447,6 +447,25 @@ nhất trên GitHub (nhánh mặc định của repo):
 - GitHub lưu đệm file khoảng 5 phút, nên bản vừa push có thể chưa hiện ngay. Cần cài `git` (Package Manager cũng
   cần nó để cài package git).
 
+### Game Info
+
+Menu **VTC > Game Info** gom các mục hay sửa trong Player Settings, đổi ô nào là lưu ngay:
+
+- **Thông tin game**: tên game, công ty, package id Android, bundle id iOS, icon. Đổi id đang dùng thì tool hỏi lại, vì game đã lên
+  store mà đổi id sẽ thành app khác.
+- **Phiên bản**: Version và Version Code. Nút **Tăng** cộng 1 cho cả hai, ví dụ `0.12 (12)` thành `0.13 (13)`.
+  Nút **Đặt về 0.1 (1)** dùng cho game mới.
+- **Màn hình**: Default Orientation (chọn Auto Rotation thì hiện 4 hướng được xoay), Render Outside Safe Area, Show Splash Screen.
+- **Google Services**: kéo thả một file `.json` hoặc `.plist` vào khung, tên file là gì cũng được (`google-services (1).json`).
+  Tool nhận loại theo nội dung, cho xem Firebase project và id, bấm **Thay file** mới ghi đè. File trong project giữ nguyên tên và
+  `.meta` nên không mất reference. Bản cũ nằm trong `Library/VtcGoogleServicesBackup/`. Project chưa có file thì tạo ở `Assets/`.
+
+### Time Scale trên thanh công cụ
+
+Từ Unity 6.3, bên trái cụm nút Play có ô chỉnh `Time.timeScale`: nút `−`, `+` và ô giá trị ở giữa, bấm vào để chọn mức có sẵn hoặc
+nhập số (0 đến 100). Chỉ bấm được khi đang Play, tự về 1 khi bấm Play và khi tắt Play. Game tự đổi `timeScale` thì số cũng đổi theo.
+Không thấy thì bấm chuột phải vào thanh công cụ, bật **VTC > Time Scale**.
+
 ### Build Target Version
 
 Menu **VTC > Build Target Version** mở bảng chọn phiên bản hệ điều hành cho bản build:

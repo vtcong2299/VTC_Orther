@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.39.0] - 2026-12-30
+
+### Added
+- **Game Info**: menu **VTC > Game Info** gom tên game, công ty, package id, icon, Version, Version Code, hướng màn hình (kể cả
+  Auto Rotation và 4 hướng được xoay), Render Outside Safe Area, Show Splash Screen vào một cửa sổ. Kéo thả `google-services.json`
+  hoặc `GoogleService-Info.plist` vào để thay file cũ mà vẫn giữ reference.
+- **Time Scale**: ô chỉnh `Time.timeScale` trên thanh công cụ chính, bên trái cụm nút Play (Unity 6.3 trở lên). Tự về 1 khi bấm Play
+  và khi tắt Play.
+
 ## [1.38.0] - 2026-12-30
 
 ### Changed
