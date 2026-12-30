@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.41.0] - 2026-12-30
+
+### Added
+- **Core**: `SpriteFill` cùng 2 shader `VTC/Sprite Fill Horizontal` và `VTC/Sprite Fill Radial`, fill `SpriteRenderer` trong 3D theo chiều
+  ngang hoặc vòng tròn, đảo chiều được, đúng với sprite trong atlas. Project đã import Core thì chép tay `Samples~/Core/SpriteFill`.
+
 ## [1.40.0] - 2026-12-30
 
 ### Added

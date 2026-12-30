@@ -94,6 +94,7 @@ highlightPanel.TargetLost += SkipStep;    // target bị huỷ hoặc bị tắt
 | `SafeAreaFitter` (`Vtcong.Extensions`) | Co panel vào vùng an toàn, tự cập nhật khi xoay màn hình |
 | `QuickOutline` | Viền quanh mesh; material nằm trong `QuickOutline/Resources/Materials` |
 | `Scroll_Texture` | Cuộn texture tại chỗ cho RawImage, Image, Renderer, TMP |
+| `SpriteFill` (`Vtcong.Extensions`) | Fill `SpriteRenderer` theo chiều ngang hoặc vòng tròn, không cần Canvas; material có sẵn trong `SpriteFill` |
 | `ArrowToTarget`, `ScrollingArrow` | Mũi tên chỉ đường cho tutorial; prefab `ArrowRenderer` dùng sẵn |
 | `BigNumberExtension` | `ToReadableString` (K, M, B...), `ToShortString` |
 | `BotPoint` (`Common`) | Gizmo điểm đặt bot trong Scene view |
@@ -123,6 +124,20 @@ Canvas
 - Gắn sai chỗ (cha không phủ kín Canvas, chung với Layout Group hay Content Size Fitter) thì Console báo cảnh báo khi Play trong
   Editor.
 - Chỉ chạy lúc Play. Xem thử bằng **Window > General > Device Simulator**, bấm nút xoay máy.
+
+### Fill sprite trong 3D (SpriteFill)
+
+Dùng cho thanh máu, vòng chờ, vòng xem quảng cáo đặt trong map. Gắn material `SpriteFillHorizontal` hoặc `SpriteFillRadial` vào
+`SpriteRenderer`, thêm component **VTC > Sprite Fill**, rồi chỉnh `Fill Amount` hoặc gọi:
+
+```csharp
+_spriteFill.FillAmount = 0.5f; // 0 là ẩn hẳn, 1 là đầy
+```
+
+- `Right To Left` (ngang), `Start Angle` và `Counter Clockwise` (vòng tròn) chỉnh trên material. Cần kiểu khác thì nhân bản material.
+- `ZTest = Always` để luôn vẽ đè lên model.
+- `SpriteRenderer` để `Draw Mode = Simple`. Sprite Atlas tắt `Allow Rotation`. Vòng tròn quay quanh tâm phần hình của sprite.
+- Project đã import Core từ trước: chép tay `Samples~/Core/SpriteFill` (kèm `.meta`) vào `Assets/VTC_Orther/Core`.
 
 ## Rung (Vibration)
 
