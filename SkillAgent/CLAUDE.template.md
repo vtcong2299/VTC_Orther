@@ -4,15 +4,14 @@ Unity <phiên bản>, <URP/Built-in>, <mobile/PC>. Agent điều khiển Editor 
 
 ## Manager và subagent
 
-Mặc định session chính tự làm, không gọi subagent (tool `Agent`). Chỉ gọi khi user gõ một lệnh dưới đây (ở bất kỳ chỗ nào trong tin
-nhắn) hoặc nói rõ là muốn dùng agent. Nếu bạn là subagent thì bỏ qua mục này: tự làm việc được giao, không cử thêm agent.
+Mặc định session chính tự làm, không gọi subagent (tool `Agent`). Chỉ gọi khi user gõ một lệnh dưới đây (thường ở cuối tin nhắn,
+chỗ khác cũng tính) hoặc nói rõ là muốn dùng agent. Nếu bạn là subagent thì bỏ qua mục này: tự làm việc được giao, không cử thêm agent.
 
 | Lệnh | Số agent |
 |---|---|
 | (không có lệnh) | 0, session chính tự làm |
-| `/agent` | Tự chọn 1 hoặc nhiều theo số phần độc lập; `/agent 3 <việc>` là tối đa 3 |
-| `/agent-1` | Đúng 1 |
-| `/agent-2`, `/agent-3` | 2 hoặc 3 chạy song song; việc không đủ phần độc lập thì dùng ít hơn và nói lý do |
+| `<việc> /agent` | Tự chọn 1 hoặc nhiều theo số phần độc lập |
+| `<việc> /agent-<số>` | Đúng số đó, số nào cũng được (`/agent-5` là 5), chạy song song; việc không đủ phần độc lập thì dùng ít hơn và nói lý do |
 
 Lệnh có hiệu lực cho việc đó và các lần sửa tiếp của nó, sang việc mới thì về mặc định. Việc lớn mà user không gõ lệnh: vẫn tự làm,
 có thể gợi ý 1 dòng nên dùng lệnh nào. Khi có lệnh, session chính làm manager theo các luật sau:
@@ -50,7 +49,7 @@ Khi user đồng ý:
 
 - Có skill gần giống thì cập nhật skill đó, không tạo trùng.
 - Không sửa skill do VTC_Orther cài (`startclass-flow`, `game-coding`, `prefab-naming`, `ui-preview`, `pixel-art`, `vtc-vfx`,
-  `agent`, `agent-1`, `agent-2`, `agent-3`): update package sẽ ghi đè. Luật riêng của project viết thành skill tên khác trong `.claude/skills`.
+  `agent`, `agent-n`): update package sẽ ghi đè. Luật riêng của project viết thành skill tên khác trong `.claude/skills`.
 - `description` nêu skill làm gì, dùng khi nào, kèm câu user hay gõ (dưới 500 ký tự). Thân thường dưới 100 dòng, luật quan
   trọng ở đầu, chi tiết dài để trong `reference/`.
 - Không ghi mật khẩu, token, key vào skill.

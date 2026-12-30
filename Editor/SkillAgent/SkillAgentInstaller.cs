@@ -78,6 +78,8 @@ namespace SkillAgent
                 copied++;
             }
 
+            if (overwrite) copied += RemoveOldSkills(skillsDst, Backup);
+
             var claudeMd = Path.Combine(projectRoot, "CLAUDE.md");
             var template = Path.Combine(sourceFull, "CLAUDE.template.md");
             if (!File.Exists(claudeMd) && File.Exists(template))
@@ -102,6 +104,35 @@ namespace SkillAgent
         // So nội dung 2 file, bỏ qua khác biệt CRLF/LF do git
         static bool SameContent(string a, string b)
             => File.ReadAllBytes(a).Where(x => x != '\r').SequenceEqual(File.ReadAllBytes(b).Where(x => x != '\r'));
+
+        // skill đã bỏ từ 1.38.0 (gộp vào agent-n) và SHA256 của SKILL.md bản 1.37.0
+        static readonly (string name, string hash)[] OldSkills =
+        {
+            ("agent-1", "781f6c954fdcb078c8685edc20609b060fd30626abb8f4e7e591e612487fc9e4"),
+            ("agent-2", "84ea2af73fd234b31a1110ad44deea441311893080ccaa424b9cd3c0f9cb0ba8"),
+            ("agent-3", "b83b9a2b46f915dafe028630928fc83acbe6279ffd76d7329aecc64ebda6ad98"),
+        };
+
+        // Xoá skill đã bỏ khỏi project sau khi sao lưu, skill đã sửa tay thì giữ nguyên và báo; trả về số skill đã xoá
+        static int RemoveOldSkills(string skillsDst, Action<string> backup)
+        {
+            var removed = 0;
+            foreach (var (name, hash) in OldSkills)
+            {
+                var folder = Path.Combine(skillsDst, name);
+                var file = Path.Combine(folder, "SKILL.md");
+                if (!File.Exists(file)) continue;
+                if (Directory.GetFileSystemEntries(folder).Length > 1 || Sha256(File.ReadAllText(file).Replace("\r\n", "\n").TrimEnd()) != hash)
+                {
+                    Debug.LogWarning($"[SkillAgent] Skill {name} đã bỏ, thay bằng agent-n, nhưng {folder} đã sửa tay nên giữ nguyên.");
+                    continue;
+                }
+                backup(file);
+                Directory.Delete(folder, true);
+                removed++;
+            }
+            return removed;
+        }
 
         const string SkillSection = @"^## Skill của project[^\n]*\n.*?(?=^## |\z)";
         const string LayoutFile = "reference/ui-layout.md";
@@ -157,11 +188,19 @@ namespace SkillAgent
 
         const string ManagerSection = @"^## Manager và subagent[^\n]*\n.*?(?=^##? |\z)";
 
-        // câu chỉ có trong luật cũ "tự cử agent cho mọi việc"
-        const string OldManagerRule = "áp dụng cho mọi việc được giao, user không cần nhắc lại";
+        // câu chỉ có trong luật cũ: "tự cử agent cho mọi việc" (1.35.0, 1.36.0) và lệnh agent-1, 2, 3 (1.37.0)
+        static readonly string[] OldManagerRules = { "áp dụng cho mọi việc được giao, user không cần nhắc lại", "| `/agent-2`, `/agent-3` |" };
 
-        // SHA256 của mục manager bản 1.35.0 và 1.36.0 (xuống dòng LF, bỏ khoảng trắng cuối): trùng là chưa ai sửa tay
-        const string OldManagerHash = "28d911f5d45555424fd455c74d531dbaabc60908fe45dbfeef8f1b36c9593989";
+        // SHA256 của mục manager bản 1.35.0 + 1.36.0 và 1.37.0 (xuống dòng LF, bỏ khoảng trắng cuối): trùng là chưa ai sửa tay
+        static readonly string[] OldManagerHashes =
+        {
+            "28d911f5d45555424fd455c74d531dbaabc60908fe45dbfeef8f1b36c9593989",
+            "088e3cac9fc32aa66ca264e1c9d5b012bd31baad8cc11a73cf410e0e7d1c73f6",
+        };
+
+        // danh sách skill agent trong mục Viết skill mới, bản 1.37.0 và bản mới
+        const string OldSkillList = "`agent`, `agent-1`, `agent-2`, `agent-3`)";
+        const string NewSkillList = "`agent`, `agent-n`)";
 
         // Thay luật manager cũ bằng luật gọi agent theo lệnh, mục đã sửa tay thì giữ nguyên và báo; trả về số file đã đổi
         static int UpdateManagerSection(string claudeMd, string template, Action<string> backup)
@@ -171,18 +210,18 @@ namespace SkillAgent
             var current = raw.Replace("\r\n", "\n");
             var section = Regex.Match(current, ManagerSection, options);
             var old = section.Value.TrimEnd();
-            if (!old.Contains(OldManagerRule)) return 0;
+            if (!OldManagerRules.Any(old.Contains)) return 0;
 
             var latest = Regex.Match(File.ReadAllText(template).Replace("\r\n", "\n"), ManagerSection, options).Value.TrimEnd();
             if (latest == "") return 0;
-            if (Sha256(old) != OldManagerHash)
+            if (!OldManagerHashes.Contains(Sha256(old)))
             {
                 Debug.LogWarning($"[SkillAgent] Mục Manager và subagent trong CLAUDE.md đã sửa tay nên giữ nguyên. Chép luật mới từ {template} nếu cần.");
                 return 0;
             }
 
             backup(claudeMd);
-            var text = current.Remove(section.Index, old.Length).Insert(section.Index, latest);
+            var text = current.Remove(section.Index, old.Length).Insert(section.Index, latest).Replace(OldSkillList, NewSkillList);
             File.WriteAllText(claudeMd, raw.Contains("\r\n") ? text.Replace("\n", "\r\n") : text);
             return 1;
         }

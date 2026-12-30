@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.38.0] - 2026-12-30
+
+### Changed
+- **Skill Agent**: lệnh gọi subagent còn 2 skill, gõ ở cuối tin nhắn: `<việc> /agent` (tự chọn số agent) và `<việc> /agent-<số>`
+  (số nào cũng được, ví dụ `/agent-5`). Khi update, luật cũ trong `CLAUDE.md` tự được thay nếu chưa sửa tay.
+
+### Removed
+- **Skill Agent**: skill `agent-1`, `agent-2`, `agent-3`, thay bằng `agent-n`. Update xong thì bản cũ trong `.claude/skills` tự được
+  xoá nếu chưa sửa tay (bản sao nằm trong `Library/SkillAgentBackup/`).
+
 ## [1.37.0] - 2026-12-29
 
 ### Added

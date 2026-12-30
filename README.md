@@ -598,7 +598,7 @@ GUID. Scene và prefab cũ vẫn trỏ đúng; code gọi thẳng `AntEvolution.
 
 ### Skill cho Claude Code
 
-Thư mục `SkillAgent` chứa 10 skill dùng chung cho game của studio:
+Thư mục `SkillAgent` chứa 8 skill dùng chung cho game của studio:
 
 | Skill | Nội dung |
 |---|---|
@@ -608,7 +608,7 @@ Thư mục `SkillAgent` chứa 10 skill dùng chung cho game của studio:
 | `ui-preview` | Chụp UI thật trong scene/prefab, dựng 1 file HTML chạy offline với 4 phương án hiệu ứng A/B/C/D trên chính ảnh đó để chọn, kèm công thức DOTween / VTC UI. Gọi bằng `/ui-preview` hoặc ghi "dùng ui-preview" trong prompt |
 | `pixel-art` | Vẽ nhân vật, trang bị, icon, tile pixel bằng lưới JSON rồi nhập qua **VTC > Pixel Art** |
 | `vtc-vfx` | Material uber, mesh, texture pixel, pixelfx cho VFX; kho ảnh ref; duyệt preview rồi mới tạo thật |
-| `agent`, `agent-1`, `agent-2`, `agent-3` | Gõ `/agent <việc>` để tự chọn số subagent, `/agent-1`, `/agent-2`, `/agent-3` để định sẵn số lượng. Không gõ lệnh thì session chính tự làm |
+| `agent`, `agent-n` | Gõ lệnh ở cuối tin nhắn: `<việc> /agent` để tự chọn số subagent, `<việc> /agent-<số>` (ví dụ `/agent-4`) để định sẵn số lượng. Không gõ lệnh thì session chính tự làm |
 
 Cài hoặc update pack xong, skill tự được chép vào `<project>/.claude/skills/`, ghi đè bản cũ (bản bị thay nằm trong
 `Library/SkillAgentBackup/`), mục `## graphify` trong `CLAUDE.md` nếu có cũng được cập nhật, và
