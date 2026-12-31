@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Preview 3D</title><style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#1d2233;color:#eef1fa;font:15px/1.4 "Segoe UI",system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #ffd24a;outline-offset:-3px}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;cursor:grab}#stage:active{cursor:grabbing}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}#err{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#1d2233}
+.cell{position:absolute;left:0;top:0}.cell.on{box-shadow:inset 0 0 0 4px #4fbf73}.zm{position:absolute;inset:0;width:100%;background:none;border:0;cursor:inherit}
+.hd{position:absolute;left:10px;top:10px;display:flex;gap:8px;pointer-events:none;max-width:min(320px,60%)}
+.hd>b{background:#ffd24a;color:#2a2005;min-width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font-size:17px}
+.hd>div{background:#141827d9;border-radius:7px;padding:4px 10px 6px}.hd p{margin:1px 0 2px;font-size:13px}.hd small{display:block;font-size:12px;color:#c3cbe4}.hd small.w{color:#ffb27a}
+.pk{position:absolute;right:12px;bottom:12px;background:#141827e6;border:1px solid #7d88b3;border-radius:8px;padding:8px 16px;font-weight:600}.pk:hover{background:#2c3454}
+.on .pk{background:#4fbf73;color:#06240f;border-color:#4fbf73}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 14px;background:#262c42;flex:none}#b2{background:#1d2233}
+.bar button,.bar select,.bar input[type=text]{background:#3a425f;border:1px solid #58628a;border-radius:7px;padding:5px 12px;min-height:36px}.bar button:hover,.bar select:hover{background:#48527a}
+#play{display:contents}#pp{min-width:66px}#b2 #copy{background:#ffd24a;color:#2a2005;border-color:#ffd24a;font-weight:600;min-width:128px}#b2 #copy:hover{background:#ffe07a}
+#tl{flex:1 1 260px;min-width:220px;display:flex;align-items:center;gap:10px}#tl>div{flex:1}#sk{display:block;width:100%;margin:0;accent-color:#ffd24a}
+#mk{position:relative;height:16px;margin:0 8px;font-size:12px;color:#b9c1da}#mk:empty{display:none}#mk i{position:absolute;font-style:normal;transform:translateX(-50%);white-space:nowrap}
+#tm{font-variant-numeric:tabular-nums;min-width:46px}label{display:flex;align-items:center;gap:6px}#note{flex:1 1 240px;min-width:160px}
+@media(max-width:700px){.hd p,.hd small{display:none}.hd{left:6px;top:6px;max-width:92%}.hd strong{font-size:13px}.pk{right:6px;bottom:6px;padding:5px 10px;font-size:13px}.bar{padding:6px 8px;gap:6px 8px}}
+</style></head><body>
+<div id="stage"><canvas id="cv"></canvas><div id="lab"></div><div id="err" hidden></div></div>
+<div class="bar"><button id="all" hidden>Về tất cả mẫu</button>
+<span id="play"><button id="pp">Dừng</button><button id="re">Phát lại</button><span id="tl"><span id="tm">0.00s</span><div><input id="sk" type="range" min="0" step="0.01" value="0" aria-label="Thời gian"><div id="mk"></div></div></span>
+<label>Tốc độ<select id="sp"><option value="1">1x</option><option value=".5">0.5x</option><option value=".25">0.25x</option></select></label></span>
+<label>Nền<select id="bg"><option value="light">Sáng</option><option value="dark">Tối</option></select></label><button id="cam">Góc camera game</button></div>
+<div class="bar" id="b2"><strong id="ttl"></strong><input type="text" id="note" placeholder="Ghi chú, ví dụ: B nhưng chậm hơn" aria-label="Ghi chú"><span id="st">Chưa chọn</span><button id="copy">Chép kết quả</button></div>
+<!--APP--></body></html>

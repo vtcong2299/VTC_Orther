@@ -36,7 +36,8 @@ có thể gợi ý 1 dòng nên dùng lệnh nào. Khi có lệnh, session chín
 | Tạo, đổi tên script, prefab, folder | `prefab-naming` |
 | Dựng hoặc sửa layout UI: nút/icon bị lệch, trôi, bị cắt khi đổi màn hình, anchor, safe area, tai thỏ, UI từ ảnh. Kể cả khi chỉ hỏi cách sửa | `prefab-naming`, đọc `reference/ui-layout.md` |
 | Animation UI chưa chốt kiểu, hoặc prompt có "ui-preview", "dùng preview", "preview trước" | `ui-preview`, chỉ code sau khi user chọn phương án |
-| Particle, VFX | `matrix-vfx` + `vtc-vfx`. Dựng nháp, user duyệt preview rồi mới tạo thật |
+| Model, material, VFX/skill, chuyển động 3D mới chưa chốt kiểu, hoặc prompt có "/3d-preview", "preview 3D", "html 3D" | `3d-preview`, chỉ làm trong Unity sau khi user chọn mẫu |
+| Particle, VFX | Chưa chốt kiểu: `3d-preview` trước. Đã chốt hoặc sửa nhỏ: `matrix-vfx` + `vtc-vfx`, dựng nháp, user duyệt preview rồi mới tạo thật |
 
 Nếu máy còn bật plugin `unity-core`, `unity-ui`, `unity-vfx` thì không dùng các skill đó: phần có ích đã gộp vào skill trên.
 
@@ -49,7 +50,7 @@ Khi user đồng ý:
 
 - Có skill gần giống thì cập nhật skill đó, không tạo trùng.
 - Không sửa skill do VTC_Orther cài (`startclass-flow`, `game-coding`, `prefab-naming`, `ui-preview`, `pixel-art`, `vtc-vfx`,
-  `agent`): update package sẽ ghi đè. Luật riêng của project viết thành skill tên khác trong `.claude/skills`.
+  `3d-preview`, `agent`): update package sẽ ghi đè. Luật riêng của project viết thành skill tên khác trong `.claude/skills`.
 - `description` nêu skill làm gì, dùng khi nào, kèm câu user hay gõ (dưới 500 ký tự). Thân thường dưới 100 dòng, luật quan
   trọng ở đầu, chi tiết dài để trong `reference/`.
 - Không ghi mật khẩu, token, key vào skill.

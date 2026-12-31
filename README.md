@@ -718,6 +718,7 @@ Thư mục `SkillAgent` chứa 8 skill dùng chung cho game của studio:
 | `game-coding` | Hiệu năng, an toàn, serialization, rendering/UI, build; dùng FastSaveData, EventManager, VtcFastPool, UniTask, CustomBehaviour |
 | `prefab-naming` | Folder, tên class/prefab/SO/scene/sprite, cách agent tự tạo prefab |
 | `ui-preview` | Chụp UI thật trong scene/prefab, dựng 1 file HTML chạy offline với 4 phương án hiệu ứng A/B/C/D trên chính ảnh đó để chọn, kèm công thức DOTween / VTC UI. Gọi bằng `/ui-preview` hoặc ghi "dùng ui-preview" trong prompt |
+| `3d-preview` | Dựng 1 trang HTML 3D offline với 4 mẫu A/B/C/D trên model và góc camera thật của game để chọn trước khi làm model, material, VFX, chuyển động 3D trong Unity. Gọi bằng `/3d-preview`. Cần Node 22+ và Chrome hoặc Edge |
 | `pixel-art` | Vẽ nhân vật, trang bị, icon, tile pixel bằng lưới JSON rồi nhập qua **VTC > Pixel Art** |
 | `vtc-vfx` | Material uber, mesh, texture pixel, pixelfx cho VFX; kho ảnh ref; duyệt preview rồi mới tạo thật |
 | `agent` | Gõ lệnh ở cuối hoặc đầu tin nhắn: `<việc> /agent` để tự chọn số subagent, `<việc> /agent <số>` (ví dụ `/agent 4`) để định sẵn số lượng. Không gõ lệnh thì session chính tự làm |

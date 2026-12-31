@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.0] - 2026-12-31
+
+### Added
+- **Skill Agent**: skill `3d-preview` (`/3d-preview <việc>`), dựng 1 trang HTML 3D offline với 4 mẫu trên model và góc camera thật của
+  game để chọn trước khi làm model, material, VFX, chuyển động 3D trong Unity. Khi update, bảng skill trong `CLAUDE.md` tự có thêm
+  `3d-preview` nếu dòng VFX chưa sửa tay.
+
 ## [1.41.0] - 2026-12-30
 
 ### Added

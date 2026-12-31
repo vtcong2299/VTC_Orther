@@ -67,7 +67,7 @@ namespace SkillAgent
             foreach (var file in Directory.GetFiles(skillsSrc, "*", SearchOption.AllDirectories))
             {
                 if (file.EndsWith(".meta")) continue;
-                var dst = Path.Combine(skillsDst, file.Substring(skillsSrc.Length + 1));
+                var dst = Path.Combine(skillsDst, InstalledPath(file.Substring(skillsSrc.Length + 1)));
                 if (File.Exists(dst))
                 {
                     if (!overwrite || SameContent(file, dst)) continue;
@@ -91,6 +91,7 @@ namespace SkillAgent
             {
                 if (overwrite) copied += UpdateSkillTable(claudeMd, template, Backup);
                 if (overwrite) copied += UpdateManagerSection(claudeMd, template, Backup);
+                if (overwrite) copied += AddPreview3D(claudeMd, template, Backup);
                 copied += SharedSections.Count(s => AppendSection(claudeMd, template, s));
             }
 
@@ -100,6 +101,9 @@ namespace SkillAgent
 
             if (copied > 0) Debug.Log($"[SkillAgent] Installed {copied} file(s) into {projectRoot}" + (backedUp ? $", bản cũ ở {backupRoot}" : ""));
         }
+
+        // Skill có file .js để trong folder "<tên>~" cho Unity khỏi import, chép ra project thì bỏ dấu ~
+        static string InstalledPath(string relative) => Regex.Replace(relative, @"~(?=[\\/])", "");
 
         // So nội dung 2 file, bỏ qua khác biệt CRLF/LF do git
         static bool SameContent(string a, string b)
@@ -181,6 +185,24 @@ namespace SkillAgent
                 Debug.LogWarning($"[SkillAgent] Bảng skill trong CLAUDE.md đã sửa tay nên giữ nguyên. Chép thêm dòng layout UI từ {template} nếu cần.");
                 return 0;
             }
+
+            backup(claudeMd);
+            File.WriteAllText(claudeMd, raw.Contains("\r\n") ? text.Replace("\n", "\r\n") : text);
+            return 1;
+        }
+
+        // dòng VFX của bảng skill trước 1.42.0, thay bằng 2 dòng có 3d-preview
+        const string OldVfxRow = "| Particle, VFX | `matrix-vfx` + `vtc-vfx`. Dựng nháp, user duyệt preview rồi mới tạo thật |";
+
+        // Thêm skill 3d-preview vào bảng skill và danh sách skill của package trong CLAUDE.md đã có; trả về số file đã đổi
+        static int AddPreview3D(string claudeMd, string template, Action<string> backup)
+        {
+            var raw = File.ReadAllText(claudeMd);
+            var current = raw.Replace("\r\n", "\n");
+            var rows = File.ReadAllText(template).Replace("\r\n", "\n").Split('\n').Where(l => l.StartsWith("|") && l.Contains("`3d-preview`"));
+            var text = current.Replace(OldVfxRow, string.Join("\n", rows)).Replace("`vtc-vfx`,\n  `agent`)", "`vtc-vfx`,\n  `3d-preview`, `agent`)");
+            if (!text.Contains("`3d-preview`")) Debug.LogWarning($"[SkillAgent] Bảng skill trong CLAUDE.md đã sửa tay nên giữ nguyên. Chép thêm dòng 3d-preview từ {template} nếu cần.");
+            if (text == current) return 0;
 
             backup(claudeMd);
             File.WriteAllText(claudeMd, raw.Contains("\r\n") ? text.Replace("\n", "\r\n") : text);

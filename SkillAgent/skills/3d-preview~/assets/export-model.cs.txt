@@ -1,0 +1,160 @@
+// Xuất model từ Unity ra JSON cho preview 3D. Chạy bằng Unity MCP script-execute, isMethodBody = true. Chỉ đọc, không sửa scene hay asset.
+// Sửa các dòng tham số rồi chạy. Trả về: bộ phận, material, cỡ, cảnh báo, và 2 dòng camera, light để dán vào options.js.
+string source = "Player/Skin";        // đường dẫn trong scene đang mở (đúng tỉ lệ trong game), hoặc prefab/FBX "Assets/.../X.prefab"
+string outFile = @"D:\...\UIPreview\ten-src\models\ten-model.json";
+string clipPath = "";                 // AnimationClip muốn lấy dáng (chỉ khi source là asset), để trống là dáng gốc
+float clipTime = 0f, sceneScale = 1f; // sceneScale: tỉ lệ của model trong game, chỉ khi source là asset
+int maxTex = 512;                     // cạnh lớn nhất của ảnh màu
+bool vertexColors = false;            // bật khi shader của game có dùng màu đỉnh
+
+var inv = System.Globalization.CultureInfo.InvariantCulture;
+System.Func<float, string> F = f => f.ToString("0.#####", inv);
+System.Func<string, string> Q = s => "\"" + s.Replace("\\", "/").Replace("\"", "'") + "\"";
+System.Func<byte[], string> B = b => "\"" + System.Convert.ToBase64String(b) + "\"";
+System.Func<Color, string> Hex = c => "#" + ColorUtility.ToHtmlStringRGB(c);
+System.Func<Vector3, float> Yaw = f => Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
+System.Func<Vector3, float> Pitch = f => -Mathf.Asin(Mathf.Clamp(f.y, -1f, 1f)) * Mathf.Rad2Deg;
+var warn = new System.Text.StringBuilder();
+bool isAsset = source.StartsWith("Assets/") || source.StartsWith("Packages/");
+var origin = isAsset ? UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(source) : GameObject.Find(source);
+if (origin == null) return "LỖI không thấy " + source;
+GameObject go = origin;
+var temp = new System.Collections.Generic.List<UnityEngine.Object>(); // đồ tạm, xoá ở cuối
+try
+{
+    if (isAsset)
+    {
+        go = UnityEngine.Object.Instantiate(origin); temp.Add(go); go.hideFlags = HideFlags.HideAndDontSave;
+        if (clipPath != "")
+        {
+            var clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
+            if (clip == null) return "LỖI không thấy clip " + clipPath;
+            clip.SampleAnimation(go, clipTime);
+        }
+        go.transform.position = Vector3.zero; go.transform.localScale = origin.transform.localScale * sceneScale;
+    }
+    // bỏ vị trí của gốc, và hướng của gốc khi lấy từ scene; giữ tỉ lệ
+    var baseRot = isAsset ? Quaternion.identity : go.transform.rotation;
+    var toLocal = Matrix4x4.TRS(go.transform.position, baseRot, Vector3.one).inverse;
+    var mats = new System.Collections.Generic.List<Material>();
+    var parts = new System.Text.StringBuilder();
+    var names = new System.Text.StringBuilder();
+    var min = Vector3.one * float.MaxValue; var max = -min; int total = 0;
+
+    foreach (var r in go.GetComponentsInChildren<Renderer>())
+    {
+        if (!r.enabled) continue;
+        Mesh m = null;
+        if (r is SkinnedMeshRenderer sk) { if (sk.sharedMesh != null) { m = new Mesh(); temp.Add(m); sk.BakeMesh(m, true); } }
+        else if (r is MeshRenderer && r.GetComponent<MeshFilter>() != null) m = r.GetComponent<MeshFilter>().sharedMesh;
+        else warn.AppendLine("bỏ qua " + r.name + " (" + r.GetType().Name + ")");
+        if (m == null || r.sharedMaterials.Length == 0) continue;
+        var vs = m.vertices; var ns = m.normals; var uv = m.uv; var vc = m.colors32;
+        if (vs.Length == 0) { warn.AppendLine(r.name + ": không đọc được đỉnh, xem Read/Write trong import của model"); continue; }
+        if (ns.Length != vs.Length) { warn.AppendLine(r.name + ": mesh không có normal, ánh sáng sẽ sai"); ns = new Vector3[vs.Length]; for (int k = 0; k < ns.Length; k++) ns[k] = Vector3.up; }
+        var mt = toLocal * r.transform.localToWorldMatrix; var nt = mt.inverse.transpose; bool mirror = mt.determinant < 0;
+
+        float big = 0.0001f;
+        for (int k = 0; k < vs.Length; k++)
+        {
+            var v = mt.MultiplyPoint3x4(vs[k]); min = Vector3.Min(min, v); max = Vector3.Max(max, v);
+            v.x = -v.x; vs[k] = v; // Unity hệ tay trái, three.js hệ tay phải
+            big = Mathf.Max(big, Mathf.Max(Mathf.Abs(v.x), Mathf.Max(Mathf.Abs(v.y), Mathf.Abs(v.z))));
+        }
+        float unit = big / 32000f; var pb = new byte[vs.Length * 6]; var nb = new byte[vs.Length * 3];
+        for (int k = 0; k < vs.Length; k++)
+        {
+            var n = nt.MultiplyVector(ns[k]).normalized; n.x = -n.x;
+            for (int c = 0; c < 3; c++)
+            {
+                int p = Mathf.RoundToInt(vs[k][c] / unit); pb[k * 6 + c * 2] = (byte)(p & 255); pb[k * 6 + c * 2 + 1] = (byte)((p >> 8) & 255);
+                nb[k * 3 + c] = unchecked((byte)(sbyte)Mathf.RoundToInt(n[c] * 127));
+            }
+        }
+        var piv = toLocal.MultiplyPoint3x4(r.transform.position);
+        parts.Append(parts.Length > 0 ? "," : "").Append("{\"n\":" + Q(r.name) + ",\"k\":" + unit.ToString("R", inv) + ",\"v\":[" + F(-piv.x) + "," + F(piv.y) + "," + F(piv.z) + "],\"p\":" + B(pb) + ",\"o\":" + B(nb));
+        if (uv.Length == vs.Length)
+        {
+            var ub = new byte[uv.Length * 8];
+            for (int k = 0; k < uv.Length; k++) { System.BitConverter.GetBytes(uv[k].x).CopyTo(ub, k * 8); System.BitConverter.GetBytes(uv[k].y).CopyTo(ub, k * 8 + 4); }
+            parts.Append(",\"u\":" + B(ub));
+        }
+        if (vc.Length == vs.Length && !vertexColors) warn.AppendLine(r.name + ": mesh có màu đỉnh, bật vertexColors nếu shader dùng");
+        if (vc.Length == vs.Length && vertexColors)
+        {
+            // màu đỉnh trong Unity là số linear hay sRGB tuỳ shader; three.js đọc như linear
+            var cb = new byte[vc.Length * 4]; for (int k = 0; k < vc.Length; k++) { cb[k * 4] = vc[k].r; cb[k * 4 + 1] = vc[k].g; cb[k * 4 + 2] = vc[k].b; cb[k * 4 + 3] = vc[k].a; }
+            parts.Append(",\"c\":" + B(cb));
+        }
+        parts.Append(",\"s\":["); bool wide = vs.Length > 65535, first = true; int tri = 0;
+        for (int u = 0; u < m.subMeshCount; u++)
+        {
+            var mat = r.sharedMaterials[Mathf.Min(u, r.sharedMaterials.Length - 1)];
+            if (mat == null || m.GetTopology(u) != MeshTopology.Triangles) { warn.AppendLine(r.name + ": bỏ submesh " + u + " (thiếu material hoặc không phải tam giác)"); continue; }
+            var t = m.GetTriangles(u); var tb = new byte[t.Length * (wide ? 4 : 2)]; tri += t.Length / 3;
+            for (int k = 0; k < t.Length; k++)
+            {
+                int w = t[mirror ? k : k % 3 == 1 ? k + 1 : k % 3 == 2 ? k - 1 : k]; // lật trục X nên phải đảo chiều tam giác
+                if (wide) System.BitConverter.GetBytes(w).CopyTo(tb, k * 4); else { tb[k * 2] = (byte)(w & 255); tb[k * 2 + 1] = (byte)(w >> 8); }
+            }
+            if (!mats.Contains(mat)) mats.Add(mat);
+            parts.Append((first ? "" : ",") + "{\"m\":" + mats.IndexOf(mat) + ",\"w\":" + (wide ? 4 : 2) + ",\"i\":" + B(tb) + "}"); first = false;
+        }
+        parts.Append("]}"); total += tri; names.AppendLine("  " + r.name + ": " + tri + " tam giác");
+    }
+    if (parts.Length == 0) return "LỖI " + source + " không có mesh nào đang bật\n" + warn;
+
+    var mj = new System.Text.StringBuilder(); var ml = new System.Text.StringBuilder();
+    foreach (var mat in mats)
+    {
+        System.Func<string, float, float> N = (p, d) => mat.HasProperty(p) ? mat.GetFloat(p) : d;
+        string cp = mat.HasProperty("_BaseColor") ? "_BaseColor" : mat.HasProperty("_Color") ? "_Color" : "";
+        string tp = mat.HasProperty("_BaseMap") ? "_BaseMap" : mat.HasProperty("_MainTex") ? "_MainTex" : "";
+        var col = cp != "" ? mat.GetColor(cp) : Color.white; string tex = "", emi = ""; float power = 1f;
+        if (!mat.shader.name.StartsWith("Universal Render Pipeline/")) warn.AppendLine(mat.name + ": shader " + mat.shader.name + ", màu trong preview có thể khác game");
+        if (tp != "" && mat.GetTexture(tp) != null)
+        {
+            // chép qua RenderTexture để đọc được cả ảnh tắt Read/Write
+            var src = mat.GetTexture(tp); float k = Mathf.Min(1f, maxTex / (float)Mathf.Max(src.width, src.height));
+            int w = Mathf.Max(1, Mathf.RoundToInt(src.width * k)), h = Mathf.Max(1, Mathf.RoundToInt(src.height * k));
+            var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); var old = RenderTexture.active;
+            Graphics.Blit(src, rt); RenderTexture.active = rt;
+            var t2 = new Texture2D(w, h, TextureFormat.RGBA32, false); temp.Add(t2); t2.ReadPixels(new Rect(0, 0, w, h), 0, 0); t2.Apply();
+            RenderTexture.active = old; RenderTexture.ReleaseTemporary(rt); tex = System.Convert.ToBase64String(t2.EncodeToPNG());
+        }
+        if (mat.IsKeywordEnabled("_EMISSION") && mat.HasProperty("_EmissionColor"))
+        {
+            var e = mat.GetColor("_EmissionColor"); power = Mathf.Max(1f, e.maxColorComponent); emi = Hex(new Color(e.r / power, e.g / power, e.b / power));
+        }
+        var so = tp != "" ? mat.GetTextureScale(tp) : Vector2.one; var of = tp != "" ? mat.GetTextureOffset(tp) : Vector2.zero;
+        mj.Append(mj.Length > 0 ? "," : "").Append("{\"name\":" + Q(mat.name) + ",\"shader\":" + Q(mat.shader.name) + ",\"color\":" + Q(Hex(col)) + ",\"alpha\":" + F(col.a)
+            + ",\"smooth\":" + F(N("_Smoothness", 0.5f)) + ",\"metal\":" + F(N("_Metallic", 0f)) + ",\"emission\":" + Q(emi) + ",\"emissionPower\":" + F(power)
+            + ",\"surface\":" + F(N("_Surface", 0f)) + ",\"cull\":" + F(N("_Cull", 2f)) + ",\"clip\":" + F(N("_AlphaClip", 0f) > 0f ? N("_Cutoff", 0.5f) : 0f)
+            + ",\"st\":[" + F(so.x) + "," + F(so.y) + "," + F(of.x) + "," + F(of.y) + "],\"tex\":\"" + tex + "\"}");
+        ml.AppendLine("  " + mat.name + " " + Hex(col) + (tex != "" ? " có ảnh màu" : "") + " | " + mat.shader.name);
+    }
+    System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(outFile));
+    System.IO.File.WriteAllText(outFile, "{\"name\":" + Q(origin.name) + ",\"mats\":[" + mj + "],\"parts\":[" + parts + "]}");
+
+    // Camera game so với model: góc tính theo hướng mặt model, aim là điểm camera nhìn vào ở ngang chỗ model.
+    // Prefab thì coi như đứng ở gốc toạ độ của scene.
+    string view; var cam = Camera.main;
+    if (cam == null) view = "// scene đang mở không có Main Camera, mở scene game rồi chạy lại để lấy góc camera";
+    else
+    {
+        var pos = isAsset ? Vector3.zero : go.transform.position; var back = Quaternion.Inverse(baseRot); var f = cam.transform.forward;
+        float dist = Vector3.Dot(pos - cam.transform.position, f); var aim = back * (cam.transform.position + f * dist - pos);
+        view = "camera: { fov: " + F(cam.fieldOfView) + ", pitch: " + F(Pitch(back * f)) + ", yaw: " + F(Yaw(back * f)) + ", dist: " + F(dist)
+            + ", aim: [" + F(aim.x) + ", " + F(aim.y) + ", " + F(aim.z) + "], aspect: " + F(cam.aspect) + (cam.orthographic ? ", ortho: " + F(cam.orthographicSize) : "") + " },";
+        if (isAsset) warn.AppendLine("camera tính theo gốc toạ độ của scene; nhân vật đứng chỗ khác thì chạy với source là đường dẫn trong scene");
+        if (dist <= 0f) warn.AppendLine("model nằm sau camera, không dùng được số camera này");
+        var sun = RenderSettings.sun; bool three = RenderSettings.ambientMode == UnityEngine.Rendering.AmbientMode.Trilight;
+        if (sun != null) view += "\nlight: { sun: { color: '" + Hex(sun.color) + "', intensity: " + F(sun.intensity) + ", yaw: " + F(Yaw(back * sun.transform.forward)) + ", pitch: " + F(Pitch(back * sun.transform.forward))
+            + " }, sky: '" + Hex(RenderSettings.ambientSkyColor) + "', ground: '" + Hex(three ? RenderSettings.ambientGroundColor : RenderSettings.ambientSkyColor) + "' },";
+        else warn.AppendLine("scene chưa đặt Sun Source, tự nhập light trong options.js theo Directional Light");
+        if (RenderSettings.ambientMode == UnityEngine.Rendering.AmbientMode.Skybox) warn.AppendLine("ambient lấy từ Skybox, chỉnh sky và ground của preview theo ảnh chụp game");
+    }
+    return "Đã ghi " + outFile + " (" + total + " tam giác, cỡ " + (max - min).ToString("0.###") + ")\nBộ phận:\n" + names + "Material:\n" + ml
+        + "Dán vào options.js:\n" + view + (warn.Length > 0 ? "\nCẢNH BÁO:\n" + warn : "");
+}
+finally { foreach (var o in temp) UnityEngine.Object.DestroyImmediate(o); }
